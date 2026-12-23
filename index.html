@@ -66,6 +66,25 @@ button,select,input{font:inherit;color:inherit}
 [data-tip]{position:relative}
 #tipbox{position:fixed;z-index:1000;left:0;top:0;max-width:260px;background:#000;color:#f1ede6;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:400 12.5px/1.4 Inter,system-ui,sans-serif;text-align:left;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 #tipbox.on{opacity:1}
+
+/* top bar: one control height (40px), three groups (brand, make, export) */
+.bar{gap:12px 18px;padding:12px 16px}
+.bar .ib{width:40px;height:40px;border-radius:10px}
+.bar .ib svg{width:18px;height:18px}
+.bar .ib.play{width:40px;height:40px}
+.bar .ib.go{width:auto;height:40px;border-radius:20px;padding:0 16px 0 12px;font-size:15px}
+.bar .ib.wide{width:auto;height:40px;border-radius:10px}
+.chipsIn{gap:8px}.chipsIn .vsep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.bar .seed{flex-direction:row;align-items:center;gap:6px;height:40px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--well);padding:0 2px 0 10px;font-size:12px}
+.bar .seed input{border:0;background:transparent;height:36px;width:66px;padding:0 4px}
+.bar .seed input:focus{outline:none}.bar .seed:focus-within{border-color:var(--acc)}
+.bar .mini{flex-direction:row;align-items:center;gap:8px;font-size:12px}
+.bar .seg button{height:38px;min-width:34px}
+.bar .drag{height:40px;box-sizing:border-box;border-radius:10px}
+.bar .exp{gap:10px;width:100%;border-top:1px solid var(--line);padding-top:12px}.bar .exp .xl{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+.bar .sep{display:none}
+.brand b{font-size:20px;letter-spacing:-.01em}.brand span{margin-top:2px}
+@media(max-width:700px){.bar .exp{justify-content:flex-start}.chipsIn{flex-wrap:wrap}}
 </style>
 <div class="wrap">
 <div class="bar" role="toolbar" aria-label="Transport and export">
@@ -75,13 +94,14 @@ button,select,input{font:inherit;color:inherit}
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
     <button class="ib mild" id="mild" aria-label="Mild chaos" data-tip="Mild chaos: changes 1 or 2 beats of your current setup, keeping the root on top and at most one effect, so the result stays musical (Shift+H). Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-6 12 12)"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.8" cy="8.2" r="1.3" fill="currentColor"/></svg></button>
     <button class="ib chaos" id="chaos" aria-label="Chaos generate" data-tip="Chaos generate: like Generate, but it also shuffles the chips, weights and settings, to discover new ideas (Shift+G). Keeps key, scale, BPM, bars, motif variation and the musical rules. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="vsep" aria-hidden="true"></span>
     <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
     <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in the Presets tab"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
   </div>
   <div class="sep" aria-hidden="true"></div>
-  <div class="exp">
-    <div class="mini tr" data-tip="Only changes the exported MIDI; the preview stays the same.">MIDI octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
+  <div class="exp"><span class="xl">Export</span>
+    <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
     <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, dive and body separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
     <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
   </div>
