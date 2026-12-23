@@ -889,7 +889,16 @@ function undo(){const h=hist.pop();if(!h){say('Nothing to undo.');return}const m
 // ---------- favorites, state ----------
 let favs=[];try{favs=JSON.parse(localStorage.getItem('offbeater_favs')||localStorage.getItem('gbfo_favs')||'[]')}catch(e){}
 function drawFavs(){const el=$('favs');if(!favs.length){el.innerHTML='<span class="note">None yet. Use the star in the top bar to save a line.</span>';return}
-  el.innerHTML='';favs.forEach(f=>{const b=document.createElement('button');b.textContent=`${abletonName(rootOf(f.key))} · ${f.bpm||160} · ${f.seed}`;b.dataset.tip='Restore this line';b.onclick=()=>{pushHist();const m=st.mOct;st={...sanitize(f),mOct:m,locked:[]};toUI();regen();say('Saved line restored.')};el.appendChild(b)})}
+  el.innerHTML='';favs.forEach(f=>{const b=document.createElement('button'),t=f.at?new Date(f.at):null;
+    b.textContent=`${abletonName(rootOf(f.st.key))} · ${f.st.bpm} · ${f.st.seed}${t?' · '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'):''}`;
+    b.dataset.tip=f.song?'Restore this exact line (edits and locks included)':'Restore this line (saved by an older version: regenerated from its seed)';
+    b.onclick=()=>{pushHist();const m=st.mOct;st={...clone(f.st),mOct:m};
+      // the saved song is used as-is when it is still valid for these settings; otherwise the line is regenerated
+      song=f.song&&validSong(f.song)?clone(f.song):generate(null);toUI();draw();snap();say('Saved line restored.')};el.appendChild(b)})}
+// favorites: {id, at, st, song}. Older versions saved only the settings (a plain state object); those still load.
+function normFav(f){if(!f||typeof f!=='object')return null;
+  if(f.st&&typeof f.st==='object'){const s=sanitize(legacy(f.st));delete s.mOct;return {id:f.id||String(Math.random()).slice(2),at:f.at||0,st:s,song:f.song||null}}
+  const s=sanitize(legacy(f));delete s.mOct;s.locked=[];return {id:String(Math.random()).slice(2),at:0,st:s,song:null}}
 let msgT=0;function say(t){$('msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>{$('msg').textContent=''},5000)}
 function snap(){try{localStorage.setItem('offbeater_state',JSON.stringify(st));if(song)localStorage.setItem('offbeater_song',JSON.stringify({seed:st.seed,key:st.key,song}))}catch(e){}}
 function regen(keepLocks){song=generate(keepLocks?song:null);draw();snap()}
@@ -930,7 +939,8 @@ $('more').onclick=moreLike;
 $('undo').onclick=undo;
 $('reset').onclick=()=>{if(cands){cands=null;$('cands').hidden=true}pushHist();st={...clone(DEF),mOct:st.mOct,key:st.key,bpm:st.bpm,scale:st.scale,seed:st.seed};selBar=null;edOpen=null;addOpen=null;toUI();regen(true);say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.')};
 $('dl').onclick=download;
-$('fav').onclick=()=>{const {locked,...f}=st;favs=[{...f},...favs.filter(x=>!(x.seed===f.seed&&x.key===f.key))].slice(0,12);try{localStorage.setItem('offbeater_favs',JSON.stringify(favs))}catch(e){}drawFavs();say('Saved: seed '+st.seed+' (Presets tab).')};
+$('fav').onclick=()=>{const {mOct,...f}=clone(st);favs=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),st:f,song:clone(song)},...favs].slice(0,12);
+  try{localStorage.setItem('offbeater_favs',JSON.stringify(favs))}catch(e){}drawFavs();say('Saved this exact line, edits included (Presets tab).')};
 $('key').addEventListener('change',()=>{pushHist();st.key=+$('key').value;toUI();regen(true)});
 $('scale').addEventListener('change',()=>{pushHist();st.scale=$('scale').value;applyScale();renderRows();regen(true);say(`Lead scale: ${SCALE_NAMES[st.scale]}. The 3rd is ${CHIPS.third[0].toLowerCase()}, the 7th is ${CHIPS.seventh[0].toLowerCase()}${st.rules?', and slides from above start on a note of the scale':''}.`)});
 $('bpm').addEventListener('change',()=>{pushHist();st.bpm=Math.min(200,Math.max(90,+$('bpm').value||160));$('bpm').value=st.bpm;regen(true)});
@@ -1053,7 +1063,7 @@ function validSong(s){return s&&Array.isArray(s.bars)&&s.bars.length===st.bars&&
 function start(d){
   let saved=null;try{saved=JSON.parse(localStorage.getItem('offbeater_state')||localStorage.getItem('gbfo4_state')||localStorage.getItem('gbfo_state')||'null')}catch(e){}
   st=sanitize(legacy(d&&d.st?{...saved,...d.st}:saved));
-  favs=Array.isArray(favs)?favs.filter(f=>f&&typeof f==='object').map(f=>{const s=sanitize(legacy(f));delete s.locked;delete s.mOct;return s}):[];
+  favs=Array.isArray(favs)?favs.map(normFav).filter(Boolean):[];
   toUI();drawFavs();showTab(tab||null);
   try{const s=JSON.parse(localStorage.getItem('offbeater_song')||'null');if(s&&s.seed===st.seed&&s.key===st.key&&validSong(s.song))song=s.song}catch(e){}
   if(!song)song=generate(null);draw();
