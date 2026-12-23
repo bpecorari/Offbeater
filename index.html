@@ -297,7 +297,7 @@ function applyScale(){const t=thirdIv(),nm=t===4?'Major 3rd':'Minor 3rd';DH_SECO
 function makeDouble(R,j){
   const nk=motifList(j).filter(([k])=>NOTE_KEYS.includes(k));
   const a=cc(j,'dh_first')==='note'&&nk.length?(()=>{const k=pickW(R,nk);return k&&k!=='root'?(NOTES.find(n=>n[0]===k)||[0,0])[1]:0})():0;
-  const m=cc(j,'dh_second'),b=m==='random'?[12,12,3,10][Math.floor(R()*4)]:DH_SECOND[m]??12;
+  const m=cc(j,'dh_second'),b=m==='random'?[12,12,thirdIv(),seventhIv()][Math.floor(R()*4)]:DH_SECOND[m]??12;
   return {dh:{a,b:b===a?0:b,up:cc(j,'dh_end')==='up'?1:0}};
 }
 function drawArt(R,j,x){if(typeof x!=='number')return '';const k=x===0?'root':IV_TO_KEY[x];const a=(st.art&&st.art[j]&&st.art[j][k])||ART_DEFAULT;
@@ -489,7 +489,7 @@ function edOpts(j,cur){
   [6,7,8,12].forEach(v=>o.push(['d:'+v,`Dive from ${noteLabel(R+v)} (${DIVE_NAMES[v]})`]));
   o.push(['tw:-7',`Rise: from a 5th below (${noteLabel(R-7)})`],['tw:-5',`Rise: from a 4th below (${noteLabel(R-5)})`],['tw:-3',`Rise: from a 3rd below (${noteLabel(R-3)})`],['tw:o',`Rise: from the root to the octave (${noteLabel(R+12)})`]);
   o.push([`n:${thirdIv()+12}`,`High ${CHIPS.third[0].toLowerCase()} · ${noteLabel(R+thirdIv()+12)} (an octave up)`],['drop',`Octave drop · ${noteLabel(R+12)} falling`]);
-  [[0,12],[0,3],[0,10],[3,12],[12,0]].forEach(([a,b])=>o.push(['dh:'+a+':'+b,`Double hit: ${noteLabel(R+effIv(a,R))} + ${noteLabel(R+effIv(b,R))}`]));
+  [[0,12],[0,thirdIv()],[0,seventhIv()],[thirdIv(),12],[12,0]].forEach(([a,b])=>o.push(['dh:'+a+':'+b,`Double hit: ${noteLabel(R+effIv(a,R))} + ${noteLabel(R+effIv(b,R))}`]));
   if(j>=2)Object.entries(FILL_NAMES).forEach(([k,l])=>o.push(['f:'+k,`Fill: ${l} (beats 3 and 4)`]));
   o.push(['r','Rest']);
   if(!o.some(([v])=>v===cur))o.unshift([cur,'(current)']);
