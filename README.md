@@ -11,6 +11,7 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 - Per-beat options with weights, plus turnaround options that only play at the end of a phrase
 - Lead scale (Phrygian, Phrygian dominant, Harmonic minor, Natural minor): the bass adapts its 3rd, 7th and slides to your melody; roots from D0 to D#1 (Ableton names)
 - Surprise button: shuffles chips and settings to discover new ideas
+- Preview drums (kick, hat, shaker, clap) and a Reset all button
 - Starts empty (a plain root line); presets are in the Presets tab
 - Optional "musical rules" that filter out combinations that usually sound off
 - A panel that explains every bar, beat by beat
@@ -23,7 +24,19 @@ This was built with a lot of help from AI by someone who is new to psytrance pro
 
 ## Code
 
-Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts).
+Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts). Rough map of the script:
+
+- **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`
+- **Engine**: `generate()` builds the motif, repeats it, applies variations and turnarounds; `drawOne()` / `drawBar4()` do the weighted draw per beat; `fixAll()` is the final musical-rules pass
+- **Sound**: `events()` turns bars into notes; `voice()` / `bodyVoice()` and the drum functions are the preview synth; `renderLayer()` renders the WAV stems
+- **Export**: `midiFile()` and a tiny `zip()` writer
+- **UI**: the beats grid (`renderRows()`), the bar panel (`renderWhy()`), state validation (`sanitize()`, `legacy()` for old saves)
+
+`window.offbeater` exposes a small API (state, generate, MIDI…) used by the tests and handy in the browser console.
+
+## Tests
+
+`tests/test.html` checks the engine: musical rules, fixed positions, turnarounds, lead scales, MIDI export, determinism and migration of old saves. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request.
 
 ## License
 

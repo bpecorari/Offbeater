@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Offbeater tests</title>
+<style>
+body{font:14px/1.5 system-ui,sans-serif;background:#141317;color:#f1ede6;margin:24px}
+h1{font-size:20px}li{margin:4px 0}.ok{color:#3fc1b5}.bad{color:#ff6b4a}
+iframe{width:1px;height:1px;opacity:0;position:absolute}
+code{background:#1f1d23;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<h1>Offbeater tests</h1>
+<p>Runs the engine checks against <code>../index.html</code>. Open this page through a web server (for example <code>python3 -m http.server</code> in the repo folder, then <code>http://localhost:8000/tests/test.html</code>) or on GitHub Pages. Browsers block it when opened straight from the disk.</p>
+<p id="sum">Running…</p>
+<ul id="out"></ul>
+<iframe id="app" src="../index.html"></iframe>
+<script>
+const out=document.getElementById('out'),results=[];
+function check(name,fn){try{const r=fn();results.push([name,r===true,r===true?'':String(r)])}catch(e){results.push([name,false,e.message])}}
+function report(){
+  out.innerHTML=results.map(([n,ok,msg])=>`<li class="${ok?'ok':'bad'}">${ok?'✓':'✗'} ${n}${msg?' · '+msg:''}</li>`).join('');
+  const bad=results.filter(r=>!r[1]).length;
+  document.getElementById('sum').textContent=bad?`${bad} of ${results.length} checks failed.`:`All ${results.length} checks passed.`;
+}
+document.getElementById('app').addEventListener('load',()=>setTimeout(run,300));
+function run(){
+  let w;try{w=document.getElementById('app').contentWindow;if(!w.offbeater)throw new Error('offbeater API not found')}catch(e){document.getElementById('sum').textContent='Could not reach the app: '+e.message+' (serve the folder over http).';return}
+  const O=w.offbeater,root=c=>({k:'root',v:0,w:c});
+  const empty=[[],[],[],[]];
+  const higher=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||y.dh||y.fill))||y==='skip';
+
+  check('Empty beats give a plain root line',()=>{O.setState({ch:empty});const g=O.generate({seed:1});
+    return g.bars.every(b=>b.slice(0,4).every(x=>x===0)&&b[4].every(a=>!a))||'found non-root beats'});
+
+  check('Musical rules: no forbidden combinations in 150 lines',()=>{
+    O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',v:0,w:30},{k:'third',v:0,w:30},{k:'octave',v:0,w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'})),rules:1,variation:2});
+    let bad=0;for(let s=1;s<=150;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
+      for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length],t=y=>y===-1||y===3;
+        if((x===-1&&!higher(nx))||(x===3&&pv===0)||(t(x)&&t(pv)))bad++}}
+    return bad===0||bad+' violations'});
+
+  check('Rules off lets those combinations through',()=>{O.setState({rules:0});let n=0;
+    for(let s=1;s<=50;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));for(let i=1;i<q.length;i++)if(q[i]===3&&q[i-1]===0)n++}
+    O.setState({rules:1});return n>0||'expected some low 3rds after the root'});
+
+  check('Fixed-position dive only plays on phrase starts',()=>{
+    O.setState({ch:[[root(100),{k:'dive',v:0,w:100}],[],[],[]],cc:[{pos_dive:'start'},{},{},{}],turnEvery:'4',variation:0});
+    const pat=O.generate({seed:3}).bars.map(b=>b[0]&&b[0].d?'D':'.').join('');return pat==='D...D...D...D...'||pat});
+
+  check('Turnaround chips only play in turnaround bars',()=>{
+    O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100),{k:'octave',v:1,w:100}]],turnEvery:'4',variation:0,cc:[{},{},{},{}]});
+    const g=O.generate({seed:4});return g.bars.every((b,i)=>(b[3]===12)===O.isTurnBar(i,g.bars.length))||'octave outside T bars'});
+
+  check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
+    for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
+    O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
+
+  check('Old saved settings (Portuguese keys) are migrated',()=>{
+    const s=O.sanitize({corpo:0,viraEvery:'8',ch:[[{k:'tonica',v:0,w:80}],[{k:'escura',v:1,w:40}],[],[]],cc:[{esc_alt:'alta',pos_mergulho:'ini'},{},{},{}],art:[{tonica:{ent:'cima',fim:'reto',dist:'ambos',freq:'as'}},{},{},{}],pool:['mergulho']});
+    return (s.body===0&&s.turnEvery==='8'&&s.ch[0][0].k==='root'&&s.ch[1][0].k==='third'&&s.cc[0].third_reg==='high'&&s.cc[0].pos_dive==='start'&&s.art[0].root.entry==='above'&&s.pool[0]==='longdive')||JSON.stringify(s)});
+
+  check('MIDI export builds a valid file',()=>{const m=O.midi(false);return (m[0]===0x4D&&m[1]===0x54&&m[2]===0x68&&m[3]===0x64)||'bad header'});
+
+  check('Same seed and settings give the same line',()=>{O.setState({ch:[[root(60),{k:'octave',v:0,w:40}],[root(100)],[root(100)],[root(100)]],variation:2});
+    return JSON.stringify(O.generate({seed:9}).bars)===JSON.stringify(O.generate({seed:9}).bars)||'not deterministic'});
+
+  O.setState({ch:empty});
+  report();
+}
+</script>
+</body>
+</html>
