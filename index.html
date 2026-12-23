@@ -3799,7 +3799,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'Movement',
       'How often the line leaves the root',
       ['root only', 'a little', 'moves', 'busy'],
-      'Octave, 5th and Double hit chips (Double hit from moves on)'
+      'Octave, 5th and Double hit chips (Double hit on beats 2-4 from moves on)'
     ],
     [
       'col',
@@ -3850,13 +3850,16 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       add(2, 'octave', 30);
       add(2, 'fifth', 15);
       add(3, 'fifth', 15);
-      add(3, 'double', 20); // the double hit starts showing up from 'moves'
+      // the double hit starts showing up from 'moves', on beats 2 and 4 (never on beat 1: it would weaken the downbeat)
+      add(1, 'double', 15);
+      add(3, 'double', 10);
     }
     if (m.mv >= 3) {
       [0, 1, 2, 3].forEach(j => add(j, 'octave', 35));
       [1, 2, 3].forEach(j => add(j, 'fifth', 25));
+      add(1, 'double', 20);
+      add(2, 'double', 15);
       add(3, 'double', 30);
-      add(1, 'double', 15);
       [1, 2, 3].forEach(j => {
         ch[j][0].w = 60;
       });
