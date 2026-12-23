@@ -200,6 +200,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .area.over{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
 .ah2{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.ta .ah2{color:var(--acc)}
 .strip button.v.ve{background:transparent;border-style:dashed;font-weight:400}
+.ckg{display:flex;gap:10px;align-items:center;height:36px}.ckg label{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--ink);cursor:pointer}.ckg input{width:16px;height:16px;accent-color:var(--acc)}
+.rv{display:flex;align-items:center;gap:8px;height:36px}.rv output{font-size:12px;color:var(--mute);min-width:34px}
 </style>
 <div class="dev topset"><div class="main" aria-label="Song settings">
     <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
@@ -207,7 +209,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
     <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="corpoSeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
-    <label class="f" data-tip="Volume of the Body layer in the preview and the WAV.">Body volume<input type="range" id="corpoLvl" min="0" max="2" step="0.1" style="width:120px"></label>
+    <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="corpoLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="corpoOut">100%</output></span></label>
+    <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="shaker">Shaker</label><label><input type="checkbox" data-perc="clap">Clap</label></span></div>
+    <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variaSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
 </div></div>
 <div class="roll">
   <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--corpo)"></i>body</span><span>click a bar to select · drag to copy (Alt swaps) · padlock locks</span>
@@ -222,7 +226,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <div class="frase"><div class="fh"><b>Phrase</b><span class="f2" data-tip="Which bars use the turnaround chips instead of the motif.">Turnaround<span class="seg" id="everySeg" role="group" aria-label="Turnaround every"><button type="button" data-v="4">every 4</button><button type="button" data-v="8">every 8</button><button type="button" data-v="loop">end of loop</button><button type="button" data-v="0">never</button></span></span></div>
         <div id="strip" class="strip" aria-label="Bars: T = turnaround"></div></div>
       <div class="row"><h2>Beats <small>the slider is the weight (the % adds up to 100 in each box) · Every bar = the motif · Turnaround = only in T bars · drag a chip between boxes to move it · ⚙ settings</small></h2><div class="cols" id="cols"></div></div>
-      <div class="ctl"><span class="f2" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variaSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></span>
+      <div class="ctl">
         <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: Leading tone with no higher note after it, low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
         <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="lowreg"> Keep the line low in high keys</label></div>
       <div id="why" class="why" hidden></div>
@@ -273,7 +277,7 @@ const PRESETS={
 };
 const CC0={esc_alt:'sorteio',dt1:'tonica',dt2:'pulo',dtfim:'reto',pos_mergulho:'chip',dive:'6',dshape:'linear',pos_duplo:'chip',em:'sorteio',ement:'sorteio'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC0[k];
-const DEF={cc:[0,1,2,3].map(()=>({...CC0})),corpo:1,corpoLvl:1,key:32,scale:'phr',bpm:160,bars:16,pool:['colcheias','rolagem','oitava','galope','mergulho','silencio'],seed:2026,locked:[],reg:'auto',ch:[[],[],[],[]],viraEvery:'4',varia:0,rules:1,art:mkArt([])};
+const DEF={perc:{kick:1,hat:1,shaker:0,clap:0},cc:[0,1,2,3].map(()=>({...CC0})),corpo:1,corpoLvl:1,key:32,scale:'phr',bpm:160,bars:16,pool:['colcheias','rolagem','oitava','galope','mergulho','silencio'],seed:2026,locked:[],reg:'auto',ch:[[],[],[],[]],viraEvery:'4',varia:0,rules:1,art:mkArt([])};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','rapido','segura'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -593,6 +597,7 @@ let lastW=0;const ro=new ResizeObserver(()=>{const w=svg.clientWidth;if(w!==last
 
 // ---------- audio ----------
 // Agenda compasso a compasso (lookahead ~1 s): mudanças valem a partir do próximo compasso, sem reiniciar a prévia.
+let bodyBus=null;const bodyGain=()=>{const v=st.corpoLvl??1;return v*v};
 let ctx=null,playing=false,timer=null,master=null,raf=0,nextBar=0,nextT=0,barLog=[];
 const hz=m=>440*Math.pow(2,(m-69)/12);
 const sixteenth=()=>60/st.bpm/4;
@@ -601,12 +606,12 @@ function corpoVoice(t,dur,curve){
   const hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter(),lp2=ctx.createBiquadFilter(),g=ctx.createGain();
   hp.type='highpass';hp.frequency.value=130;hp.Q.value=0.5;
   lp.type='lowpass';lp.frequency.value=750;lp.Q.value=0.5;lp2.type='lowpass';lp2.frequency.value=900;lp2.Q.value=0.5;
-  hp.connect(lp);lp.connect(lp2);lp2.connect(g);g.connect(master);
+  hp.connect(lp);lp.connect(lp2);lp2.connect(g);g.connect(bodyBus||master);
   [['sawtooth',-7,-0.6,0.5],['sawtooth',7,0.6,0.5],['triangle',0,0,0.8]].forEach(([ty,dt,pan,lv])=>{const o=ctx.createOscillator(),og=ctx.createGain(),pn=ctx.createStereoPanner?ctx.createStereoPanner():null;
     o.type=ty;o.detune.value=dt;og.gain.value=lv;
     curve.forEach(([tt,fr],i)=>{if(i===0)o.frequency.setValueAtTime(fr,tt);else o.frequency.exponentialRampToValueAtTime(fr,tt)});
     o.connect(og);if(pn){pn.pan.value=pan;og.connect(pn);pn.connect(hp)}else og.connect(hp);o.start(t);o.stop(t+dur+0.02)});
-  const lvl=0.85*(st.corpoLvl??1),att=Math.min(0.15,dur*0.4);
+  const lvl=0.85,att=Math.min(0.15,dur*0.4);
   const dk=60/st.bpm/8;g.gain.setValueAtTime(0.0001,t);g.gain.setValueAtTime(0.0001,t+dk);g.gain.linearRampToValueAtTime(lvl,t+dk+att);
   g.gain.setValueAtTime(lvl,t+dur-0.012);g.gain.linearRampToValueAtTime(0.0001,t+dur);
 }
@@ -624,7 +629,12 @@ function voice(t,dur,curve,kind){
 }
 function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+0.12);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.22)}
 let noiseBuf=null;
-function hat(t){if(!noiseBuf){noiseBuf=ctx.createBuffer(1,ctx.sampleRate*0.05,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+function noiseOf(sec){const b=ctx.createBuffer(1,Math.round(ctx.sampleRate*sec),ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
+let clapBuf=null;
+function shaker(t,acc){if(!noiseBuf)hat(-1);const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf;f.type='bandpass';f.frequency.value=6500;f.Q.value=1.2;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.09*acc,t+0.006);g.gain.exponentialRampToValueAtTime(0.001,t+0.045);s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+function clap(t){if(!clapBuf||clapBuf.sampleRate!==ctx.sampleRate)clapBuf=noiseOf(0.3);const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=clapBuf;f.type='bandpass';f.frequency.value=1300;f.Q.value=0.9;
+  g.gain.setValueAtTime(0.0001,t);[0,0.011,0.022].forEach(d=>{g.gain.setValueAtTime(0.28,t+d);g.gain.exponentialRampToValueAtTime(0.05,t+d+0.009)});g.gain.setValueAtTime(0.25,t+0.03);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+0.3)}
+function hat(t){if(!noiseBuf||noiseBuf.sampleRate!==ctx.sampleRate){noiseBuf=ctx.createBuffer(1,ctx.sampleRate*0.05,ctx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(t<0)return;
   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=8000;g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.04);s.connect(f);f.connect(g);g.connect(master);s.start(t)}
 function noteVoice(n,kind,O,sx){const c=[[O+n.s*sx,hz(n.p+bendAt(n,n.s))]];
   if(n.dive){c.push([O+n.hold*sx,hz(n.p+bendAt(n,n.hold))]);for(let k=1;k<=12;k++){const x=n.hold+n.len*k/12;c.push([O+x*sx,hz(n.p+bendAt(n,x))])}}
@@ -634,8 +644,8 @@ function noteVoice(n,kind,O,sx){const c=[[O+n.s*sx,hz(n.p+bendAt(n,n.s))]];
 // Renderiza uma camada (linha ou mergulho) com o mesmo synth da prévia, sem kick, hat nem compressor, no tamanho exato do loop.
 async function renderLayer(kind){
   const sx=sixteenth(),len=song.bars.length*16*sx,SR=44100,CH=kind==='corpo'?2:1,oc=new OfflineAudioContext(CH,Math.round(len*SR),SR);
-  const save=[ctx,master];ctx=oc;master=oc.createGain();master.gain.value=0.55;master.connect(oc.destination);
-  try{const ev=events(song);({pluck:ev.pl,dive:ev.dv,corpo:ev.cp})[kind].forEach(n=>noteVoice(n,kind,0,sx))}finally{[ctx,master]=save}
+  const save=[ctx,master,bodyBus];ctx=oc;master=oc.createGain();master.gain.value=0.55;master.connect(oc.destination);bodyBus=oc.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);
+  try{const ev=events(song);({pluck:ev.pl,dive:ev.dv,corpo:ev.cp})[kind].forEach(n=>noteVoice(n,kind,0,sx))}finally{[ctx,master,bodyBus]=save}
   const buf=await oc.startRendering(),ch=[...Array(CH)].map((_,c)=>buf.getChannelData(c)),N=ch[0].length,BA=CH*2;
   const out=new Uint8Array(44+N*BA),v=new DataView(out.buffer);
   const w=(o,t)=>{for(let i=0;i<t.length;i++)out[o+i]=t.charCodeAt(i)};
@@ -647,7 +657,8 @@ async function renderLayer(kind){
 const isFillBeat=(bar,j)=>{const f=bar[2];return (f==='fill'||(f&&f.fill))&&j>=2};
 function scheduleBar(b,T){
   const sx=sixteenth(),base=b*16,O=T-base*sx,{pl,dv,cp}=events(song);
-  for(let j=0;j<4;j++){if(!isFillBeat(song.bars[b],j))kick(T+j*4*sx);hat(T+(j*4+2)*sx)}
+  const P=st.perc||{kick:1,hat:1};
+  for(let j=0;j<4;j++){const fb=isFillBeat(song.bars[b],j),t0=T+j*4*sx;if(P.kick&&!fb)kick(t0);if(P.hat)hat(t0+2*sx);if(P.clap&&!fb&&j%2===1)clap(t0);if(P.shaker)for(let k=0;k<4;k++)shaker(t0+k*sx,k===2?1:k===0?0.35:0.6)}
   const inBar=n=>n.s>=base&&n.s<base+16;
   pl.filter(inBar).forEach(n=>noteVoice(n,'pluck',O,sx));dv.filter(inBar).forEach(n=>noteVoice(n,'dive',O,sx));
   if(st.corpo)cp.filter(inBar).forEach(n=>noteVoice(n,'corpo',O,sx));
@@ -664,7 +675,7 @@ function frame(){
 async function play(){
   if(playing){stop();return}
   try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){say('The browser did not allow audio.');return}
-  master=ctx.createGain();master.gain.value=0.55;const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);
+  master=ctx.createGain();master.gain.value=0.55;const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);bodyBus=ctx.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);
   playing=true;nextBar=0;nextT=ctx.currentTime+0.1;barLog=[];tick();timer=setInterval(tick,200);frame();setPlayUI(true);
 }
 function stop(){if(!playing)return;playing=false;clearInterval(timer);cancelAnimationFrame(raf);try{master.disconnect()}catch(e){}setPlayUI(false);svg.querySelectorAll('.ph').forEach(l=>{l.setAttribute('x1',-10);l.setAttribute('x2',-10)})}
@@ -823,7 +834,10 @@ function renderWhy(){const el=$('why');if(!el)return;
 $('why').addEventListener('click',e=>{const t=e.target.closest('[data-ed]');if(t){edOpen=edOpen===+t.dataset.ed?null:+t.dataset.ed;renderWhy();return}if(e.target.closest('[data-close]')){selBar=null;edOpen=null;draw()}});
 $('presets').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-p="${k}">${v.nome}<small>${v.desc}</small></button>`).join('');
 $('corpoSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.corpo=+b.dataset.v;segSet('corpoSeg',st.corpo);draw();snap();say(st.corpo?'Body layer on (preview, MIDI and WAV).':'Body layer off.')});
-$('corpoLvl').addEventListener('change',()=>{st.corpoLvl=+$('corpoLvl').value;snap();say('Body volume: '+Math.round(st.corpoLvl*100)+'%.')});
+const bodyOut=()=>{$('corpoOut').textContent=Math.round((st.corpoLvl??1)*100)+'%'};
+$('corpoLvl').addEventListener('input',()=>{st.corpoLvl=+$('corpoLvl').value;bodyOut();if(bodyBus&&ctx)bodyBus.gain.setTargetAtTime(bodyGain(),ctx.currentTime,0.03)});
+$('corpoLvl').addEventListener('change',()=>{snap();say('Body volume: '+Math.round(st.corpoLvl*100)+'%'+(st.corpoLvl?'':' (silent)')+'.')});
+document.querySelectorAll('[data-perc]').forEach(c=>c.addEventListener('change',()=>{st.perc={...(st.perc||DEF.perc),[c.dataset.perc]:c.checked?1:0};snap();say(`${c.parentElement.textContent.trim()} ${c.checked?'on':'off'} in the preview.`)}));
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const P=PRESETS[b.dataset.p];pushHist();st.ch=clone(P.ch);st.viraEvery=P.every;st.varia=P.varia;st.art=clone(P.art);st.cc=clone(DEF.cc);renderRows();regen(true);say(`Preset ${P.nome} loaded. The seed stays the same.`)});
 // engrenagem: ajustes do chip (valem para todos os tempos)
 const SELC=(j,id,label,opts)=>`<label>${label}<select data-cc="${j}:${id}">${opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`;
@@ -879,7 +893,7 @@ TABS.forEach(([t])=>$('t-'+t).addEventListener('click',()=>showTab(tab===t?null:
 
 function segSet(id,v){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v)===String(v)))}
 function moctInfo(){return `The root comes out as ${abletonName(rootOf(st.key)+12*(st.mOct||0))} in Ableton.`}
-function syncAdv(){segSet('corpoSeg',st.corpo?1:0);$('corpoLvl').value=st.corpoLvl??1;syncIng();document.querySelectorAll('.cfg').forEach(syncCfg)}
+function syncAdv(){segSet('corpoSeg',st.corpo?1:0);$('corpoLvl').value=st.corpoLvl??1;bodyOut();document.querySelectorAll('[data-perc]').forEach(c=>c.checked=!!(st.perc||DEF.perc)[c.dataset.perc]);syncIng();document.querySelectorAll('.cfg').forEach(syncCfg)}
 function toUI(){
   $('key').value=st.key;$('scale').value=st.scale||'phr';applyScale();$('bpm').value=st.bpm;$('seedIn').value=st.seed;
   segSet('barsSeg',st.bars);segSet('moct',st.mOct||0);
@@ -1023,7 +1037,7 @@ function sanitize(s){
   o.key=Number.isFinite(+s.key)&&+s.key>=26&&+s.key<=39?+s.key|0:Number.isFinite(+s.key)&&+s.key>=0&&+s.key<=11?rootOf(+s.key|0):DEF.key;o.scale=['phr','phrdom','hm','nm'].includes(s.scale)?s.scale:'phr';o.bpm=num(s.bpm,90,200,DEF.bpm);o.bars=[8,16,32].includes(+s.bars)?+s.bars:DEF.bars;
   o.seed=Math.floor(num(s.seed,1,2147483647,DEF.seed));o.mOct=num(s.mOct,0,3,0)|0;
   o.reg=['auto','acima'].includes(s.reg)?s.reg:'auto';
-  o.corpo=s.corpo===undefined?1:(s.corpo?1:0);o.corpoLvl=num(s.corpoLvl,0,2,1);
+  o.corpo=s.corpo===undefined?1:(s.corpo?1:0);o.corpoLvl=num(s.corpoLvl,0,1.5,1);o.perc=Object.fromEntries(Object.keys(DEF.perc).map(k=>[k,s.perc&&s.perc[k]!==undefined?(s.perc[k]?1:0):DEF.perc[k]]));
   const okCh=(l,j)=>{if(!Array.isArray(l))return null;const seen=new Set(),out=[];for(const c of l){if(!c||typeof c!=='object')continue;const k=c.k,v=c.v?1:0,w=Math.round(num(c.w,0,100,0));if(!w||!(k==='motivo'?v===1:COLS[j].includes(k))||seen.has(k+v))continue;seen.add(k+v);out.push({k,v,w})}return out};
   const fromRank=(l,v)=>l.map((k,i)=>({k,v,w:Math.round((l.length-i)/l.length*100)}));
   if(Array.isArray(s.ch)&&s.ch.length===4)o.ch=s.ch.map((l,j)=>okCh(l,j)||[]);
