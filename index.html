@@ -33,7 +33,7 @@ button,select,input{font:inherit;color:inherit}
 .ib.play.on{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
-.brk{flex-basis:100%;height:0}.ckr input{accent-color:var(--acc)}
+.lab{margin-top:12px;background:var(--dev);border:1px solid var(--line);border-radius:14px}.lab summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style-position:inside}.lab summary small{font-weight:400;color:var(--mute);margin-left:6px}.lab .main{display:flex;flex-wrap:wrap;gap:14px 24px;padding:4px 16px 14px;border:0}.ckr input{accent-color:var(--acc)}
 .sdice{width:22px;height:22px;padding:0;margin:0 8px 0 -4px;border:0;background:none;color:var(--mute);cursor:pointer;display:inline-grid;place-items:center;border-radius:6px}.sdice:hover{color:var(--acc);background:var(--well)}.sdice svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 .ib.mild{color:#ffa04a;border-color:rgba(255,160,74,.55);background:rgba(255,160,74,.08)}.ib.mild:hover{background:rgba(255,160,74,.18)}
 .ib.chaos{color:#ff4040;border-color:rgba(255,64,64,.55);background:rgba(255,64,64,.08)}.ib.chaos:hover{background:rgba(255,64,64,.18)}
@@ -192,10 +192,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
     <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
     <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
-    <div class="brk" aria-hidden="true"></div>
-    <div class="f" data-tip="Lab: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths (lab)<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="stab">Stab</label><button type="button" class="sdice" data-synroll="stab" aria-label="New stab pattern" data-tip="New stab pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
-    <label class="f" data-tip="Volume of the lab synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
-    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></div>
 <div class="roll">
   <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span>click a bar to select · drag to copy (Alt swaps) · padlock locks</span>
@@ -224,6 +220,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     </div>
   </div>
 </div>
+<details class="lab" id="lab"><summary>Synth lab <small>pluck and acid playing along in the preview, to hear the bass in context · <span id="labOn">all off</span></small></summary><div class="main">
+    <div class="f" data-tip="Lab: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
+    <label class="f" data-tip="Volume of the lab synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
+    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
+</div></details>
 </div>
 <script>
 {
@@ -256,7 +257,7 @@ const PRESETS={
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,stab:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,stab:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
+const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -637,16 +638,14 @@ async function renderLayer(kind){
   return out;
 }
 // ---------- lab synths (preview only) ----------
-// Pluck, Stab and Acid follow the key and lead scale, sit above the bass (high-passed) and come from the seed,
+// Pluck and Acid follow the key and lead scale, sit above the bass (high-passed) and come from the seed,
 // so the same line always gets the same parts. Each layer has its own re-roll counter (synSeed).
 // Follow the bass: each beat is built on the scale degree of the bass note on that beat, and the pluck gets
 // sparser in busy bars. Free: everything on the root; turnaround bars get a second pattern.
-const SYN_KEYS=['pluck','stab','acid'];
+const SYN_KEYS=['pluck','acid'];
 const PLUCK_RH=['x.xx.xx.x.xx.xx.','xxxxxxxxxxxxxxxx','x.x.x.x.x.x.x.x.','.xx.xx.xx.xx.xx.','xx.xx.x.xx.xx.x.','x..x..x.x..x..x.'];
 const PLUCK_RH_SPARSE=['x.x.x.x.x.x.x.x.','x..x..x.x..x..x.','..x...x...x...x.','x...x.x...x.x...'];
 const PLUCK_MEL=[[0,2,4,7],[0,4,7,4],[7,4,2,0],[0,1,0,4],[0,2,4,2,7,4,2,1],[0,7,4,7,2,7,4,7]];
-const STAB_RH=['x..x..x...x..x..','...x......x.....','x.......x..x....','..x...x...x..x..','.x...x...x...x..'];
-const STAB_CHORD=[[0,2,4],[0,4,7],[0,1,4],[0,2,4,7]];
 const ACID_RH=['xxxxxxxxxxxxxxxx','xx.xxx.xxx.xxx.x','x.xxx.xxx.xxx.xx','xxx.xxx.xx.xxx.x'];
 // acid steps in scale degrees: 0 root, 1 the 2nd, 2 the 3rd, 4 the 5th, 7 the octave
 const ACID_MEL=[[0,0,4,0,0,7,0,1],[0,7,0,0,4,0,1,0],[0,0,1,0,0,4,0,7],[0,2,0,4,0,0,7,1]];
@@ -654,6 +653,8 @@ const degSemi=d=>{const sc=SCALES[st.scale]||SCALES.phr,o=Math.floor(d/7);return
 // scale degree of an interval from the root (nearest scale note), 0-6
 const degOf=iv=>{const sc=SCALES[st.scale]||SCALES.phr,pc=((iv%12)+12)%12;for(const x of [0,-1,1,-2,2]){const i=sc.indexOf(((pc+x)%12+12)%12);if(i>=0)return i}return 0};
 let synCache={key:'',ev:null};
+// synth phrases are twice the bass phrase: patterns span 2 bars and change on every other turnaround
+function synTurn(b,N){const e=st.turnEvery;if(!isTurnBar(b,N))return false;return e==='4'||e==='8'?((b+1)/(+e))%2===0:true}
 function synthEvents(sg){
   const key=JSON.stringify([sg.bars,sg.root,st.seed,st.scale,st.synMode,st.synSeed,st.turnEvery]);
   if(synCache.key===key)return synCache.ev;
@@ -662,21 +663,18 @@ function synthEvents(sg){
   const anchor=[],busy=[];
   for(let b=0;b<N;b++){busy[b]=pl.filter(n=>n.s>=b*16&&n.s<b*16+16).length;for(let j=0;j<4;j++){const n=pl.find(x=>x.s>=b*16+j*4&&x.s<b*16+j*4+4);anchor[b*4+j]=n?degOf(n.p-R):0}}
   const deg=(b,j)=>follow?anchor[b*4+j]:0;
-  const ev={pluck:[],stab:[],acid:[]},roll=k=>rngOf(st.seed*31+(st.synSeed||DEF.synSeed)[k]*7919+SYN_KEYS.indexOf(k)*104729),pick=(r,a)=>a[Math.floor(r()*a.length)];
+  const ev={pluck:[],acid:[]},roll=k=>rngOf(st.seed*31+(st.synSeed||DEF.synSeed)[k]*7919+SYN_KEYS.indexOf(k)*104729),pick=(r,a)=>a[Math.floor(r()*a.length)];
   { // pluck: rhythm x melody, around 3 octaves above the bass root; a second pattern on turnarounds
-    const r=roll('pluck'),mk=()=>({rh:pick(r,PLUCK_RH),sp:pick(r,PLUCK_RH_SPARSE),mel:pick(r,PLUCK_MEL)}),A=mk(),B=mk();
-    for(let b=0;b<N;b++){const P=isTurnBar(b,N)?B:A,rh=follow&&busy[b]>=10?P.sp:P.rh;let m=0;
-      for(let i=0;i<16;i++)if(rh[i]==='x'){const d=deg(b,i>>2)+P.mel[m++%P.mel.length];ev.pluck.push({s:b*16+i,p:R+36+degSemi(d),acc:i%4===2?1:0.7})}}
-  }
-  { // stab: short chords from the scale; in Free mode the turnaround moves the chord to another degree
-    const r=roll('stab'),rh=pick(r,STAB_RH),rhB=pick(r,STAB_RH),ch=pick(r,STAB_CHORD),turnDeg=pick(r,[1,6,4]);
-    for(let b=0;b<N;b++){const t=isTurnBar(b,N),h=t?rhB:rh;
-      for(let i=0;i<16;i++)if(h[i]==='x'){const d0=follow?deg(b,i>>2):(t?turnDeg:0);ev.stab.push({s:b*16+i,ps:ch.map(d=>R+36+degSemi(d0+d))})}}
+    // each pattern is a 2-bar cell: two rhythms, one melody that runs on across both bars, the 2nd bar a step higher
+    const r=roll('pluck'),mk=()=>({rh:[pick(r,PLUCK_RH),pick(r,PLUCK_RH)],sp:[pick(r,PLUCK_RH_SPARSE),pick(r,PLUCK_RH_SPARSE)],mel:pick(r,PLUCK_MEL),lift:pick(r,[0,1,2,4])}),A=mk(),B=mk();for(let t=0;t<8&&B.mel===A.mel;t++)B.mel=pick(r,PLUCK_MEL); // the turnaround cell always differslet m=0;
+    for(let b=0;b<N;b++){const h=b%2,P=synTurn(b-h+1,N)?B:A,rh=follow&&busy[b]>=10?P.sp[h]:P.rh[h];if(!h)m=0;
+      for(let i=0;i<16;i++)if(rh[i]==='x'){const d=deg(b,i>>2)+P.mel[m++%P.mel.length]+(h?P.lift:0);ev.pluck.push({s:b*16+i,p:R+36+degSemi(d),acc:i%4===2?1:0.7})}}
   }
   { // acid: 16ths with accents and slides; the filter opens and closes over 8 bars
-    const r=roll('acid'),rh=pick(r,ACID_RH),mel=pick(r,ACID_MEL),melB=pick(r,ACID_MEL),acc=[...Array(16)].map((_,i)=>i%4===2||r()<0.2),sl=[...Array(16)].map(()=>r()<0.18);
-    for(let b=0;b<N;b++){const M=isTurnBar(b,N)?melB:mel,cut=0.5-0.5*Math.cos(2*Math.PI*(b%8)/8);let m=0;
-      for(let i=0;i<16;i++)if(rh[i]==='x'){const d=deg(b,i>>2)+M[m++%M.length];ev.acid.push({s:b*16+i,e:b*16+i+0.6,p:R+24+degSemi(d),acc:acc[i]?1:0,slide:sl[i],cut})}}
+    // 2-bar cells (two rhythms, the melody runs on, own accents and slides per bar); the filter cycle is 16 bars
+    const r=roll('acid'),rh=[pick(r,ACID_RH),pick(r,ACID_RH)],mel=pick(r,ACID_MEL),melB=pick(r,ACID_MEL.filter(x=>x!==mel)),acc=[0,1].map(()=>[...Array(16)].map((_,i)=>i%4===2||r()<0.2)),sl=[0,1].map(()=>[...Array(16)].map(()=>r()<0.18));let m=0;
+    for(let b=0;b<N;b++){const h=b%2,M=synTurn(b-h+1,N)?melB:mel,cut=0.5-0.5*Math.cos(2*Math.PI*(b%16)/16);if(!h)m=0;
+      for(let i=0;i<16;i++)if(rh[h][i]==='x'){const d=deg(b,i>>2)+M[m++%M.length];ev.acid.push({s:b*16+i,e:b*16+i+0.6,p:R+24+degSemi(d),acc:acc[h][i]?1:0,slide:sl[h][i],cut})}}
     ev.acid.forEach((n,i)=>{const nx=ev.acid[i+1];if(n.slide&&nx&&nx.s===n.s+1){n.to=nx.p;n.e=n.s+1.02}else n.slide=false});
   }
   synCache={key,ev};return ev;
@@ -689,12 +687,6 @@ function pluckSyn(t,p,acc){
   g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.22*acc,t+0.003);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);
   o.connect(f);o2.connect(f);f.connect(hp);hp.connect(g);g.connect(synBus);if(synDelay)g.connect(synDelay);
   o.start(t);o2.start(t);o.stop(t+0.22);o2.stop(t+0.22)}
-function stabSyn(t,ps){
-  const f=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter(),g=ctx.createGain();
-  f.type='lowpass';f.Q.value=1;f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(700,t+0.18);hp.type='highpass';hp.frequency.value=220;
-  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.13,t+0.004);g.gain.exponentialRampToValueAtTime(0.001,t+0.26);
-  ps.forEach(p=>[-10,10].forEach(d=>{const o=ctx.createOscillator();o.type='sawtooth';o.detune.value=d;o.frequency.value=hz(p);o.connect(f);o.start(t);o.stop(t+0.28)}));
-  f.connect(hp);hp.connect(g);g.connect(synBus);if(synDelay)g.connect(synDelay)}
 function acidSyn(t,dur,n,sx){
   const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter(),g=ctx.createGain();
   o.type='sawtooth';o.frequency.setValueAtTime(hz(n.p),t);if(n.to){o.frequency.setValueAtTime(hz(n.p),t+0.7*sx);o.frequency.exponentialRampToValueAtTime(hz(n.to),t+dur)}
@@ -708,7 +700,6 @@ function scheduleSynths(b,T,sx,kickOn){
   // sidechain breath with the kick, like the body layer
   for(let j=0;j<4;j++){const t0=T+j*4*sx;if(kickOn){synBus.gain.setValueAtTime(lv*0.25,t0);synBus.gain.linearRampToValueAtTime(lv,t0+Math.min(0.16,3*sx))}else synBus.gain.setValueAtTime(lv,t0)}
   if(S.pluck)ev.pluck.filter(inBar).forEach(n=>pluckSyn(O+n.s*sx,n.p,n.acc));
-  if(S.stab)ev.stab.filter(inBar).forEach(n=>stabSyn(O+n.s*sx,n.ps));
   if(S.acid)ev.acid.filter(inBar).forEach(n=>acidSyn(O+n.s*sx,(n.e-n.s)*sx,n,sx));
 }
 const isFillBeat=(bar,j)=>{const f=bar[2];return (f==='fill'||(f&&f.fill))&&j>=2};
@@ -736,7 +727,7 @@ async function play(){
   try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){say('The browser did not allow audio.');return}
   master=ctx.createGain();master.gain.value=0.55;const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);bodyBus=ctx.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);
   synBus=ctx.createGain();synBus.gain.value=synGain();synBus.connect(master);
-  // dotted-8th delay for pluck and stab, darkened so the repeats stay behind
+  // dotted-8th delay for the pluck, darkened so the repeats stay behind
   synDelay=ctx.createDelay(1);synDelay.delayTime.value=3*sixteenth();const fb=ctx.createGain(),dl=ctx.createBiquadFilter(),wet=ctx.createGain();fb.gain.value=0.32;dl.type='lowpass';dl.frequency.value=2500;wet.gain.value=0.35;synDelay.connect(dl);dl.connect(fb);fb.connect(synDelay);dl.connect(wet);wet.connect(synBus);
   playing=true;nextBar=0;nextT=ctx.currentTime+0.1;barLog=[];tick();timer=setInterval(tick,200);frame();setPlayUI(true);
 }
@@ -913,7 +904,7 @@ $('bodySeg').addEventListener('click',e=>{const b=e.target.closest('button[data-
 const showBodyLvl=()=>{$('bodyLvlOut').textContent=Math.round((st.bodyLvl??DEF.bodyLvl)*100)+'%'};
 const showSynLvl=()=>{$('synLvlOut').value=Math.round((st.synLvl??DEF.synLvl)*100)+'%'};
 $('synLvl').addEventListener('input',()=>{st.synLvl=+$('synLvl').value;showSynLvl()});$('synLvl').addEventListener('change',snap);
-document.querySelectorAll('[data-syn]').forEach(c=>c.addEventListener('change',()=>{st.syn={...(st.syn||DEF.syn),[c.dataset.syn]:c.checked?1:0};snap();say(`${c.parentElement.textContent.trim()} ${c.checked?'on':'off'} (preview only; applies from the next bar).`)}));
+document.querySelectorAll('[data-syn]').forEach(c=>c.addEventListener('change',()=>{st.syn={...(st.syn||DEF.syn),[c.dataset.syn]:c.checked?1:0};labOn();snap();say(`${c.parentElement.textContent.trim()} ${c.checked?'on':'off'} (preview only; applies from the next bar).`)}));
 document.querySelectorAll('[data-synroll]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.synroll;pushHist();st.synSeed={...(st.synSeed||DEF.synSeed),[k]:Math.floor(Math.random()*1e6)+2};st.syn={...(st.syn||DEF.syn),[k]:1};syncSettings();snap();say(`New ${k} pattern (from the next bar). Ctrl/Cmd+Z goes back.`)}));
 $('synModeSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;st.synMode=b.dataset.v;segSet('synModeSeg',st.synMode);snap();say(st.synMode==='free'?'Synths play their own patterns on the root.':'Synths follow the note of each bass beat.')});
 $('bodyLvl').addEventListener('input',()=>{st.bodyLvl=+$('bodyLvl').value;showBodyLvl();if(bodyBus&&ctx)bodyBus.gain.setTargetAtTime(bodyGain(),ctx.currentTime,0.03)});
@@ -972,7 +963,8 @@ TABS.forEach(([t])=>$('t-'+t).addEventListener('click',()=>showTab(tab===t?null:
 
 function segSet(id,v){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v)===String(v)))}
 function moctInfo(){return `The root comes out as ${abletonName(rootOf(st.key)+12*(st.mOct||0))} in Ableton.`}
-function syncSettings(){document.querySelectorAll('[data-syn]').forEach(c=>c.checked=!!(st.syn||DEF.syn)[c.dataset.syn]);$('synLvl').value=st.synLvl??DEF.synLvl;showSynLvl();segSet('synModeSeg',st.synMode||'follow');segSet('bodySeg',st.body?1:0);$('bodyLvl').value=st.bodyLvl??DEF.bodyLvl;showBodyLvl();document.querySelectorAll('[data-perc]').forEach(c=>c.checked=!!(st.perc||DEF.perc)[c.dataset.perc]);renderRows();document.querySelectorAll('.cfg').forEach(syncCfg)}
+function labOn(){const on=SYN_KEYS.filter(k=>(st.syn||DEF.syn)[k]);$('labOn').textContent=on.length?on.join(' + ')+' on':'all off'}
+function syncSettings(){labOn();document.querySelectorAll('[data-syn]').forEach(c=>c.checked=!!(st.syn||DEF.syn)[c.dataset.syn]);$('synLvl').value=st.synLvl??DEF.synLvl;showSynLvl();segSet('synModeSeg',st.synMode||'follow');segSet('bodySeg',st.body?1:0);$('bodyLvl').value=st.bodyLvl??DEF.bodyLvl;showBodyLvl();document.querySelectorAll('[data-perc]').forEach(c=>c.checked=!!(st.perc||DEF.perc)[c.dataset.perc]);renderRows();document.querySelectorAll('.cfg').forEach(syncCfg)}
 function toUI(){
   $('key').value=st.key;$('scale').value=st.scale||'phr';applyScale();$('bpm').value=st.bpm;$('seedIn').value=st.seed;
   segSet('barsSeg',st.bars);segSet('moct',st.mOct||0);
