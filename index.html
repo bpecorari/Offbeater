@@ -314,7 +314,14 @@ const chipList=(j,v)=>(st.ch[j]||[]).filter(c=>c.v===v&&c.w>0).sort((a,b)=>b.w-a
 const motifList=j=>chipList(j,0),turnList=j=>chipList(j,1);
 const pctOf=(list,k)=>{const t=list.reduce((a,[,x])=>a+x,0),f=list.find(([v])=>v===k);return f&&t?Math.round(f[1]/t*100):0};
 function pickW(R,list){let t=0;for(const [,w] of list)t+=w;if(!t)return null;let r=R()*t;for(const [v,w] of list){r-=w;if(r<0)return v}return list[list.length-1][0]}
-const HIGHER=['octave','fifth','seventh','double','drop'];const hasK=(l,k)=>l.some(([x])=>x===k);
+// chips that sound clearly above the root on beat j. In high keys with keepLow on, the 5th and 7th are played an octave
+// lower (effIv), so they no longer count; the Double hit counts when its second note still sounds high.
+function isHigherKey(k,j){const low=playsLower(rootOf(st.key));
+  if(k==='octave'||k==='drop')return true;if(k==='fifth'||k==='seventh')return !low;
+  if(k==='third')return cc(j,'third_reg')!=='low';
+  if(k==='double'){const m=cc(j,'dh_second');return m==='octave'||m==='random'||((m==='fifth'||m==='seventh')&&!low)}
+  return false}
+const hasK=(l,k)=>l.some(([x])=>x===k);
 const highThird=(R,j)=>{const m=cc(j,'third_reg');return m==='high'||(m==='random'&&R()<0.5)};
 // beat value for a chip key
 function beatOf(R,j,k,forceHigh){
@@ -326,7 +333,9 @@ function beatOf(R,j,k,forceHigh){
 }
 const isRoot=x=>x===0||(x&&x.s!==undefined&&!x.n);
 const isTension=x=>x===-1||x===thirdIv()||(x&&x.s!==undefined&&(x.n===-1||x.n===thirdIv()));
-const isHigher=x=>(typeof x==='number'&&x>=7)||(x&&(x.drop||x.dh||(x.s!==undefined&&x.n>=7)));
+// judged on the pitch that really sounds (after effIv), not on the chip's nominal interval
+const soundIv=v=>effIv(v,rootOf(st.key));
+const isHigher=x=>(typeof x==='number'&&soundIv(x)>=7)||(x&&(x.drop||(x.dh&&Math.max(soundIv(x.dh.a),soundIv(x.dh.b))>=7)||(x.s!==undefined&&soundIv(x.n||0)>=7)));
 // draws beat j from the list, applying the musical rules (vetoes) when they are on
 function drawOne(R,j,list,prev,needUp,nextList){
   // chips with a fixed position (gear 'Where') are not part of the weighted draw: they only play at their position
@@ -336,9 +345,9 @@ function drawOne(R,j,list,prev,needUp,nextList){
     const keep=[];
     for(const pr of cand){const k=pr[0];
       if(k==='motif'){keep.push(pr);continue}
-      if(needUp&&!HIGHER.includes(k)&&!(k==='third'&&cc(j,'third_reg')!=='low')){veto.push([k,'after a Leading tone the line has to go up']);continue}
+      if(needUp&&!isHigherKey(k,j)){veto.push([k,'after a Leading tone the line has to go up']);continue}
       if(k==='leading'&&isTension(prev)){veto.push([k,'two tensions in a row']);continue}
-      if(k==='leading'&&nextList&&!nextList.some(([x])=>HIGHER.includes(x)||(x==='third'&&cc((j+1)%4,'third_reg')!=='low'))){veto.push([k,'the next beat has no higher note to resolve to']);continue}
+      if(k==='leading'&&nextList&&!nextList.some(([x])=>isHigherKey(x,(j+1)%4))){veto.push([k,'the next beat has no higher note to resolve to']);continue}
       if(k==='third'&&cc(j,'third_reg')==='low'&&(isRoot(prev)||isTension(prev))){veto.push([k,isRoot(prev)?'a low 3rd right after the root gets muddy':'two tensions in a row']);continue}
       keep.push(pr);
     }
