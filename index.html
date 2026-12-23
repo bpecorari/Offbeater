@@ -48,9 +48,8 @@ button,select,input{font:inherit;color:inherit}
 .ib.wide{width:auto;padding:0 12px;gap:8px;display:flex;align-items:center;font-weight:600;font-size:14px}
 #msg{min-height:20px;font-size:13px;color:var(--mute);padding:6px 4px 0}
 [data-tip]{position:relative}
-[data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;z-index:20;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:240px;white-space:normal;background:#000;color:#f1ede6;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:400 12.5px/1.4 Inter,system-ui,sans-serif;text-align:left;pointer-events:none}
-[data-tip].tl:hover::after,[data-tip].tl:focus-visible::after{left:0;transform:none}
-[data-tip].tr:hover::after,[data-tip].tr:focus-visible::after{left:auto;right:0;transform:none}
+#tipbox{position:fixed;z-index:1000;left:0;top:0;max-width:260px;background:#000;color:#f1ede6;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:400 12.5px/1.4 Inter,system-ui,sans-serif;text-align:left;pointer-events:none;opacity:0;transition:opacity .12s;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#tipbox.on{opacity:1}
 </style>
 <div class="wrap">
 <div class="bar" role="toolbar" aria-label="Transport and export">
@@ -746,6 +745,20 @@ async function download(){
 
 
 // ---------- UI ----------
+// tooltips: one floating box on top of everything (CSS ::after tooltips were clipped by panels with overflow:hidden)
+const tipBox=document.createElement('div');tipBox.id='tipbox';tipBox.setAttribute('role','tooltip');document.body.appendChild(tipBox);
+let tipFor=null,tipT=0;
+function showTip(el){const t=el.dataset.tip;if(!t)return;tipFor=el;tipBox.textContent=t;tipBox.classList.add('on');
+  const r=el.getBoundingClientRect(),b=tipBox.getBoundingClientRect(),vw=innerWidth,vh=innerHeight,m=8;
+  let x=r.left+r.width/2-b.width/2;x=Math.max(m,Math.min(x,vw-b.width-m));
+  let y=r.bottom+m;if(y+b.height>vh-m&&r.top-m-b.height>=m)y=r.top-m-b.height;
+  tipBox.style.left=x+'px';tipBox.style.top=y+'px'}
+function hideTip(){clearTimeout(tipT);tipFor=null;tipBox.classList.remove('on')}
+document.addEventListener('pointerover',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el===tipFor)return;hideTip();if(el&&e.pointerType!=='touch')tipT=setTimeout(()=>showTip(el),250)});
+document.addEventListener('pointerout',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');if(el&&!el.contains(e.relatedTarget))hideTip()});
+document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('[data-tip]');hideTip();if(el&&e.target.matches(':focus-visible'))showTip(el)});
+document.addEventListener('focusout',hideTip);
+addEventListener('scroll',hideTip,true);document.addEventListener('pointerdown',hideTip);
 $('key').innerHTML=Array.from({length:14},(_,i)=>26+i).map(m=>`<option value="${m}">${abletonName(m)}</option>`).join('');
 // ---------- beats grid: each beat has an 'Every bar' box and a 'Turnaround' box of weighted chips ----------
 const BEAT_NAMES=['Beat 1','Beat 2','Beat 3','Beat 4'];
