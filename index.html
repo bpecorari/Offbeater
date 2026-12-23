@@ -39,7 +39,7 @@ button,select,input{font:inherit;color:inherit}
 .tsep{font-size:11px;color:var(--turn);text-transform:uppercase;letter-spacing:.04em;margin-top:4px;border-top:1px dashed rgba(255,179,71,.4);padding-top:6px}
 .chip.vr{border-color:rgba(255,179,71,.45)}
 .adds{display:flex;gap:6px}.adds .addb{flex:1}.adds .addt{flex:0 0 46px;color:var(--turn)}
-.simple{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px}
+.simple{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:8px}
 .mac{background:var(--well);border:1px solid var(--line);border-radius:12px;padding:12px}.mac b{font-size:14px}.mac p{margin:2px 0 8px;font-size:12px;color:var(--mute)}.mac input{width:100%}.mac .lv{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}.mac output{float:right;font-size:12px;color:var(--acc)}
 .cols[hidden],.simple[hidden]{display:none}
 .simple .snote{grid-column:1/-1;font-size:12px;color:var(--mute);margin:0}
@@ -265,7 +265,7 @@ const PRESETS={
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence','stairs','triplets','walk','gap','stutter','callresp','longrise'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],variation:0,rules:1,art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,tn:2},end:{small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]}};
+const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence','stairs','triplets','walk','gap','stutter','callresp','longrise'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],variation:0,rules:1,art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,dv:1,tn:2},end:{small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]}};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -898,9 +898,10 @@ function renderRows(){
 // Four controls (0-3 each) build the chips, weights and slides behind the scenes; Advanced shows what they built.
 const MACROS=[['mv','Movement','How often the line leaves the root',['root only','a little','moves','busy']],
   ['col','Color','3rd, 7th and leading tone',['none','a touch','some','lots']],
-  ['sl','Slides','Slides and bends into the notes',['straight','a few','some','slippery']],
+  ['sl','Bends','Slides and scoops inside the notes (orange)',['straight','a few','some','slippery']],
+  ['dv','Dives','Dives and rises that replace a beat (teal)',['none','rare','some','lots']],
   ['tn','Endings','How much the end of each phrase stands out',['none','subtle','clear','wild']]];
-const MACRO_DEF={mv:1,col:1,sl:1,tn:2};
+const MACRO_DEF={mv:1,col:1,sl:1,dv:1,tn:2};
 function buildMacros(m){
   const ch=[0,1,2,3].map(()=>[{k:'root',v:0,w:100}]),add=(j,k,w,v=0)=>{const l=ch[j],c=l.find(x=>x.k===k&&x.v===v);if(c)c.w=Math.max(c.w,w);else l.push({k,v,w})};
   // movement: octave and 5th, then a double hit at the top
@@ -915,19 +916,25 @@ function buildMacros(m){
   const art=mkArt([]),set=(j,k,o)=>{art[j][k]={...ART_DEFAULT,freq:'sometimes',...o}};
   if(m.sl>=1)['octave','fifth'].forEach(k=>set(1,k,{entry:'below'}));
   if(m.sl>=2){[0,1,2,3].forEach(j=>['octave','fifth','seventh','third'].forEach(k=>set(j,k,{entry:j%2?'below':'above'})));set(3,'root',{end:'up'})}
-  if(m.sl>=3){[0,1,2,3].forEach(j=>set(j,'root',{entry:'above',dist:'both'}));set(3,'root',{entry:'below',end:'up'});add(0,'dive',20)}
+  if(m.sl>=3){[0,1,2,3].forEach(j=>set(j,'root',{entry:'above',dist:'both'}));set(3,'root',{entry:'below',end:'up'})}
+  // dives: the teal gestures. They use fixed positions (gear 'Where'), so they come now and then instead of
+  // every bar (with Identical variation a chip drawn into the motif would repeat in all bars)
+  const cc=[0,1,2,3].map(()=>({...CC_DEFAULT}));
+  if(m.dv===1){add(0,'dive',10);cc[0].pos_dive='8'}
+  if(m.dv===2){add(0,'dive',20);cc[0].pos_dive='start';add(2,'rise',10);cc[2].pos_rise='8'}
+  if(m.dv===3){add(0,'dive',30);cc[0].pos_dive='2';add(2,'rise',15);cc[2].pos_rise='start'}
   // endings: small gesture on the last beat, big one (fills) less often
   const end=[{small:'0',big:'0',sl:[],bl:[]},{small:'8',big:'0',sl:[['double',60],['none',40]],bl:[]},
     {small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]},
     {small:'4',big:'8',sl:[['double',60],['none',25],['rise',8],['dive',7]],bl:[['fill',85],['dive',8],['rise',7]]}][m.tn];
-  return {ch,art,end};
+  return {ch,art,end,cc};
 }
 const macroOf=()=>({...MACRO_DEF,...(st.macro||{})});
-const macrosMatch=()=>{const b=buildMacros(macroOf());return JSON.stringify(b.ch)===JSON.stringify(st.ch)&&JSON.stringify(b.art)===JSON.stringify(st.art)&&JSON.stringify(b.end)===JSON.stringify(st.end)};
-function applyMacros(){const b=buildMacros(macroOf());st.ch=b.ch;st.art=b.art;st.end=clone(b.end);st.cc=clone(DEF.cc)}
+const macrosMatch=()=>{const b=buildMacros(macroOf());return JSON.stringify(b.ch)===JSON.stringify(st.ch)&&JSON.stringify(b.art)===JSON.stringify(st.art)&&JSON.stringify(b.end)===JSON.stringify(st.end)&&JSON.stringify(b.cc)===JSON.stringify(st.cc)};
+function applyMacros(){const b=buildMacros(macroOf());st.ch=b.ch;st.art=b.art;st.end=clone(b.end);st.cc=clone(b.cc)}
 function renderSimple(){renderEnds();const simple=st.mode==='simple',el=$('simple');segSet('modeSeg',simple?'simple':'advanced');
   $('cols').hidden=simple;el.hidden=!simple;
-  $('beatsHelp').textContent=simple?'four controls build the chips; Advanced shows and edits them':'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
+  $('beatsHelp').textContent=simple?'five controls build the chips; Advanced shows and edits them':'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
   if(!simple)return;const m=macroOf(),custom=!macrosMatch();
   el.innerHTML=MACROS.map(([k,n,d,lv])=>`<label class="mac"><b>${n}</b><output>${lv[m[k]]}</output><p>${d}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`).join('')+
     (custom?'<p class="snote">The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these four.</p>':'');
@@ -1042,7 +1049,7 @@ $('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-
 // gear: per-beat chip settings
 const ccSelect=(j,id,label,opts)=>`<label>${label}<select data-cc="${j}:${id}">${opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`;
 const POS_OPTIONS={dive:[['chip','By the chip weight'],['start','1st bar of each phrase'],['2','Every 2 bars (1st and 3rd)'],['8','Every 8 bars']],
-  rise:[['chip','By the chip weight'],['start','1st bar of each phrase'],['end','Last bar of each phrase'],['2','Every 2 bars (1st and 3rd)']]};
+  rise:[['chip','By the chip weight'],['start','1st bar of each phrase'],['end','Last bar of each phrase'],['2','Every 2 bars (1st and 3rd)'],['8','Every 8 bars']]};
 const POS_LABELS=Object.fromEntries(Object.values(POS_OPTIONS).flat().map(([v,l])=>[v,l.toLowerCase()]));
 const posSelect=(k,j)=>`<label>Where<select data-cc="${j}:pos_${k}">${POS_OPTIONS[k].map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`;
 const POS_NOTE='<p class="nt">In fixed positions it always plays there, on the beats where the chip is in the motif.</p>';
