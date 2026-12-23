@@ -207,7 +207,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
         <div id="strip" class="strip" aria-label="Bars: T = turnaround"></div></div>
       <div class="row"><h2>Beats <small>the slider is the weight (the % adds up to 100 in each box) · Every bar = the motif · Turnaround = only in T bars · ↓ ↑ (or drag) moves a chip between boxes · ⚙ settings</small></h2><div class="cols" id="cols"></div></div>
       <div class="ctl">
-        <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: Leading tone with no higher note after it, low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
+        <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
         <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label></div>
       <div id="why" class="why" hidden></div>
     </div>
@@ -345,9 +345,10 @@ function drawOne(R,j,list,prev,needUp,nextList){
     const keep=[];
     for(const pr of cand){const k=pr[0];
       if(k==='motif'){keep.push(pr);continue}
-      if(needUp&&!isHigherKey(k,j)){veto.push([k,'after a Leading tone the line has to go up']);continue}
+      // the Leading tone resolves up: half a step to the root (the classic resolution) or a jump to a higher note
+      if(needUp&&k!=='root'&&!isHigherKey(k,j)){veto.push([k,'a Leading tone has to resolve up (to the root or higher)']);continue}
       if(k==='leading'&&isTension(prev)){veto.push([k,'two tensions in a row']);continue}
-      if(k==='leading'&&nextList&&!nextList.some(([x])=>isHigherKey(x,(j+1)%4))){veto.push([k,'the next beat has no higher note to resolve to']);continue}
+      if(k==='leading'&&nextList&&!nextList.some(([x])=>x==='root'||isHigherKey(x,(j+1)%4))){veto.push([k,'the next beat has nothing to resolve to (root or higher)']);continue}
       if(k==='third'&&cc(j,'third_reg')==='low'&&(isRoot(prev)||isTension(prev))){veto.push([k,isRoot(prev)?'a low 3rd right after the root gets muddy':'two tensions in a row']);continue}
       keep.push(pr);
     }
@@ -381,7 +382,7 @@ function fixAll(bars,logs){
   for(let pass=0;pass<3;pass++){let ch=false;
     for(let i=0;i<N;i++){const x=at(i),pv=at(i-1),nx=at(i+1),j=i%4;
       if(isTension(x)&&isTension(pv)){ch=swap(i,0,'two tensions in a row','root')||ch;continue}
-      if(x===-1&&!isHigher(nx)&&!ok(nx)){ch=swap(i,0,'the next beat does not go up','root')||ch;continue}
+      if(x===-1&&!isRoot(nx)&&!isHigher(nx)&&!ok(nx)){ch=swap(i,0,'the next beat does not resolve up (root or higher)','root')||ch;continue}
       if(x===thirdIv()&&isRoot(pv)){ch=(cc(j,'third_reg')==='low'?swap(i,0,'a low 3rd right after the root gets muddy','root'):swap(i,thirdIv()+12,'low 3rd after the root: moved up an octave','third'))||ch}
     }
     if(!ch)break}

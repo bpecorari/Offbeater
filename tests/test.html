@@ -38,7 +38,7 @@ function run(){
     O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',v:0,w:30},{k:'third',v:0,w:30},{k:'octave',v:0,w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'})),rules:1,variation:2});
     let bad=0;for(let s=1;s<=150;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
       for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length],t=y=>y===-1||y===3;
-        if((x===-1&&!higher(nx))||(x===3&&pv===0)||(t(x)&&t(pv)))bad++}}
+        if((x===-1&&!higher(nx)&&!(nx===0||(nx&&nx.s!==undefined&&!nx.n)))||(x===3&&pv===0)||(t(x)&&t(pv)))bad++}}
     return bad===0||bad+' violations'});
 
   check('Rules off lets those combinations through',()=>{O.setState({rules:0});let n=0;
@@ -85,7 +85,7 @@ function run(){
       const high=y=>(typeof y==='number'&&sound(y)>=7)||(y&&(y.drop||(y.dh&&Math.max(sound(y.dh.a),sound(y.dh.b))>=7)||(y.s!==undefined&&sound(y.n||0)>=7)||y.fill))||y==='skip';
       for(let s=1;s<=15;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
         for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length],t=y=>y===-1||y===3;
-          if(x===-1&&!high(nx))bad.push(`key ${key} keepLow ${keepLow}: leading tone not followed by a higher note`);
+          if(x===-1&&!high(nx)&&!(nx===0||(nx&&nx.s!==undefined&&!nx.n)))bad.push(`key ${key} keepLow ${keepLow}: leading tone does not resolve up`);
           if(x===3&&pv===0)bad.push(`key ${key}: low 3rd after the root`);
           if(t(x)&&t(pv))bad.push(`key ${key}: two tensions in a row`)}}}
     return !bad.length||bad.length+' violations, e.g. '+bad[0]});
