@@ -189,7 +189,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
     <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
     <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
-    <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="shaker">Shaker</label><label><input type="checkbox" data-perc="clap">Clap</label></span></div>
+    <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
 </div></div>
 <div class="roll">
@@ -254,7 +254,7 @@ const PRESETS={
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,shaker:0,clap:0},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
+const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
