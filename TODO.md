@@ -19,7 +19,9 @@
 - Drag Line / Dive / Body out as MIDI (Chrome and Edge).
 
 ## Refactoring
-See the commit history from "Refactor:" on. Still open after that pass:
+Done (Dec 2026): one output chain for live and offline audio (`buildOut`, `withContext`); the 3rd and 7th follow the scale through getters (no more `applyScale()` mutation); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); dead code removed.
+
+Still open:
 - A pure generator `generate(config, seed)` that does not read the global state (today it reads `st` in the rules and draw functions).
 - One beat format, e.g. `{type, interval, articulation}`, instead of numbers, strings and objects. It changes the saved songs, so it needs a migration.
 - TypeScript and CI.
