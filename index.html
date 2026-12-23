@@ -1066,7 +1066,24 @@ function sanitize(s){
   if(Array.isArray(s.locked))o.locked=s.locked.slice(0,o.bars).map(Boolean);
   return o;
 }
-function validSong(s){return s&&Array.isArray(s.bars)&&s.bars.length===st.bars&&s.bars.every(b=>Array.isArray(b)&&(b.length===4||(b.length===5&&Array.isArray(b[4]))))&&Number.isFinite(s.root)}
+// a saved song is only reused if every beat has a known shape; anything else is discarded and the line is regenerated
+const isNum=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
+function validBeat(x){
+  if(isNum(x,-24,24))return true;
+  if(x==='rest'||x==='skip'||x==='dive'||x==='fill')return true;
+  if(!x||typeof x!=='object'||Array.isArray(x))return false;
+  if('d' in x)return isNum(x.d,1,24)&&(x.sh===undefined||x.sh in DIVE_SHAPES);
+  if('s' in x)return (x.s===1||x.s===2)&&(x.n===undefined||isNum(x.n,-24,24));
+  if('fill' in x)return FILL_RAND.includes(x.fill);
+  if('drop' in x)return x.drop===1;
+  if('dh' in x)return !!x.dh&&isNum(x.dh.a,-24,24)&&isNum(x.dh.b,-24,24);
+  if('rise' in x)return !!x.rise&&isNum(x.rise.from,-24,24)&&isNum(x.rise.to,-24,24)&&isNum(x.rise.beat,0,3);
+  return false;
+}
+const ART_STRINGS=['','sc','sc2','up','sc+up','sc2+up'];
+function validSong(s){return !!s&&typeof s==='object'&&Array.isArray(s.bars)&&s.bars.length===st.bars&&isNum(s.root,20,60)&&
+  s.bars.every(b=>Array.isArray(b)&&(b.length===4||b.length===5)&&b.slice(0,4).every(validBeat)&&(b.length===4||(Array.isArray(b[4])&&b[4].length===4&&b[4].every(a=>ART_STRINGS.includes(a)))))&&
+  (s.log==null||(Array.isArray(s.log)&&s.log.every(l=>l==null||(Array.isArray(l)&&l.length===4&&l.every(e=>e==null||(typeof e==='object'&&!Array.isArray(e)))))))}
 
 function start(d){
   let saved=null;try{saved=JSON.parse(localStorage.getItem('offbeater_state')||localStorage.getItem('gbfo4_state')||localStorage.getItem('gbfo_state')||'null')}catch(e){}
@@ -1078,7 +1095,7 @@ function start(d){
 }
 // small API used by tests/test.html (and handy in the browser console)
 window.offbeater={get state(){return clone(st)},get song(){return clone(song)},setState(o){st=sanitize({...st,...o});toUI();regen(true)},generate:(opt)=>generate(null,opt||{}),
-  events:sg=>events(sg||song),midi:legato=>midiFile(!!legato),sanitize:s=>sanitize(legacy(s)),isTurnBar:(b,n)=>isTurnBar(b,n),scale:()=>({third:thirdIv(),seventh:seventhIv()})};
+  events:sg=>events(sg||song),midi:legato=>midiFile(!!legato),validSong:sg=>validSong(sg),sanitize:s=>sanitize(legacy(s)),isTurnBar:(b,n)=>isTurnBar(b,n),scale:()=>({third:thirdIv(),seventh:seventhIv()})};
 window.claude?.hot?.snapshot?.(()=>({st}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
