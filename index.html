@@ -622,7 +622,9 @@ function voice(t,dur,curve,kind){
   g.gain.setValueAtTime(lvl,t+dur-0.012);g.gain.linearRampToValueAtTime(0.0001,t+dur);
   o.start(t);sub.start(t);o.stop(t+dur+0.02);sub.stop(t+dur+0.02);
 }
-function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+0.12);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.22)}
+// the preview kick ends on the root, folded into the 35-70 Hz range, so kick and bass are tuned together
+function kickHz(){let f=hz(song?song.root:rootOf(st.key));while(f<35)f*=2;while(f>=70)f/=2;return f}
+function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(kickHz(),t+0.12);g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.22)}
 let noiseBuf=null;
 function noiseOf(sec){const b=ctx.createBuffer(1,Math.round(ctx.sampleRate*sec),ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b}
 let clapBuf=null;
