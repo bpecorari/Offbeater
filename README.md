@@ -9,6 +9,8 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 ## What it does
 
 - Per-beat options with weights, plus turnaround options that only play at the end of a phrase
+- Phrygian or Phrygian dominant, roots from D0 to D#1 (Ableton names)
+- Starts empty (a plain root line); presets are in the Presets tab
 - Optional "musical rules" that filter out combinations that usually sound off
 - A panel that explains every bar, beat by beat
 - Browser preview (bass, dive layer and a soft "body" layer)

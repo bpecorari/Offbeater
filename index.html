@@ -202,6 +202,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 </style>
 <div class="dev topset"><div class="main" aria-label="Song settings">
     <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
+    <label class="f" data-tip="Phrygian is the classic psytrance scale. Phrygian dominant raises the 3rd (major 3rd), for a more eastern sound.">Scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option></select></label>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
     <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="corpoSeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
@@ -221,8 +222,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
         <div id="strip" class="strip" aria-label="Bars: T = turnaround"></div></div>
       <div class="row"><h2>Beats <small>the slider is the weight (the % adds up to 100 in each box) · Every bar = the motif · Turnaround = only in T bars · drag a chip between boxes to move it · ⚙ settings</small></h2><div class="cols" id="cols"></div></div>
       <div class="ctl"><span class="f2" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variaSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></span>
-        <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: Leading tone with no higher note after it, low minor 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
-        <label class="ckr" data-tip="The generator uses roots from E to D#. In the highest ones (A# to D#), the minor 7th plays an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="lowreg"> Keep the line low in high keys</label></div>
+        <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: Leading tone with no higher note after it, low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
+        <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the minor 7th plays an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="lowreg"> Keep the line low in high keys</label></div>
       <div id="why" class="why" hidden></div>
     </div>
   </div>
@@ -233,7 +234,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="pane" id="pane-guardadas" role="tabpanel">
       <div class="f grow">Presets<div id="presets" class="presets"></div></div>
       <div class="f grow">Your saved lines<div id="favs"></div></div>
-      <button class="txt" id="reset" data-tip="Resets everything to the default: Double hit preset (keeps the MIDI octave).">Reset to default</button>
+      <button class="txt" id="reset" data-tip="Resets everything to the default: empty beats (plain root line). Presets stay available above.">Reset to default</button>
     </div>
   </div>
 </div>
@@ -261,7 +262,7 @@ const CFG={mergulho:1,duplo:1,dois:1,fill:1,...Object.fromEntries(NOTE_KEYS.map(
 const ART0={ent:'reta',dist:'1',fim:'reto',freq:'sempre'};
 const ARTO={ent:[['reta','Straight'],['baixo','From below'],['cima','From above']],dist:[['1','½ step'],['2','1 step'],['ambos','Both']],fim:[['reto','Straight'],['sobe','Rises at the end']],freq:[['as','Sometimes'],['sempre','Always']]};
 const mkArt=o=>[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,{...ART0,...((o[j]||{})[k]||{})}])));
-const IV2K={...Object.fromEntries(NOTES.map(n=>[n[1],n[0]])),15:'escura'};
+const IV2K={...Object.fromEntries(NOTES.map(n=>[n[1],n[0]])),4:'escura',15:'escura',16:'escura'};
 // presets: motivo e virada como listas em ordem (o 1º sai mais)
 const chP=(mot,vir)=>mot.map((l,j)=>[...l.map(([k,w])=>({k,v:0,w})),...(vir[j]||[]).map(([k,w])=>({k,v:1,w}))]);
 const PRESETS={
@@ -271,7 +272,7 @@ const PRESETS={
 };
 const CC0={esc_alt:'sorteio',dt1:'tonica',dt2:'pulo',dtfim:'reto',pos_mergulho:'chip',dive:'6',dshape:'linear',pos_duplo:'chip',em:'sorteio',ement:'sorteio'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC0[k];
-const DEF={cc:[0,1,2,3].map(()=>({...CC0})),corpo:1,corpoLvl:1,key:8,bpm:160,bars:16,pool:['colcheias','rolagem','oitava','galope','mergulho','silencio'],seed:2026,locked:[],reg:'auto',ch:PRESETS.toques.ch,viraEvery:'4',varia:0,rules:1,art:PRESETS.toques.art};
+const DEF={cc:[0,1,2,3].map(()=>({...CC0})),corpo:1,corpoLvl:1,key:32,scale:'phr',bpm:160,bars:16,pool:['colcheias','rolagem','oitava','galope','mergulho','silencio'],seed:2026,locked:[],reg:'auto',ch:[[],[],[],[]],viraEvery:'4',varia:0,rules:1,art:mkArt([])};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','rapido','segura'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -292,11 +293,13 @@ const FILL_ALL=[...FILL_RAND,'sorteio','nenhum'];
 
 // ---------- generator ----------
 function rngOf(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const rootOf=k=>{let r=24+k;return r<28?r+12:r};
+const rootOf=k=>{if(k>=26)return k;let r=24+k;return r<28?r+12:r};
 // tônicas de Lá# para cima (58 Hz ou mais): respostas de quinta, 6ª menor e sétima descem uma oitava para a linha não virar melodia
 const lowAns=R=>st.reg!=='acima'&&R>=34;
 const eff=(x,R)=>lowAns(R)&&typeof x==='number'&&x>=7&&x<12?x-12:x;
-const PHRY=[0,1,3,5,7,8,10],SOLF=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const SCALES={phr:[0,1,3,5,7,8,10],phrdom:[0,1,4,5,7,8,10]};
+const TH=()=>st.scale==='phrdom'?4:3;
+const PHRY=SCALES.phr,SOLF=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 // Emergir (ajustes na engrenagem; sorteado = como o antigo mergulho duplo)
 function makeTwo(R,j){
     const m=cc(j,'em'),up=m==='sorteio'?R()<0.65:m!=='oitava',i2=m==='sorteio'?[3,5,7][Math.floor(R()*3)]:+m;
@@ -305,6 +308,8 @@ function makeTwo(R,j){
 
 // Dois toques: o tempo dividido em dois ataques secos (3º e 4º 16 avos)
 const DT2={pulo:12,escura:3,quase:10};
+// escala: no frígio dominante a terça é maior (4 semitons) em vez de menor (3)
+function applyScale(){const t=TH(),nm=t===4?'Major 3rd':'Minor 3rd';DT2.escura=t;const n=NOTES.find(x=>x[0]==='escura');n[1]=t;n[2]=nm;n[3]=t===4?'major 3rd':'minor 3rd';OPT.escura=[nm,n[3]];}
 function makeDois(R,j){
   const nk=ML(j).filter(([k])=>NOTE_KEYS.includes(k));
   const a=cc(j,'dt1')==='nota'&&nk.length?(()=>{const k=pickW(R,nk);return k&&k!=='tonica'?(NOTES.find(n=>n[0]===k)||[0,0])[1]:0})():0;
@@ -334,11 +339,11 @@ function beatOf(R,j,k,forceAlta){
   if(k==='tonica')return 0;if(k==='pausa')return 'rest';if(k==='fill')return 'fillM';
   if(k==='mergulho')return {d:cc(j,'dive')==='0'?[6,7,8,12][Math.floor(R()*4)]:+cc(j,'dive'),sh:cc(j,'dshape')==='sorteio'?SHAPES[Math.floor(R()*3)]:cc(j,'dshape')};
   if(k==='duplo')return makeTwo(R,j);if(k==='dois')return makeDois(R,j);if(k==='queda')return {qd:1};
-  if(k==='escura')return forceAlta||escAlta(R,j)?15:3;
+  if(k==='escura')return forceAlta||escAlta(R,j)?TH()+12:TH();
   const nt=NOTES.find(n=>n[0]===k);return nt?nt[1]:0;
 }
 const isTonic=x=>x===0||(x&&x.s!==undefined&&!x.n);
-const isTension=x=>x===-1||x===3||(x&&x.s!==undefined&&(x.n===-1||x.n===3));
+const isTension=x=>x===-1||x===TH()||(x&&x.s!==undefined&&(x.n===-1||x.n===TH()));
 const isAgudo=x=>(typeof x==='number'&&x>=10)||(x&&(x.qd||x.dt||(x.s!==undefined&&x.n>=10)));
 // sorteia o tempo j entre as chaves da lista, aplicando as regras (vetos) quando ligadas
 function drawOne(R,j,list,prev,needUp,nextList){
@@ -351,7 +356,7 @@ function drawOne(R,j,list,prev,needUp,nextList){
       if(needUp&&!AGUDO.includes(k)&&!(k==='escura'&&cc(j,'esc_alt')!=='grave')){veto.push([k,'after a Leading tone the line has to go up']);continue}
       if(k==='puxa'&&isTension(prev)){veto.push([k,'two tensions in a row']);continue}
       if(k==='puxa'&&nextList&&!nextList.some(([x])=>AGUDO.includes(x)||(x==='escura'&&cc((j+1)%4,'esc_alt')!=='grave'))){veto.push([k,'the next beat has no higher note to resolve to']);continue}
-      if(k==='escura'&&cc(j,'esc_alt')==='grave'&&(isTonic(prev)||isTension(prev))){veto.push([k,isTonic(prev)?'a low minor 3rd right after the root gets muddy':'two tensions in a row']);continue}
+      if(k==='escura'&&cc(j,'esc_alt')==='grave'&&(isTonic(prev)||isTension(prev))){veto.push([k,isTonic(prev)?'a low 3rd right after the root gets muddy':'two tensions in a row']);continue}
       keep.push(pr);
     }
     if(st.rules&&hasK(cand,'escura')&&cc(j,'esc_alt')==='sorteio'&&(isTonic(prev)||isTension(prev)))forceAlta=true;
@@ -385,7 +390,7 @@ function fixAll(bars,logs){
     for(let i=0;i<N;i++){const x=at(i),pv=at(i-1),nx=at(i+1),j=i%4;
       if(isTension(x)&&isTension(pv)){ch=swap(i,0,'two tensions in a row','tonica')||ch;continue}
       if(x===-1&&!isAgudo(nx)&&!ok(nx)){ch=swap(i,0,'the next beat does not go up','tonica')||ch;continue}
-      if(x===3&&isTonic(pv)){ch=(cc(j,'esc_alt')==='grave'?swap(i,0,'a low minor 3rd right after the root gets muddy','tonica'):swap(i,15,'low minor 3rd after the root: moved up an octave','escura'))||ch}
+      if(x===TH()&&isTonic(pv)){ch=(cc(j,'esc_alt')==='grave'?swap(i,0,'a low 3rd right after the root gets muddy','tonica'):swap(i,TH()+12,'low 3rd after the root: moved up an octave','escura'))||ch}
     }
     if(!ch)break}
 }
@@ -486,7 +491,7 @@ function edOpts(j,cur){
   NOTES.forEach(([,v,l,t])=>o.push(['n:'+v,`${l} · ${noteLbl(R+eff(v,R))} (${t})`]));
   [6,7,8,12].forEach(v=>o.push(['d:'+v,`Dive from ${noteLbl(R+v)} (${DIVN[v]})`]));
   o.push(['tw:-7',`Rise: from a 5th below (${noteLbl(R-7)})`],['tw:-5',`Rise: from a 4th below (${noteLbl(R-5)})`],['tw:-3',`Rise: from a 3rd below (${noteLbl(R-3)})`],['tw:o',`Rise: from the root to the octave (${noteLbl(R+12)})`]);
-  o.push(['n:15',`High minor 3rd · ${noteLbl(R+15)} (an octave up)`],['qd',`Octave drop · ${noteLbl(R+12)} falling`]);
+  o.push([`n:${TH()+12}`,`High ${OPT.escura[0].toLowerCase()} · ${noteLbl(R+TH()+12)} (an octave up)`],['qd',`Octave drop · ${noteLbl(R+12)} falling`]);
   [[0,12],[0,3],[0,10],[3,12],[12,0]].forEach(([a,b])=>o.push(['dt:'+a+':'+b,`Double hit: ${noteLbl(R+eff(a,R))} + ${noteLbl(R+eff(b,R))}`]));
   if(j>=2)Object.entries(FILLN).forEach(([k,l])=>o.push(['f:'+k,`Fill: ${l} (beats 3 and 4)`]));
   o.push(['r','Rest']);
@@ -524,7 +529,7 @@ function keyOf(x,j){if(x==='skip')return 'fill';if(x===0)return 'tonica';if(x===
 function advNames(pl,R,dv){
   const cnt={};song.bars.forEach((bar,b)=>bar.slice(0,4).forEach((x,j)=>{const l=song.log&&song.log[b]&&song.log[b][j];const r=l&&l.src==='virada'?'v':'m';const k=l&&!l.keep&&l.src!=='motivo'?l.k:keyOf(x,j);if(k)cnt[r+j+':'+k]=(cnt[r+j+':'+k]||0)+1;if(l&&l.src==='virada'&&l.k==='motivo')cnt['v'+j+':motivo']=(cnt['v'+j+':motivo']||0)+1}));
   document.querySelectorAll('[data-cnt]').forEach(el=>el.textContent=(cnt[el.dataset.cnt]||0)+'×');
-  document.querySelectorAll('[data-nm]').forEach(el=>{const nt=NOTES.find(n=>n[0]===el.dataset.nm);if(!nt)return;const c=el.closest('.chip'),m=nt[0]==='escura'&&c?cc(+c.dataset.j,'esc_alt'):'grave';el.textContent=m==='alta'?noteLbl(R+15):m==='sorteio'?noteLbl(R+3)+'/'+noteLbl(R+15):noteLbl(R+eff(nt[1],R))});
+  document.querySelectorAll('[data-nm]').forEach(el=>{const nt=NOTES.find(n=>n[0]===el.dataset.nm);if(!nt)return;const c=el.closest('.chip'),m=nt[0]==='escura'&&c?cc(+c.dataset.j,'esc_alt'):'grave';el.textContent=m==='alta'?noteLbl(R+TH()+12):m==='sorteio'?noteLbl(R+TH())+'/'+noteLbl(R+TH()+12):noteLbl(R+eff(nt[1],R))});
 }
 const svg=$('svg');
 function draw(){
@@ -568,8 +573,8 @@ function draw(){
   layout={W,per,G,sw,steps};
   advNames(pl,R,dv);renderEd();renderStrip();
   const sixteen=60/st.bpm/4*1000;
-  const R0=song.root,esc=PHRY.map(i=>NAMES[(R0+i)%12]).join(' ');
-  $('info').textContent=`${SOLF[R0%12]} Phrygian: ${esc}${R0>=34?` · root above the usual full on range (F to G#)${lowAns(R0)?'; the minor 7th plays lower':''}`:''} · note names as in Ableton · ${diveInfo(dv,sixteen)}${song.apMain?` · main slide +${song.apMain} (glide ${glideMs(song.apMain)} ms), half phrase +${song.apHalf} (glide ${glideMs(song.apHalf)} ms)`:' · no slides'}`;
+  const R0=song.root,esc=(SCALES[st.scale]||PHRY).map(i=>NAMES[(R0+i)%12]).join(' ');
+  $('info').textContent=`${SOLF[R0%12]} ${st.scale==='phrdom'?'Phrygian dominant':'Phrygian'}: ${esc}${R0>=34?` · root above the usual full on range (F to G#)${lowAns(R0)?'; the minor 7th plays lower':''}`:''} · note names as in Ableton · ${diveInfo(dv,sixteen)}${song.apMain?` · main slide +${song.apMain} (glide ${glideMs(song.apMain)} ms), half phrase +${song.apHalf} (glide ${glideMs(song.apHalf)} ms)`:' · no slides'}`;
 }
 let layout=null;
 const glideMs=iv=>Math.round(iv/(RATE[iv]||2)*60/st.bpm/4*1000);
@@ -714,7 +719,7 @@ function zip(files){
   return out;
 }
 async function download(){
-  const base=`Offbeater_${NAMES[st.key].replace('#','s')}_${st.bpm}bpm_seed${st.seed}`;
+  const base=`Offbeater_${abletonName(rootOf(st.key)).replace('#','s')}_${st.bpm}bpm_seed${st.seed}`;
   const sixteen=60/st.bpm/4*1000;
   const txt=`Offbeater - full on bassline generator\nRoot ${noteLbl(song.root)} (Ableton name) | ${st.bpm} BPM | ${song.bars.length} bars | seed ${st.seed}\n\n${base}_bend.mid: notes + pitch bend. Set the synth pitch bend range to +-12.\n${base}_legato.mid: slides as overlapping notes. Synth in Mono + Legato, linear glide with constant time:\n  ${diveInfo(events(song).dv,sixteen)}\n  (in legato, the upper note is released when the glide starts; set the synth glide for each shape)\n  main slide (+${song.apMain}): ${glideMs(song.apMain)} ms\n  half phrase (+${song.apHalf}): ${glideMs(song.apHalf)} ms\nScoops from below, rises at the end and octave drops come out as pitch bend in both files.\n\nMIDI octave: ${st.mOct?'+'+st.mOct:'0'} (the root shows as ${abletonName(song.root+12*(st.mOct||0))} in Ableton).\n\n${base}_line.wav and ${base}_dive.wav: the exact preview sound (same synth, same octave as the preview, root ${abletonName(song.root)}), no kick, hat or compressor. 44.1 kHz, 16 bit, mono, exact loop length: drag into Ableton with Warp on at the project tempo.\n${st.corpo?`\n${base}_body.wav (stereo) and the Body track in the MIDI files: body layer. One note per beat, kick to kick, always on the root. In the preview the sidechain breath is in the envelope: silent during the kick, then a ~150 ms rise. Preview sound: 2 detuned saws (-7 and +7 cents) spread in stereo + a centered triangle, 130 Hz high-pass and 24 dB low-pass around 750 Hz. To play the MIDI: synth with light unison, the same filters and kick sidechain (or ~150 ms attack).\n`:''}`;
   say('Rendering the preview audio…');
@@ -728,14 +733,14 @@ async function download(){
 
 
 // ---------- UI ----------
-$('key').innerHTML=NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+$('key').innerHTML=Array.from({length:14},(_,i)=>26+i).map(m=>`<option value="${m}">${abletonName(m)}</option>`).join('');
 const POOLN={colcheias:'8ths',rolagem:'16th roll',oitava:'Octave up',galope:'Gallop',mergulho:'Long dive',silencio:'Silence'};
 // ---------- uma grade: cada tempo tem chips com peso (deslizante) e etiqueta sempre/virada ----------
 const TN=['Beat 1','Beat 2','Beat 3','Beat 4'];
 const SRCN={motivo:'motif',virada:'turnaround','variação':'motif variation',solto:'loose draw','posição fixa':'fixed position (settings)'};
 let addOpen=null,edOpen=null;
 function artSum(j,k){
-  if(k==='dois')return (cc(j,'dt1')==='nota'?'note':'root')+' + '+{pulo:'octave',escura:'minor 3rd',quase:'7th',sorteio:'random'}[cc(j,'dt2')]+(cc(j,'dtfim')==='sobe'?' ⤴':'');
+  if(k==='dois')return (cc(j,'dt1')==='nota'?'note':'root')+' + '+{pulo:'octave',escura:'3rd',quase:'7th',sorteio:'random'}[cc(j,'dt2')]+(cc(j,'dtfim')==='sobe'?' ⤴':'');
   if(k==='mergulho'||k==='duplo'){const m=cc(j,'pos_'+k);return m!=='chip'?'📍 '+POSL[m]:''}
   if(!NOTE_KEYS.includes(k))return '';
   const a=(st.art[j]||{})[k]||ART0,dl={'1':'½','2':'1 step','ambos':'½/1'}[a.dist];
@@ -825,11 +830,11 @@ const POSL=Object.fromEntries(Object.values(POSO).flat().map(([v,l])=>[v,l.toLow
 const POSSEL=(k,j)=>`<label>Where<select data-cc="${j}:pos_${k}">${POSO[k].map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`;
 const POSNT='<p class="nt">In fixed positions it always plays there, on the beats where the chip is in the motif.</p>';
 function cfgHTML(k,j){
-  if(NOTE_KEYS.includes(k)){const alt=k==='escura'?SELC(j,'esc_alt','Register',[['sorteio','Random (high when it follows the root)'],['grave','Low (minor 3rd)'],['alta','High (an octave up)']]):'';const seg=(f,l)=>`<div class="sg" data-f="${f}"><span>${l}</span><div>${ARTO[f].map(([v,t])=>`<button type="button" data-artset="${j}:${k}:${f}:${v}">${t}</button>`).join('')}</div></div>`;
+  if(NOTE_KEYS.includes(k)){const alt=k==='escura'?SELC(j,'esc_alt','Register',[['sorteio','Random (high when it follows the root)'],['grave','Low'],['alta','High (an octave up)']]):'';const seg=(f,l)=>`<div class="sg" data-f="${f}"><span>${l}</span><div>${ARTO[f].map(([v,t])=>`<button type="button" data-artset="${j}:${k}:${f}:${v}">${t}</button>`).join('')}</div></div>`;
     return alt+seg('ent','Entry')+seg('dist','Distance')+seg('fim','Ending')+seg('freq','How often')+`<p class="nt">From above = slide: starts above and falls to the note on the next kick (the ending stays straight). Only for this note on this beat.</p>`}
   if(k==='mergulho')return POSSEL('mergulho',j)+SELC(j,'dive','Starts from',[['6','Tritone'],['7','5th'],['8','Minor 6th'],['12','Octave'],['0','Random']])+SELC(j,'dshape','Shape',[['linear','Linear'],['rapido','Fast fall'],['segura','Hold and fall'],['sorteio','Random']])+POSNT+'<p class="nt">Settings apply to this beat only. Ends on the root at the next kick.</p>';
   if(k==='duplo')return POSSEL('duplo',j)+SELC(j,'em','Starts from',[['sorteio','Random'],['3','3rd below'],['5','4th below'],['7','5th below'],['oitava','Root, up to the octave']])+SELC(j,'ement','Starts on',[['sorteio','Random'],['kick','The kick'],['off','The offbeat']])+POSNT+'<p class="nt">Settings apply to this beat only. Reaches the target on the next kick.</p>';
-  if(k==='dois')return SELC(j,'dt1','First note (3rd 16th)',[['tonica','Root'],['nota','Random from this beat\'s notes']])+SELC(j,'dt2','Second note (4th 16th)',[['pulo','Octave'],['escura','Minor 3rd'],['quase','Minor 7th'],['sorteio','Random (octave more often)']])+SELC(j,'dtfim','Second note ending',[['reto','Straight'],['sobe','Rises at the end']])+'<p class="nt">Two dry attacks, no glide between them. Settings apply to this beat only.</p>';
+  if(k==='dois')return SELC(j,'dt1','First note (3rd 16th)',[['tonica','Root'],['nota','Random from this beat\'s notes']])+SELC(j,'dt2','Second note (4th 16th)',[['pulo','Octave'],['escura','3rd'],['quase','Minor 7th'],['sorteio','Random (octave more often)']])+SELC(j,'dtfim','Second note ending',[['reto','Straight'],['sobe','Rises at the end']])+'<p class="nt">Two dry attacks, no glide between them. Settings apply to this beat only.</p>';
   if(k==='fill')return '<span class="nt">Fill types in the draw</span>'+FILL_RAND.map(v=>`<label class="ck"><input type="checkbox" data-pool="${v}">${POOLN[v]}</label>`).join('')+'<p class="nt">Takes beats 3 and 4, no kick. As a turnaround chip it plays at the end of the phrase.</p>';
   return '';
 }
@@ -872,7 +877,7 @@ function segSet(id,v){$(id).querySelectorAll('button').forEach(b=>b.setAttribute
 function moctInfo(){return `The root comes out as ${abletonName(rootOf(st.key)+12*(st.mOct||0))} in Ableton.`}
 function syncAdv(){segSet('corpoSeg',st.corpo?1:0);$('corpoLvl').value=st.corpoLvl??1;syncIng();document.querySelectorAll('.cfg').forEach(syncCfg)}
 function toUI(){
-  $('key').value=st.key;$('bpm').value=st.bpm;$('seedIn').value=st.seed;
+  $('key').value=st.key;$('scale').value=st.scale||'phr';applyScale();$('bpm').value=st.bpm;$('seedIn').value=st.seed;
   segSet('barsSeg',st.bars);segSet('moct',st.mOct||0);
   $('moct').parentElement.dataset.tip='Only changes the exported MIDI; the preview stays the same. '+moctInfo();
   syncAdv();
@@ -888,7 +893,7 @@ function undo(){const h=hist.pop();if(!h){say('Nothing to undo.');return}const m
 // ---------- favorites, state ----------
 let favs=[];try{favs=JSON.parse(localStorage.getItem('gbfo_favs')||'[]')}catch(e){}
 function drawFavs(){const el=$('favs');if(!favs.length){el.innerHTML='<span class="note">None yet. Use the star in the top bar to save a line.</span>';return}
-  el.innerHTML='';favs.forEach(f=>{const b=document.createElement('button');b.textContent=`${NAMES[f.key]} · ${f.bpm||160} · ${f.seed}`;b.dataset.tip='Restore this line';b.onclick=()=>{pushHist();const m=st.mOct;st={...sanitize(f),mOct:m,locked:[]};toUI();regen();say('Saved line restored.')};el.appendChild(b)})}
+  el.innerHTML='';favs.forEach(f=>{const b=document.createElement('button');b.textContent=`${abletonName(rootOf(f.key))} · ${f.bpm||160} · ${f.seed}`;b.dataset.tip='Restore this line';b.onclick=()=>{pushHist();const m=st.mOct;st={...sanitize(f),mOct:m,locked:[]};toUI();regen();say('Saved line restored.')};el.appendChild(b)})}
 let msgT=0;function say(t){$('msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>{$('msg').textContent=''},5000)}
 function snap(){try{localStorage.setItem('gbfo4_state',JSON.stringify(st));if(song)localStorage.setItem('gbfo4_song',JSON.stringify({seed:st.seed,key:st.key,song}))}catch(e){}}
 function regen(keepLocks){song=generate(keepLocks?song:null);draw();snap()}
@@ -911,10 +916,11 @@ $('cands').addEventListener('click',e=>{const b=e.target.closest('button[data-c]
   $('cands').querySelectorAll('button[aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('mut').onclick=moreLike;
 $('undo').onclick=undo;
-$('reset').onclick=()=>{pushHist();st={...clone(DEF),mOct:st.mOct};toUI();regen();say('Default restored (Double hit preset).')};
+$('reset').onclick=()=>{pushHist();st={...clone(DEF),mOct:st.mOct};toUI();regen();say('Default restored: empty beats, plain root. Presets are in the Presets tab.')};
 $('dl').onclick=download;
 $('fav').onclick=()=>{const {locked,...f}=st;favs=[{...f},...favs.filter(x=>!(x.seed===f.seed&&x.key===f.key))].slice(0,12);try{localStorage.setItem('gbfo_favs',JSON.stringify(favs))}catch(e){}drawFavs();say('Saved: seed '+st.seed+' (Presets tab).')};
 $('key').addEventListener('change',()=>{pushHist();st.key=+$('key').value;toUI();regen(true)});
+$('scale').addEventListener('change',()=>{pushHist();st.scale=$('scale').value;applyScale();renderRows();regen(true);say(st.scale==='phrdom'?'Phrygian dominant: the 3rd chip is now a major 3rd.':'Phrygian: the 3rd chip is a minor 3rd.')});
 $('bpm').addEventListener('change',()=>{pushHist();st.bpm=Math.min(200,Math.max(90,+$('bpm').value||160));$('bpm').value=st.bpm;regen(true)});
 $('seedIn').addEventListener('change',()=>{pushHist();st.seed=Math.abs(parseInt($('seedIn').value)||1);$('seedIn').value=st.seed;regen(true)});
 $('barsSeg').addEventListener('click',e=>{const v=+e.target.dataset?.v;if(!v)return;pushHist();st.bars=v;st.locked=[];segSet('barsSeg',v);regen(false)});
@@ -993,7 +999,7 @@ const OPTS={dive:['6','7','8','12','0'],dshape:['linear','rapido','segura','sort
 function sanitize(s){
   const o={...clone(DEF),mOct:0};if(!s||typeof s!=='object')return o;
   const num=(v,a,b,d)=>Number.isFinite(+v)&&+v>=a&&+v<=b?+v:d;
-  o.key=num(s.key,0,11,DEF.key)|0;o.bpm=num(s.bpm,90,200,DEF.bpm);o.bars=[8,16,32].includes(+s.bars)?+s.bars:DEF.bars;
+  o.key=Number.isFinite(+s.key)&&+s.key>=26&&+s.key<=39?+s.key|0:Number.isFinite(+s.key)&&+s.key>=0&&+s.key<=11?rootOf(+s.key|0):DEF.key;o.scale=s.scale==='phrdom'?'phrdom':'phr';o.bpm=num(s.bpm,90,200,DEF.bpm);o.bars=[8,16,32].includes(+s.bars)?+s.bars:DEF.bars;
   o.seed=Math.floor(num(s.seed,1,2147483647,DEF.seed));o.mOct=num(s.mOct,0,3,0)|0;
   o.reg=['auto','acima'].includes(s.reg)?s.reg:'auto';
   o.corpo=s.corpo===undefined?1:(s.corpo?1:0);o.corpoLvl=num(s.corpoLvl,0,2,1);
