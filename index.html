@@ -1246,8 +1246,15 @@ function mildChaos(){
   st.ch=ch;st.art=art;st.seed=Math.floor(r()*99999)+1;
   return beats;
 }
-$('mild').onclick=()=>{pushHist();const b=mildChaos();toUI();regen(true);say(`Mild chaos: changed beat ${b.map(j=>j+1).join(' and ')} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`)};
-$('chaos').onclick=()=>{pushHist();chaos();toUI();regen(true);say('Chaos! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
+// In Simple mode the chaos buttons move the five controls instead of the chips:
+// mild nudges 1 or 2 controls one step, full chaos rolls all five (and both pick a new seed)
+function simpleChaos(mild){const r=Math.random,m=macroOf(),keys=MACROS.map(x=>x[0]),moved=[];
+  if(mild){const ks=[...keys].sort(()=>r()-0.5).slice(0,r()<0.6?1:2);for(const k of ks){const d=m[k]===0?1:m[k]===3?-1:(r()<0.5?-1:1);m[k]+=d;moved.push(k)}}
+  else keys.forEach(k=>{m[k]=Math.floor(r()*4);moved.push(k)});
+  st.macro=m;applyMacros();st.seed=Math.floor(r()*99999)+1;
+  return moved.map(k=>{const M=MACROS.find(x=>x[0]===k);return `${M[1]} ${M[3][m[k]]}`}).join(', ')}
+$('mild').onclick=()=>{pushHist();if(st.mode==='simple'){const t=simpleChaos(true);toUI();regen(true);say(`Mild chaos: ${t} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`);return}const b=mildChaos();toUI();regen(true);say(`Mild chaos: changed beat ${b.map(j=>j+1).join(' and ')} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`)};
+$('chaos').onclick=()=>{pushHist();if(st.mode==='simple'){const t=simpleChaos(false);toUI();regen(true);say(`Chaos: ${t} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`);return}chaos();toUI();regen(true);say('Chaos! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
 $('gen').onclick=()=>{pushHist();st.seed=Math.floor(Math.random()*99999)+1;$('seedIn').value=st.seed;regen(true);say('New line, seed '+st.seed+'.')};
 $('dbg').onclick=async()=>{const txt=JSON.stringify({app:'offbeater',at:new Date().toISOString(),state:st,song});const ta=$('dbgTxt');
   try{await navigator.clipboard.writeText(txt);ta.hidden=true;say('Setup copied. Paste it in the chat.')}
