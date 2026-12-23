@@ -1562,7 +1562,7 @@ input[type="range"] {
     },
     dive: {
       name: 'Dive',
-      desc: '1st reference: dive, octave jump and slides; double hit every 4 bars, fill at the end of the loop',
+      desc: '1st reference: dive, octave jump and slides; octave drop every 4 bars, fill at the end of the loop',
       ch: presetChips([
         [
           ['root', 75],
@@ -1583,7 +1583,7 @@ input[type="range"] {
         small: '4',
         big: 'loop',
         sl: [
-          ['double', 60],
+          ['drop', 60],
           ['none', 40]
         ],
         bl: [['fill', 100]]
@@ -1593,7 +1593,7 @@ input[type="range"] {
     },
     groove: {
       name: 'Groove',
-      desc: '2nd reference: minor 3rd, rise at the end and scoop from below; double hit or a rare rise every 4 bars, fill every 8',
+      desc: '2nd reference: minor 3rd, rise at the end and scoop from below; octave drop or a rare rise every 4 bars, fill every 8',
       ch: presetChips([
         [
           ['root', 70],
@@ -1611,7 +1611,7 @@ input[type="range"] {
         big: '8',
         sl: [
           ['none', 60],
-          ['double', 30],
+          ['drop', 30],
           ['rise', 10]
         ],
         bl: [
@@ -1681,7 +1681,7 @@ input[type="range"] {
       small: '4',
       big: '16',
       sl: [
-        ['double', 65],
+        ['drop', 65],
         ['none', 30],
         ['rise', 5]
       ],
@@ -2086,13 +2086,14 @@ input[type="range"] {
   // ---------- endings: the gesture that closes a phrase ----------
   // small ending: only the last beat (double hit, rise, dive, octave drop), e.g. every 4 bars
   // big ending: may take beats 3 and 4 (fills), e.g. every 16 bars; where both fall on the same bar, the big one wins
-  const END_SMALL = ['double', 'rise', 'dive', 'drop', 'none'],
-    END_BIG = ['fill', 'double', 'rise', 'dive', 'drop', 'none'];
+  // the double hit is not an ending gesture: it lives in the motif (Simple: Movement)
+  const END_SMALL = ['drop', 'rise', 'dive', 'none'],
+    END_BIG = ['fill', 'drop', 'rise', 'dive', 'none'];
   const END_DEF = {
     small: '4',
     big: '16',
     sl: [
-      ['double', 65],
+      ['drop', 65],
       ['none', 30],
       ['rise', 5]
     ],
@@ -3809,14 +3810,14 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
   const MACROS = [
     // [key, name, what it does, levels, what it sets in Advanced]
     ['mv', 'Movement', 'How often the line leaves the root', ['root only', 'a little', 'moves', 'busy'],
-      'Octave and 5th chips; at busy also a Double hit on beat 4'],
+      'Octave, 5th and Double hit chips (Double hit from moves on)'],
     ['col', 'Color', '3rd, 7th and leading tone', ['none', 'a touch', 'some', 'lots'], '3rd, 7th and Leading tone chips'],
     ['sl', 'Bends', 'Slides and scoops inside the notes (orange)', ['straight', 'a few', 'some', 'slippery'],
       '⚙ Entry, Ending and How often of every note chip'],
     ['dv', 'Dives', 'Dives and rises that replace a beat (teal)', ['none', 'rare', 'some', 'lots'],
       'Dive and Rise chips, ⚙ Where (fixed positions)'],
     ['tn', 'Endings', 'How much the end of each phrase stands out', ['none', 'subtle', 'clear', 'wild'],
-      'The Endings section: small ending (Double hit) and big ending (Fill)']
+      'The Endings section: small ending (Octave drop) and big ending (Fill)']
   ];
   const MACRO_DEF = { mv: 1, col: 1, sl: 1, dv: 1, tn: 2 };
   function buildMacros(m) {
@@ -3838,11 +3839,13 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       add(2, 'octave', 30);
       add(2, 'fifth', 15);
       add(3, 'fifth', 15);
+      add(3, 'double', 20); // the double hit starts showing up from 'moves'
     }
     if (m.mv >= 3) {
       [0, 1, 2, 3].forEach(j => add(j, 'octave', 35));
       [1, 2, 3].forEach(j => add(j, 'fifth', 25));
       add(3, 'double', 30);
+      add(1, 'double', 15);
       [1, 2, 3].forEach(j => {
         ch[j][0].w = 60;
       });
@@ -3914,7 +3917,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         small: '8',
         big: '0',
         sl: [
-          ['double', 60],
+          ['drop', 60],
           ['none', 40]
         ],
         bl: []
@@ -3923,7 +3926,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         small: '4',
         big: '16',
         sl: [
-          ['double', 65],
+          ['drop', 65],
           ['none', 30],
           ['rise', 5]
         ],
@@ -3936,7 +3939,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         small: '4',
         big: '8',
         sl: [
-          ['double', 60],
+          ['drop', 60],
           ['none', 25],
           ['rise', 8],
           ['dive', 7]

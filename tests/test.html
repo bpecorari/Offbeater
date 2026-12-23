@@ -61,7 +61,7 @@ function run(){
   check('Old turnaround chips become endings',()=>{
     const a=O.sanitize({turnEvery:'4',ch:[[{k:'root',v:0,w:100}],[],[{k:'drop',v:1,w:70},{k:'motif',v:1,w:30}],[{k:'third',v:1,w:70},{k:'double',v:1,w:30}]]});
     const b=O.sanitize({turnEvery:'loop',ch:[[],[],[],[{k:'fill',v:1,w:100}]]});
-    const ok=a.end.small==='4'&&a.end.big==='0'&&JSON.stringify(a.end.sl)==='[["drop",70],["none",30],["double",30]]'&&b.end.big==='loop'&&b.end.bl[0][0]==='fill'&&!a.ch.flat().some(c=>c.v);
+    const ok=a.end.small==='4'&&a.end.big==='0'&&JSON.stringify(a.end.sl)==='[["drop",70],["none",30]]'&&b.end.big==='loop'&&b.end.bl[0][0]==='fill'&&!a.ch.flat().some(c=>c.v);
     return ok||JSON.stringify([a.end,b.end])});
   check('Accents: Off writes velocity 100, Groove varies it within 60-127; each drag part is a 1-track MIDI',()=>{
     const vels=()=>{const m=O.midi(false),v=[];for(let i=0;i<m.length-2;i++)if(m[i]===0x90&&m[i+1]<128&&m[i+2]>0&&m[i+2]<128)v.push(m[i+2]);return v};
@@ -69,7 +69,7 @@ function run(){
     const bad=[];if(!a.every(v=>v===100))bad.push('off not flat');if(new Set(b).size<4||b.some(v=>v<60||v>127))bad.push('groove '+Math.min(...b)+'-'+Math.max(...b));
     for(const part of ['pl','cp']){const m=O.midiPart(part),ntr=m[10]<<8|m[11];if(ntr!==2)bad.push(part+': '+ntr+' tracks')}
     return bad.length?bad.join(', '):true});
-  check('A Fill chip in the motif moves to the big ending',()=>{const s=O.sanitize({ch:[[],[],[],[{k:'root',v:0,w:50},{k:'fill',v:0,w:40}]],end:{small:'4',big:'0',sl:[['double',50]],bl:[]}});
+  check('A Fill chip in the motif moves to the big ending',()=>{const s=O.sanitize({ch:[[],[],[],[{k:'root',v:0,w:50},{k:'fill',v:0,w:40}]],end:{small:'4',big:'0',sl:[['drop',50]],bl:[]}});
     return (!s.ch[3].some(c=>c.k==='fill')&&s.end.big==='8'&&s.end.bl[0][0]==='fill'&&s.end.bl[0][1]===40)||JSON.stringify([s.ch[3],s.end])});
   check('An ending of only Nothing does not mark bars',()=>{O.setState({end:{small:'4',big:'0',sl:[['none',100]],bl:[]}});const n=[...Array(16)].filter((_,b)=>O.isTurnBar(b,16)).length;O.setState({end:{small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]}});return n===0||n+' bars marked'});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
