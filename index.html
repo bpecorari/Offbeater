@@ -46,6 +46,7 @@ button,select,input{font:inherit;color:inherit}
 #modeSeg{vertical-align:middle;margin-left:8px}#modeSeg button{height:28px;font-size:13px}
 .chip .hear{color:var(--acc)!important;font-size:11px}
 .drag{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:36px;font-size:13px}.drag .dh{padding:0 6px;color:var(--mute)}.drag [data-drag]{padding:0 9px;height:100%;display:grid;place-items:center;cursor:grab;border-left:1px solid var(--line);color:var(--ink)}.drag [data-drag]:hover{background:rgba(255,255,255,.06)}.drag [data-drag].off{color:var(--mute);cursor:default}
+#svg [tabindex]:focus{outline:none}#svg [tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .hic{color:#8a8490;cursor:pointer}.hic:hover,.hic.on{color:var(--acc)}.hic.off{opacity:.35;cursor:default}.hic.ph2{color:#b9a7ff}.hic.ph2:hover,.hic.ph2.on{color:var(--acc)}
 .why.pop{position:absolute;z-index:900;width:min(480px,calc(100vw - 24px));box-shadow:0 12px 32px rgba(0,0,0,.55);max-height:70vh;overflow:auto}.why.pop.peek .trc{display:none}
 .topset .ckr{align-self:flex-end;height:36px}
@@ -617,15 +618,15 @@ function draw(){
       const lk=st.locked[b];
       const bx=G+bb*16*sw,sel=selBar===b,drop=dropBar===b&&dragSrc!==b;
       const ekd=endKind(b,song.bars.length),tb=!!ekd;
-      o+=`<rect data-bar="${b}" x="${bx}" y="-24" width="${16*sw}" height="${RH+24}" fill="${sel?'rgba(255,107,74,.07)':'transparent'}" style="cursor:grab"/>`;
+      o+=`<rect data-bar="${b}" tabindex="0" role="button" aria-label="Bar ${b+1}${tb?', '+ekd+' ending':''}${sel?', selected':''}: Enter selects" x="${bx}" y="-24" width="${16*sw}" height="${RH+24}" fill="${sel?'rgba(255,107,74,.07)':'transparent'}" style="cursor:grab"/>`;
       if(tb)o+=`<rect x="${bx}" y="0" width="${16*sw}" height="${RH}" fill="var(--turn)" opacity="${ekd==='big'?.2:.08}" pointer-events="none"/>`;
       o+=`<text x="${bx+4}" y="-8" font-size="12" fill="${lk||sel?'var(--acc)':tb?'var(--turn)':'var(--mute)'}" pointer-events="none">${b+1}${tb?`<tspan font-weight="700"> ${ekd==='big'?'E':'e'}</tspan>`:''}</text>`;
-      o+=`<g data-lock="${b}" transform="translate(${bx+(tb?34:22)},-19)" style="cursor:pointer" data-tip="${lk?'Unlock':'Lock'} bar ${b+1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk?'v2':'V3'}" fill="none" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk?'var(--acc)':'none'}" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/></g>`;
-      o+=`<g data-rb="${b}" class="hic${lk?' off':''}" transform="translate(${bx+(tb?54:42)},-19)" data-tip="${lk?`Bar ${b+1} is locked`:`Re-roll bar ${b+1}`}">${IC_ROLL}</g>`;
-      o+=`<g data-info="${b}" class="hic${whyBar===b?' on':''}" transform="translate(${bx+(tb?74:62)},-19)" aria-label="Why bar ${b+1} came out like this">${IC_INFO}</g>`;
+      o+=`<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk?'Unlock':'Lock'} bar ${b+1}" transform="translate(${bx+(tb?34:22)},-19)" style="cursor:pointer" data-tip="${lk?'Unlock':'Lock'} bar ${b+1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk?'v2':'V3'}" fill="none" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk?'var(--acc)':'none'}" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/></g>`;
+      o+=`<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b+1}" class="hic${lk?' off':''}" transform="translate(${bx+(tb?54:42)},-19)" data-tip="${lk?`Bar ${b+1} is locked`:`Re-roll bar ${b+1}`}">${IC_ROLL}</g>`;
+      o+=`<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar===b?' on':''}" transform="translate(${bx+(tb?74:62)},-19)" aria-label="Why bar ${b+1} came out like this">${IC_INFO}</g>`;
       if(b%4===3||b===song.bars.length-1){const a=b-b%4,all=[...Array(b-a+1)].every((_,i)=>st.locked[a+i]),ex=bx+16*sw;
-        o+=`<g data-rp="${a}" class="hic ph2" transform="translate(${ex-42},-19)" data-tip="Re-roll phrase ${a+1}-${b+1} (locked bars stay)">${IC_ROLL}</g>`;
-        o+=`<g data-lp="${a}" class="hic ph2${all?' on':''}" transform="translate(${ex-20},-19)" data-tip="${all?'Unlock':'Lock'} phrase ${a+1}-${b+1}">${IC_LOCK2}</g>`}
+        o+=`<g data-rp="${a}" tabindex="0" role="button" aria-label="Re-roll phrase ${a+1}-${b+1}" class="hic ph2" transform="translate(${ex-42},-19)" data-tip="Re-roll phrase ${a+1}-${b+1} (locked bars stay)">${IC_ROLL}</g>`;
+        o+=`<g data-lp="${a}" tabindex="0" role="button" aria-label="${all?'Unlock':'Lock'} phrase ${a+1}-${b+1}" class="hic ph2${all?' on':''}" transform="translate(${ex-20},-19)" data-tip="${all?'Unlock':'Lock'} phrase ${a+1}-${b+1}">${IC_LOCK2}</g>`}
       if(lk) o+=`<rect x="${bx}" y="0" width="${16*sw}" height="${RH}" fill="none" stroke="var(--acc)" stroke-width="1.5" rx="4" pointer-events="none"/>`;
       if(sel||drop) o+=`<rect x="${bx+1}" y="1" width="${16*sw-2}" height="${RH-2}" fill="none" stroke="${drop?'var(--dive)':'var(--acc)'}" stroke-width="2" stroke-dasharray="5 4" rx="4" pointer-events="none"/>`;
     }
@@ -640,7 +641,9 @@ function draw(){
     o+=`<line class="ph" data-row="${r}" x1="-10" x2="-10" y1="0" y2="${RH}" stroke="var(--acc)" stroke-width="2"/>`;
     o+='</g>';
   }
+  const fa=document.activeElement,fk=fa&&svg.contains(fa)?['data-bar','data-lock','data-rb','data-info','data-rp','data-lp'].find(a=>fa.hasAttribute(a)):null,fv=fk&&fa.getAttribute(fk);
   svg.innerHTML=o;
+  if(fk){const el=svg.querySelector(`[${fk}="${fv}"]`);if(el)el.focus({preventScroll:true})}
   layout={W,per,G,sw,steps};
   updateChipInfo(pl,R,dv);renderStrip();
   const sixteen=60/st.bpm/4*1000;
@@ -1285,16 +1288,22 @@ function copyBar(){validSel();if(selBar==null){say('Click a bar to select it fir
 function pasteBar(){validSel();if(clipBar==null){say('Copy a bar first.');return}if(selBar==null){say('Click the target bar.');return}
   pushHist();song.bars[selBar]=clone(clipBar);song.log=song.log||[];song.log[selBar]=null;st.locked[selBar]=true;afterEdit(`Pasted into bar ${selBar+1} (locked, so Generate keeps it).`)}
 let px0=0,py0=0,moved=false;
-svg.addEventListener('pointerdown',e=>{
-  const lk=e.target.closest&&e.target.closest('[data-lock]');
-  if(lk){const b=+lk.dataset.lock;st.locked[b]=!st.locked[b];draw();snap();say(`Bar ${b+1} ${st.locked[b]?'locked':'unlocked'}.`);return}
-  const ic=e.target.closest&&e.target.closest('[data-rb],[data-rp],[data-lp],[data-info]');
-  if(ic){e.preventDefault();const d=ic.dataset;
+// icons of the roll header: the same action from a click or from Enter/Space on the focused icon
+function rollIcon(t){
+  const lk=t.closest&&t.closest('[data-lock]');
+  if(lk){const b=+lk.dataset.lock;st.locked[b]=!st.locked[b];draw();snap();say(`Bar ${b+1} ${st.locked[b]?'locked':'unlocked'}.`);return true}
+  const ic=t.closest&&t.closest('[data-rb],[data-rp],[data-lp],[data-info]');
+  if(ic){const d=ic.dataset;
     if(d.rb!==undefined)rerollBars(+d.rb,+d.rb);
     else if(d.rp!==undefined)rerollBars(+d.rp,Math.min(+d.rp+3,song.bars.length-1));
     else if(d.lp!==undefined){const a=+d.lp,z=Math.min(a+3,song.bars.length-1),all=[...Array(z-a+1)].every((_,i)=>st.locked[a+i]);for(let b=a;b<=z;b++)st.locked[b]=!all;draw();snap();say(`Phrase ${a+1}-${z+1} ${all?'unlocked':'locked'}.`)}
     else openWhy(+d.info,true);
-    return}
+    return true}
+  return false}
+svg.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const t=e.target;e.preventDefault();e.stopPropagation();
+  if(rollIcon(t))return;const r=t.closest&&t.closest('[data-bar]');if(r){const b=+r.dataset.bar;selBar=selBar===b?null:b;draw();if(selBar!=null)say(`Bar ${b+1} selected. R re-rolls the bar, Shift+R the phrase; Ctrl/Cmd+C copies, Ctrl/Cmd+V pastes.`)}});
+svg.addEventListener('pointerdown',e=>{
+  if(rollIcon(e.target)){e.preventDefault();return}
   const r=e.target.closest&&e.target.closest('[data-bar]');if(!r)return;
   dragSrc=+r.dataset.bar;px0=e.clientX;py0=e.clientY;moved=false;svg.setPointerCapture(e.pointerId);
 });
