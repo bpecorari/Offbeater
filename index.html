@@ -45,6 +45,7 @@ button,select,input{font:inherit;color:inherit}
 .simple .snote{grid-column:1/-1;font-size:12px;color:var(--mute);margin:0}
 #modeSeg{vertical-align:middle;margin-left:8px}#modeSeg button{height:28px;font-size:13px}
 .chip .hear{color:var(--acc)!important;font-size:11px}
+.drag{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:36px;font-size:13px}.drag .dh{padding:0 6px;color:var(--mute)}.drag [data-drag]{padding:0 9px;height:100%;display:grid;place-items:center;cursor:grab;border-left:1px solid var(--line);color:var(--ink)}.drag [data-drag]:hover{background:rgba(255,255,255,.06)}.drag [data-drag].off{color:var(--mute);cursor:default}
 .hic{color:#8a8490;cursor:pointer}.hic:hover,.hic.on{color:var(--acc)}.hic.off{opacity:.35;cursor:default}.hic.ph2{color:#b9a7ff}.hic.ph2:hover,.hic.ph2.on{color:var(--acc)}
 .why.pop{position:absolute;z-index:900;width:min(480px,calc(100vw - 24px));box-shadow:0 12px 32px rgba(0,0,0,.55);max-height:70vh;overflow:auto}.why.pop.peek .trc{display:none}
 .topset .ckr{align-self:flex-end;height:36px}
@@ -82,6 +83,7 @@ button,select,input{font:inherit;color:inherit}
   <div class="exp">
     <div class="mini tr" data-tip="Only changes the exported MIDI; the preview stays the same.">MIDI octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
     <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, dive and body separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
+    <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
   </div>
 </div>
 <div id="msg" role="status"></div>
@@ -199,6 +201,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
+    <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
     <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
     <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
 </div></div>
@@ -265,7 +268,7 @@ const PRESETS={
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence','stairs','triplets','walk','gap','stutter','callresp','longrise'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],variation:0,rules:1,art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,dv:1,tn:2},end:{small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]}};
+const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence','stairs','triplets','walk','gap','stutter','callresp','longrise'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],variation:0,rules:1,accent:'groove',art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,dv:1,tn:2},end:{small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]}};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -481,7 +484,23 @@ function events(sg){
   })});
   // body layer: one note per beat (kick to kick), always on the root; the sidechain breath is in the envelope
   const cp=[];for(let b=0;b<sg.bars.length;b++)for(let k=0;k<4;k++)cp.push({s:b*16+k*4,e:b*16+k*4+3.9,p:R,body:1});
+  accentNotes(sg,pl,dv,cp);
   return {pl,dv,cp};
+}
+// Accents: a velocity per note, written to the MIDI and heard in the preview (velocity -> filter and level).
+// Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1,
+// the closing beat of an ending stands out, and a small seeded humanize so no two notes are identical.
+const ACCENTS={off:0,groove:1,strong:2};
+function accentNotes(sg,pl,dv,cp){const a=ACCENTS[st.accent]??1,N=sg.bars.length;
+  const hum=x=>{const t=Math.sin((x+1)*12.9898+(st.seed%997)*78.233)*43758.5453;return Math.round((t-Math.floor(t))*6-3)};
+  const vel=(base,x)=>a?Math.max(40,Math.min(127,Math.round(100+(base-100)*a+hum(x)))):100;
+  pl.forEach(n=>{const b=Math.floor(n.s/16),pos=n.s-b*16,j=Math.floor(pos/4),tag=n.tag||'';let v=[104,92,100,92][j];
+    if(tag.endsWith(':double'))v=pos%4<3?90:110;
+    else if(!tag)v=86+Math.round((pos-8)/8*24); // fill notes: crescendo over beats 3 and 4
+    if(n.iv>0||n.dn)v+=6;
+    if(j===3&&endKind(b,N))v+=8;
+    n.v=vel(v,n.s)});
+  dv.forEach(n=>{n.v=vel(106,n.s)});cp.forEach(n=>{n.v=a?90:100});
 }
 function bendAt(n,x){ // semitones above n.p at step x
   if(n.rise){if(x<n.hold)return n.from;const u=Math.min(1,(x-n.hold)/n.len);return n.from+(n.to-n.from)*u}
@@ -594,7 +613,7 @@ function draw(){
     if(st.body)cp.filter(inRow).forEach(n=>o+=`<rect x="${G+(n.s-s0)*sw+1}" y="${RH-4}" width="${(n.e-n.s)*sw-2}" height="3" rx="1.5" fill="var(--body)" opacity="${hl?.15:.6}" pointer-events="none"/>`);
     pl.filter(inRow).forEach(n=>{
       if(hit(n)) o+=`<rect x="${G+(n.s-s0)*sw-3}" y="${Y(n.p+(n.iv||0))-3}" width="${(n.e-n.s)*sw+6}" height="${ph+6}" rx="4" fill="none" stroke="#fff" stroke-width="1.5" pointer-events="none"/>`;
-      if(n.iv) o+=`<g${dim(n)}>${path(n,'var(--acc)',ph*0.85)}</g>`; else if(n.sc||n.up||n.dn) o+=`<g${dim(n)}>${path(n,hit(n)?'#fff':'var(--acc)',ph*0.8)}</g>`; else o+=`<rect x="${G+(n.s-s0)*sw}" y="${Y(n.p)+1}" width="${(n.e-n.s)*sw}" height="${ph-2}" rx="2" fill="${hit(n)?'#fff':'var(--note)'}"${dim(n)} pointer-events="none"/>`});
+      if(n.iv) o+=`<g${dim(n)}>${path(n,'var(--acc)',ph*0.85)}</g>`; else if(n.sc||n.up||n.dn) o+=`<g${dim(n)}>${path(n,hit(n)?'#fff':'var(--acc)',ph*0.8)}</g>`; else o+=`<rect x="${G+(n.s-s0)*sw}" y="${Y(n.p)+1}" width="${(n.e-n.s)*sw}" height="${ph-2}" rx="2" fill="${hit(n)?'#fff':'var(--note)'}"${hl?dim(n):` opacity="${(0.45+0.55*Math.min(1,(n.v||100)/115)).toFixed(2)}"`} pointer-events="none"/>`});
     dv.filter(inRow).forEach(n=>o+=`<g${dim(n)}>${path(n,'var(--dive)',ph*0.85)}</g>`);
     o+=`<line class="ph" data-row="${r}" x1="-10" x2="-10" y1="0" y2="${RH}" stroke="var(--acc)" stroke-width="2"/>`;
     o+='</g>';
@@ -642,15 +661,15 @@ function bodyVoice(t,dur,curve){
   const dk=60/st.bpm/8;g.gain.setValueAtTime(0.0001,t);g.gain.setValueAtTime(0.0001,t+dk);g.gain.linearRampToValueAtTime(lvl,t+dk+att);
   g.gain.setValueAtTime(lvl,t+dur-0.012);g.gain.linearRampToValueAtTime(0.0001,t+dur);
 }
-function voice(t,dur,curve,kind){
+function voice(t,dur,curve,kind,v){const vf=(v||100)/100;
   if(kind==='body')return bodyVoice(t,dur,curve);
   const o=ctx.createOscillator(),sub=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain(),sg=ctx.createGain();
   o.type='sawtooth';sub.type='sine';f.type='lowpass';f.Q.value=kind==='dive'?6:5;
   o.connect(f);sub.connect(sg);sg.gain.value=0.55;f.connect(g);sg.connect(g);g.connect(master);
   curve.forEach(([tt,fr],i)=>{for(const x of [o,sub]){if(i===0)x.frequency.setValueAtTime(fr,tt);else x.frequency.exponentialRampToValueAtTime(fr,tt)}});
-  const lvl=kind==='dive'?0.42:0.5;
+  const lvl=(kind==='dive'?0.42:0.5)*(0.8+0.2*vf);
   if(kind==='dive'){f.frequency.setValueAtTime(220,t);f.frequency.exponentialRampToValueAtTime(3200,t+dur);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(lvl,t+Math.min(0.14,dur*0.4))}
-  else{f.frequency.setValueAtTime(3800,t);f.frequency.exponentialRampToValueAtTime(260,t+0.11);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(lvl,t+0.004)}
+  else{f.frequency.setValueAtTime(3800*Math.pow(vf,2.2),t);f.frequency.exponentialRampToValueAtTime(260,t+0.11);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(lvl,t+0.004)}
   g.gain.setValueAtTime(lvl,t+dur-0.012);g.gain.linearRampToValueAtTime(0.0001,t+dur);
   o.start(t);sub.start(t);o.stop(t+dur+0.02);sub.stop(t+dur+0.02);
 }
@@ -669,7 +688,7 @@ function noteVoice(n,kind,O,sx){const c=[[O+n.s*sx,hz(n.p+bendAt(n,n.s))]];
   if(n.dive){c.push([O+n.hold*sx,hz(n.p+bendAt(n,n.hold))]);for(let k=1;k<=12;k++){const x=n.hold+n.len*k/12;c.push([O+x*sx,hz(n.p+bendAt(n,x))])}}
   else if(n.iv){c.push([O+n.t0*sx,hz(n.p+n.iv)]);c.push([O+n.land*sx,hz(n.p)])}
   else{if(n.sc)c.push([O+(n.s+0.8)*sx,hz(n.p)]);if(n.dn){c.push([O+(n.e-1.6)*sx,hz(n.p)]);c.push([O+n.e*sx,hz(n.p-n.dn)])}if(n.up){c.push([O+(n.e-(n.upLen||0.9))*sx,hz(n.p)]);c.push([O+n.e*sx,hz(n.p+n.up)])}}
-  voice(O+n.s*sx,(n.e-n.s)*sx,c,kind)}
+  voice(O+n.s*sx,(n.e-n.s)*sx,c,kind,n.v)}
 // Renders one layer (line, dive or body) with the preview synth, no drums or compressor, exact loop length.
 async function renderLayer(kind){
   const sx=sixteenth(),len=song.bars.length*16*sx,SR=44100,CH=kind==='body'?2:1,oc=new OfflineAudioContext(CH,Math.round(len*SR),SR);
@@ -795,25 +814,25 @@ const u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255];
 function midiFile(legato,only){
   const TPB=480,T=TPB/4,tk=x=>Math.round(x*T),{pl,dv,cp}=events(song);
   const O=12*(st.mOct||0);
-  const on=(t,p)=>[tk(t),1,[0x90,p+O,100]],off=(t,p)=>[tk(t),0,[0x80,p+O,0]];
+  const on=(t,p,v)=>[tk(t),1,[0x90,p+O,Math.max(1,Math.min(127,v||100))]],off=(t,p)=>[tk(t),0,[0x80,p+O,0]];
   const pb=(t,semi)=>{const v=Math.max(0,Math.min(16383,Math.round(8192+semi/12*8191)));return [tk(t),0.5,[0xE0,v&127,v>>7]]};
   const build=(list)=>{const ev=[];list.forEach(n=>{
     const slideB=n.rise||(n.iv&&(n.dive||n.t0)),bent=slideB||n.sc||n.up||n.dn;
     if(legato&&slideB){
       const split=n.dive?n.hold:n.t0;
       const up=n.rise?n.from:n.iv,dn=n.rise?n.to:0;
-      ev.push(on(n.s,n.p+up),off(Math.min(split+0.25,n.e),n.p+up),on(split,n.p+dn),off(n.e,n.p+dn));
+      ev.push(on(n.s,n.p+up,n.v),off(Math.min(split+0.25,n.e),n.p+up),on(split,n.p+dn,n.v),off(n.e,n.p+dn));
     }else{
-      ev.push(on(n.s,n.p),off(n.e,n.p));
+      ev.push(on(n.s,n.p,n.v),off(n.e,n.p));
       if(bent){for(let x=n.s;x<n.e;x+=1/16)ev.push(pb(x,bendAt(n,x)));ev.push(pb(n.e+0.01,0))}
     }});return ev};
   const tempo=Math.round(60000000/st.bpm);
   const END=tk(song.bars.length*16),tb=[0,0xFF,0x51,3,tempo>>16&255,tempo>>8&255,tempo&255,0,0xFF,0x58,4,4,2,24,8,...vlq(END),0xFF,0x2F,0];
   const t0=[0x4D,0x54,0x72,0x6B,...u32(tb.length),...tb];
   const tr=[];
-  if(only!=='dv')tr.push(trackBytes(legato?'Bass pluck (legato/glide)':'Bass pluck (bend +-12)',build(pl),END));
-  if(only!=='pl')tr.push(trackBytes(legato?'Dive (legato/glide)':'Dive (bend +-12)',build(dv),END));
-  if(st.body&&!only)tr.push(trackBytes(legato?'Body (legato/glide)':'Body (bend +-12)',build(cp),END));
+  if(!only||only==='pl')tr.push(trackBytes(legato?'Bass pluck (legato/glide)':'Bass pluck (bend +-12)',build(pl),END));
+  if(!only||only==='dv')tr.push(trackBytes(legato?'Dive (legato/glide)':'Dive (bend +-12)',build(dv),END));
+  if(st.body&&(!only||only==='cp'))tr.push(trackBytes(legato?'Body (legato/glide)':'Body (bend +-12)',build(cp),END));
   const head=[0x4D,0x54,0x68,0x64,0,0,0,6,0,1,0,tr.length+1,TPB>>8,TPB&255];
   return new Uint8Array([...head,...t0,...tr.flat()]);
 }
@@ -845,6 +864,19 @@ async function download(){
   catch(e){say(e?.code==='declined'?'Download cancelled.':'Could not save ('+(e?.code||'error')+').')}
 }
 
+
+// drag a part out of the browser: Chrome/Edge turn a DownloadURL drag into a real .mid file where it is dropped
+const PART_NAMES={pl:'line',dv:'dive',cp:'body'};
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+document.addEventListener('dragstart',e=>{const t=e.target.closest&&e.target.closest('[data-drag]');if(!t||!song)return;const part=t.dataset.drag;
+  if(part==='cp'&&!st.body){e.preventDefault();say('The Body layer is off.');return}
+  if(part==='dv'&&!events(song).dv.length){e.preventDefault();say('This line has no dives or rises.');return}
+  const name=`Offbeater_${PART_NAMES[part]}_${abletonName(rootOf(st.key)).replace('#','s')}_${st.bpm}bpm_seed${st.seed}.mid`;
+  const chromium=!!(navigator.userAgentData&&navigator.userAgentData.brands.some(x=>/Chromium/.test(x.brand)));
+  e.dataTransfer.setData('DownloadURL',`audio/midi:${name}:data:audio/midi;base64,${b64(midiFile(false,part))}`);
+  e.dataTransfer.effectAllowed='copy';
+  if(!chromium)say('This browser cannot drag files out. Use the MIDI button (or Chrome / Edge).');else say(`Drop it in Ableton: ${name}`)});
+document.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[data-drag]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();say('Drag it with the mouse into Ableton, or use the MIDI button for the full .zip.')}});
 
 // ---------- UI ----------
 // tooltips: one floating box on top of everything (CSS ::after tooltips were clipped by panels with overflow:hidden)
@@ -890,7 +922,7 @@ function renderRows(){
       `</div>`};
   $('cols').innerHTML=[0,1,2,3].map(j=>`<div class="col" data-j="${j}"><h3>${BEAT_NAMES[j]}</h3>${box(j)}</div>`).join('');
   renderEnds();
-  segSet('variationSeg',st.variation);$('rules').checked=!!st.rules;$('keepLow').checked=!!st.keepLow;
+  segSet('variationSeg',st.variation);segSet('accentSeg',st.accent||'groove');$('rules').checked=!!st.rules;$('keepLow').checked=!!st.keepLow;
   renderSimple();
   if(song)updateChipInfo(null,song.root,null);
 }
@@ -1002,6 +1034,7 @@ beatsBox.addEventListener('change',e=>{const t=e.target.closest('[data-w]');if(!
   setCh(+j,l,`${BEAT_NAMES[+j]}, ${CHIPS[k][0]}: weight ${w} (${pctOf(list,k)}%).`);const el=document.querySelector(`[data-w="${j}:${k}:${v}"]`);if(el)el.focus()},true);
 function refreshChips(){const open=document.querySelector('[data-cfg][aria-expanded=true]');const id=open&&open.closest('.chip')?[open.closest('.chip').dataset.v,open.dataset.cfg]:null;renderRows();
   if(id){const b=document.querySelector(`.chip[data-v="${id[0]}"] [data-cfg="${id[1]}"]`);if(b)toggleCfg(b)}}
+$('accentSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.accent=b.dataset.v;segSet('accentSeg',st.accent);draw();snap();say({off:'Accents off: every note at velocity 100.',groove:'Accents: groove (velocity 80-115).',strong:'Accents: strong (velocity 60-127).'}[st.accent])});
 $('variationSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.variation=+b.dataset.v;segSet('variationSeg',st.variation);regen(true);say(['Identical motif in every bar (except turnarounds).','Some variation: now and then one motif beat changes.','Loose: every bar rolled from scratch, like the old generator.'][st.variation])});
 $('rules').addEventListener('change',()=>{pushHist();st.rules=$('rules').checked?1:0;regen(true);say(st.rules?'Musical rules on: bad combinations are left out.':'Musical rules off: the draw follows the weights only.')});
 $('keepLow').addEventListener('change',()=>{pushHist();st.keepLow=$('keepLow').checked?1:0;regen(true);say(st.keepLow?'With roots from A#0 to D#1, the 5th and the 7th play an octave lower.':'The 5th and the 7th always stay above the root.')});
@@ -1333,6 +1366,7 @@ function sanitize(s){
   o.ch=o.ch.map(l=>l.filter(c=>c.v===0));delete o.turnEvery;
   if([0,1,2].includes(+s.variation)&&s.variation!==undefined)o.variation=+s.variation;
   if(s.rules!==undefined)o.rules=s.rules?1:0;
+  o.accent=s.accent in ACCENTS?s.accent:'groove';
   // a saved setup from before Simple mode keeps its chips, so it opens in Advanced
   o.mode=s.mode==='simple'||s.mode==='advanced'?s.mode:'advanced';o.macro=Object.fromEntries(Object.keys(MACRO_DEF).map(k=>[k,[0,1,2,3].includes(+(s.macro||{})[k])?+(s.macro||{})[k]:MACRO_DEF[k]]));
   const ccOK={third_reg:['random','low','high'],dh_first:['root','note'],dh_second:['octave','fifth','third','seventh','random'],dh_end:['straight','up'],pos_dive:POS_OPTIONS.dive.map(([v])=>v),pos_rise:POS_OPTIONS.rise.map(([v])=>v),dive:['6','7','8','12','0'],dshape:['linear','fast','hold','random'],rise_from:['random','4','5','7','octave'],rise_start:['random','kick','off']};
@@ -1375,7 +1409,7 @@ function start(d){
 }
 // small API used by tests/test.html (and handy in the browser console)
 window.offbeater={get state(){return clone(st)},get song(){return clone(song)},setState(o){st=sanitize({...st,...o});toUI();regen(true)},generate:(opt)=>generate(null,opt||{}),
-  events:sg=>events(sg||song),midi:legato=>midiFile(!!legato),validSong:sg=>validSong(sg),sanitize:s=>sanitize(legacy(s)),isTurnBar:(b,n)=>isTurnBar(b,n),scale:()=>({third:thirdIv(),seventh:seventhIv()}),synths:sg=>synthEvents(sg||song),scaleSet:()=>[...(SCALES[st.scale]||SCALES.phr)],
+  events:sg=>events(sg||song),midi:legato=>midiFile(!!legato),midiPart:part=>midiFile(false,part),validSong:sg=>validSong(sg),sanitize:s=>sanitize(legacy(s)),isTurnBar:(b,n)=>isTurnBar(b,n),scale:()=>({third:thirdIv(),seventh:seventhIv()}),synths:sg=>synthEvents(sg||song),scaleSet:()=>[...(SCALES[st.scale]||SCALES.phr)],
   // renders the first bars of the experimental synths offline (for tests): returns the left channel
   synthAudio:async(nb=2)=>{const sx=sixteenth(),oc=new OfflineAudioContext(2,Math.round(nb*16*sx*44100),44100),save=[ctx,master,synBus,synDelay];
     ctx=oc;master=oc.createGain();master.gain.value=0.55;master.connect(oc.destination);synBus=oc.createGain();synBus.connect(master);synDelay=null;

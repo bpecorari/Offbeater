@@ -63,6 +63,12 @@ function run(){
     const b=O.sanitize({turnEvery:'loop',ch:[[],[],[],[{k:'fill',v:1,w:100}]]});
     const ok=a.end.small==='4'&&a.end.big==='0'&&JSON.stringify(a.end.sl)==='[["drop",70],["none",30],["double",30]]'&&b.end.big==='loop'&&b.end.bl[0][0]==='fill'&&!a.ch.flat().some(c=>c.v);
     return ok||JSON.stringify([a.end,b.end])});
+  check('Accents: Off writes velocity 100, Groove varies it within 60-127; each drag part is a 1-track MIDI',()=>{
+    const vels=()=>{const m=O.midi(false),v=[];for(let i=0;i<m.length-2;i++)if(m[i]===0x90&&m[i+1]<128&&m[i+2]>0&&m[i+2]<128)v.push(m[i+2]);return v};
+    O.setState({accent:'off'});const a=vels();O.setState({accent:'groove'});const b=vels();
+    const bad=[];if(!a.every(v=>v===100))bad.push('off not flat');if(new Set(b).size<4||b.some(v=>v<60||v>127))bad.push('groove '+Math.min(...b)+'-'+Math.max(...b));
+    for(const part of ['pl','cp']){const m=O.midiPart(part),ntr=m[10]<<8|m[11];if(ntr!==2)bad.push(part+': '+ntr+' tracks')}
+    return bad.length?bad.join(', '):true});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
