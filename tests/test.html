@@ -49,19 +49,19 @@ function run(){
     O.setState({ch:[[root(100),{k:'dive',v:0,w:100}],[],[],[]],cc:[{pos_dive:'start'},{},{},{}],end:{small:'4',big:'0',sl:[['none',100]],bl:[]},variation:0});
     const pat=O.generate({seed:3}).bars.map(b=>b[0]&&b[0].d?'D':'.').join('');return pat==='D...D...D...D...'||pat});
 
-  check('Endings: small one every 4 bars on beat 4, the big one wins on bar 16',()=>{
+  check('Endings: phrase ending every 4 bars on beat 4, the fill wins on bar 16',()=>{
     O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100)]],end:{small:'4',big:'16',sl:[['drop',100]],bl:[['fill',100]]},variation:0,cc:[{},{},{},{}]});
     const g=O.generate({seed:4}),pat=g.bars.map(b=>b[2]&&b[2].fill?'F':b[3]&&b[3].drop?'d':'.').join('');return pat==='...d...d...d...F'||pat});
 
   check('Fills: never the same twice in a row; every fill type builds valid notes and MIDI',()=>{const bad=[];
-    O.setState({bars:32,end:{small:'0',big:'4',sl:[],bl:[['fill',100]]},pool:['eighths','roll','octaveup','gallop','silence','stairs','triplets','walk','gap','stutter','callresp']});
-    for(let sd=1;sd<=20;sd++){const g=O.generate({seed:sd}),f=g.bars.filter(b=>b[2]&&b[2].fill).map(b=>b[2].fill);if(f.length!==8)bad.push('seed '+sd+': '+f.length+' fills');f.forEach((x,i)=>{if(i&&x===f[i-1])bad.push('seed '+sd+': '+x+' twice')})}
+    O.setState({bars:32,end:{every:'0',gest:[],fill:'8'},pool:['eighths','roll','octaveup','gallop','silence','stairs','triplets','walk','gap','stutter','callresp']});
+    for(let sd=1;sd<=20;sd++){const g=O.generate({seed:sd}),f=g.bars.filter(b=>b[2]&&b[2].fill).map(b=>b[2].fill);if(f.length!==4)bad.push('seed '+sd+': '+f.length+' fills');f.forEach((x,i)=>{if(i&&x===f[i-1])bad.push('seed '+sd+': '+x+' twice')})}
     for(const ft of O.state.pool){O.setState({pool:[ft]});const ev=O.events();if(ev.pl.some(n=>!Number.isFinite(n.p)||!(n.e>n.s)))bad.push(ft+': bad note');const m=O.midi(false);if(m[0]!==0x4D)bad.push(ft+': midi')}
     O.setState({bars:16});return bad.length?bad.slice(0,4).join('; '):true});
   check('Old turnaround chips become endings',()=>{
     const a=O.sanitize({turnEvery:'4',ch:[[{k:'root',v:0,w:100}],[],[{k:'drop',v:1,w:70},{k:'motif',v:1,w:30}],[{k:'third',v:1,w:70},{k:'double',v:1,w:30}]]});
     const b=O.sanitize({turnEvery:'loop',ch:[[],[],[],[{k:'fill',v:1,w:100}]]});
-    const ok=a.end.small==='4'&&a.end.big==='0'&&JSON.stringify(a.end.sl)==='[["drop",70],["none",30]]'&&b.end.big==='loop'&&b.end.bl[0][0]==='fill'&&!a.ch.flat().some(c=>c.v);
+    const ok=a.end.every==='4'&&a.end.fill==='0'&&JSON.stringify(a.end.gest)==='[["drop",70],["none",30]]'&&b.end.fill==='loop'&&!a.ch.flat().some(c=>c.v);
     return ok||JSON.stringify([a.end,b.end])});
   check('Accents: Off writes velocity 100, Groove varies it within 60-127; each drag part is a 1-track MIDI',()=>{
     const vels=()=>{const m=O.midi(false),v=[];for(let i=0;i<m.length-2;i++)if(m[i]===0x90&&m[i+1]<128&&m[i+2]>0&&m[i+2]<128)v.push(m[i+2]);return v};
@@ -69,8 +69,8 @@ function run(){
     const bad=[];if(!a.every(v=>v===100))bad.push('off not flat');if(new Set(b).size<4||b.some(v=>v<60||v>127))bad.push('groove '+Math.min(...b)+'-'+Math.max(...b));
     for(const part of ['pl','cp']){const m=O.midiPart(part),ntr=m[10]<<8|m[11];if(ntr!==2)bad.push(part+': '+ntr+' tracks')}
     return bad.length?bad.join(', '):true});
-  check('A Fill chip in the motif moves to the big ending',()=>{const s=O.sanitize({ch:[[],[],[],[{k:'root',v:0,w:50},{k:'fill',v:0,w:40}]],end:{small:'4',big:'0',sl:[['drop',50]],bl:[]}});
-    return (!s.ch[3].some(c=>c.k==='fill')&&s.end.big==='8'&&s.end.bl[0][0]==='fill'&&s.end.bl[0][1]===40)||JSON.stringify([s.ch[3],s.end])});
+  check('A Fill chip in the motif becomes a fill every 8 bars',()=>{const s=O.sanitize({ch:[[],[],[],[{k:'root',v:0,w:50},{k:'fill',v:0,w:40}]],end:{small:'4',big:'0',sl:[['drop',50]],bl:[]}});
+    return (!s.ch[3].some(c=>c.k==='fill')&&s.end.fill==='8')||JSON.stringify([s.ch[3],s.end])});
   check('An ending of only Nothing does not mark bars',()=>{O.setState({end:{small:'4',big:'0',sl:[['none',100]],bl:[]}});const n=[...Array(16)].filter((_,b)=>O.isTurnBar(b,16)).length;O.setState({end:{small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]}});return n===0||n+' bars marked'});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
@@ -78,7 +78,7 @@ function run(){
 
   check('Old saved settings (Portuguese keys) are migrated',()=>{
     const s=O.sanitize({corpo:0,viraEvery:'8',ch:[[{k:'tonica',v:0,w:80}],[{k:'escura',v:1,w:40}],[],[]],cc:[{esc_alt:'alta',pos_mergulho:'ini'},{},{},{}],art:[{tonica:{ent:'cima',fim:'reto',dist:'ambos',freq:'as'}},{},{},{}],pool:['mergulho']});
-    return (s.body===0&&!s.ch.flat().some(c=>c.v)&&s.end.small==='0'&&s.ch[0][0].k==='root'&&s.cc[0].third_reg==='high'&&s.cc[0].pos_dive==='start'&&s.art[0].root.entry==='above'&&!s.pool.includes('longdive')&&s.pool.length===11)||JSON.stringify(s)});
+    return (s.body===0&&!s.ch.flat().some(c=>c.v)&&s.end.every==='0'&&s.ch[0][0].k==='root'&&s.cc[0].third_reg==='high'&&s.cc[0].pos_dive==='start'&&s.art[0].root.entry==='above'&&!s.pool.includes('longdive')&&s.pool.length===11)||JSON.stringify(s)});
 
   check('MIDI export builds a valid file',()=>{const m=O.midi(false);return (m[0]===0x4D&&m[1]===0x54&&m[2]===0x68&&m[3]===0x64)||'bad header'});
 
