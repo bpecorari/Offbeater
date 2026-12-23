@@ -1623,6 +1623,7 @@ input[type="range"] {
     third_reg: 'random',
     dh_first: 'root',
     dh_second: 'octave',
+    dh_shape: 'up',
     dh_end: 'straight',
     pos_dive: 'chip',
     dive: '6',
@@ -1822,6 +1823,13 @@ input[type="range"] {
     return { rise: { beat: j, from: up ? -i2 : 0, to: up ? 0 : 12, entry } };
   }
 
+  // semitones from an interval up to the next note of the lead scale
+  const scaleStepUp = iv => {
+    const sc = SCALES[st.scale] || SCALES.phr,
+      pc = ((iv % 12) + 12) % 12;
+    const nx = sc.find(x => x > pc);
+    return (nx === undefined ? 12 : nx) - pc;
+  };
   // Double hit: the beat split into two dry attacks (3rd and 4th 16ths)
   const dhSecond = m => (m === 'third' ? thirdIv() : m === 'seventh' ? seventhIv() : { octave: 12, fifth: 7 }[m]);
   function makeDouble(R, j) {
@@ -1834,8 +1842,23 @@ input[type="range"] {
           })()
         : 0;
     const m = cc(j, 'dh_second'),
-      b = m === 'random' ? [12, 12, thirdIv(), seventhIv()][Math.floor(R() * 4)] : (dhSecond(m) ?? 12);
-    return { dh: { a, b: b === a ? 0 : b, up: cc(j, 'dh_end') === 'up' ? 1 : 0 } };
+      b0 = m === 'random' ? [12, 12, thirdIv(), seventhIv()][Math.floor(R() * 4)] : (dhSecond(m) ?? 12),
+      b = b0 === a ? 0 : b0;
+    // shape: low->high (classic), high->low (the two notes swapped), the same note twice,
+    // or a step up to the next note of the lead scale (½ step above the root in Phrygian)
+    let sh = cc(j, 'dh_shape');
+    if (sh === 'random')
+      sh = pickW(R, [
+        ['up', 40],
+        ['down', 25],
+        ['same', 15],
+        ['step', 20]
+      ]);
+    const up = cc(j, 'dh_end') === 'up' ? 1 : 0;
+    if (sh === 'down') return { dh: { a: b, b: a, up } };
+    if (sh === 'same') return { dh: { a, b: a, up } };
+    if (sh === 'step') return { dh: { a, b: a + scaleStepUp(a), up } };
+    return { dh: { a, b, up } };
   }
   function drawArt(R, j, x) {
     if (typeof x !== 'number') return '';
@@ -2436,7 +2459,9 @@ input[type="range"] {
       [0, thirdIv()],
       [0, seventhIv()],
       [thirdIv(), 12],
-      [12, 0]
+      [12, 0],
+      [0, 0],
+      [0, scaleStepUp(0)]
     ].forEach(([a, b]) =>
       o.push(['dh:' + a + ':' + b, `Double hit: ${noteLabel(R + effIv(a, R))} + ${noteLabel(R + effIv(b, R))}`])
     );
@@ -3724,6 +3749,8 @@ input[type="range"] {
         (cc(j, 'dh_first') === 'note' ? 'note' : 'root') +
         ' + ' +
         { octave: 'octave', third: '3rd', seventh: '7th', fifth: '5th', random: 'random' }[cc(j, 'dh_second')] +
+        ({ down: ' · high→low', same: ' · same note', step: ' · step up', random: ' · mixed' }[cc(j, 'dh_shape')] ||
+          '') +
         (cc(j, 'dh_end') === 'up' ? ' ⤴' : '')
       );
     if (k === 'dive' || k === 'rise') {
@@ -3908,6 +3935,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     // dives: the teal gestures. They use fixed positions (gear 'Where'), so they come now and then instead of
     // every bar (with Identical variation a chip drawn into the motif would repeat in all bars)
     const cc = [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT }));
+    // double hits from Movement mix their shapes (low->high, high->low, same note, step up)
+    if (m.mv >= 2) cc.forEach(c => (c.dh_shape = 'random'));
     if (m.dv === 1) {
       add(0, 'dive', 10);
       cc[0].pos_dive = '8';
@@ -4667,6 +4696,13 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
           ['seventh', '7th'],
           ['random', 'Random (octave more often)']
         ]) +
+        ccSelect(j, 'dh_shape', 'Shape', [
+          ['up', 'Low → high (classic)'],
+          ['down', 'High → low'],
+          ['same', 'Same note twice'],
+          ['step', 'Step up (next scale note)'],
+          ['random', 'Random mix']
+        ]) +
         ccSelect(j, 'dh_end', 'Second note ending', [
           ['straight', 'Straight'],
           ['up', 'Rises at the end']
@@ -4958,7 +4994,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       third_reg: pick(['random', 'low', 'high']),
       dh_first: pick(['root', 'note']),
       dh_second: pick(['octave', 'fifth', 'third', 'seventh', 'random']),
-      dh_end: pick(['straight', 'up'])
+      dh_end: pick(['straight', 'up']),
+      dh_shape: pick(['up', 'down', 'same', 'step', 'random'])
     }));
     // rise and dive close a phrase well only now and then: they enter with low weights
     const some = (keys, n) =>
@@ -5747,6 +5784,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       dh_first: ['root', 'note'],
       dh_second: ['octave', 'fifth', 'third', 'seventh', 'random'],
       dh_end: ['straight', 'up'],
+      dh_shape: ['up', 'down', 'same', 'step', 'random'],
       pos_dive: POS_OPTIONS.dive.map(([v]) => v),
       pos_rise: POS_OPTIONS.rise.map(([v]) => v),
       dive: ['6', '7', '8', '12', '0'],
