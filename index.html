@@ -271,7 +271,8 @@ const NOTES=[['octave',12,'Octave','octave'],['fifth',7,'5th','perfect 5th'],['s
 const CHIPS={root:['Root','the tonic'],dive:['Dive','falls to the root'],rise:['Rise','rises to the root'],double:['Double hit','3rd and 4th 16ths'],drop:['Octave drop','octave falling at the end'],rest:['Rest','silence'],fill:['Fill','beats 3 and 4, no kick'],motif:['Keep motif','repeats the motif beat'],
   ...Object.fromEntries(NOTES.map(([k,,n,t])=>[k,[n,t]]))};
 const ALL=['root',...NOTES.map(n=>n[0]),'dive','rise','double','drop','rest'];
-const COLS=[ALL,ALL,ALL,[...ALL,'fill']];
+// the motif has no fills: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in Endings
+const COLS=[ALL,ALL,ALL,ALL];
 const NOTE_KEYS=['root',...NOTES.map(n=>n[0])];
 const HAS_SETTINGS={dive:1,rise:1,double:1,fill:1,...Object.fromEntries(NOTE_KEYS.map(k=>[k,1]))};
 const ART_DEFAULT={entry:'straight',dist:'1',end:'straight',freq:'always'};
@@ -1191,7 +1192,7 @@ function chaos(){
   const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],wt=()=>5*Math.ceil(r()*20);
   const EXTRA=['octave','fifth','seventh','third','leading','dive','rise','double','drop','rest'];
   st.ch=[0,1,2,3].map(j=>{const l=[];if(r()<0.8)l.push({k:'root',v:0,w:40+5*Math.floor(r()*13)});
-    const n=1+Math.floor(r()*2.2);for(let i=0;i<n;i++){const k=pick(j===3&&r()<0.25?['fill',...EXTRA]:EXTRA);if(!l.some(c=>c.k===k&&c.v===0))l.push({k,v:0,w:wt()})}
+    const n=1+Math.floor(r()*2.2);for(let i=0;i<n;i++){const k=pick(EXTRA);if(!l.some(c=>c.k===k&&c.v===0))l.push({k,v:0,w:wt()})}
     if(false){l.push({k:'motif',v:1,w:wt()})}
     return l});
   const ENT=['straight','straight','below','above'],FIM=['straight','straight','up'];
@@ -1374,7 +1375,7 @@ function sanitize(s){
   o.keepLow=s.keepLow!==undefined?(s.keepLow?1:0):s.reg==='acima'?0:1;
   o.body=s.body===undefined?1:(s.body?1:0);o.bodyLvl=num(s.bodyLvl,0,1.5,DEF.bodyLvl);o.perc=Object.fromEntries(Object.keys(DEF.perc).map(k=>[k,s.perc&&s.perc[k]!==undefined?(s.perc[k]?1:0):DEF.perc[k]]));
   o.syn=Object.fromEntries(SYN_KEYS.map(k=>[k,s.syn&&s.syn[k]?1:0]));o.synLvl=num(s.synLvl,0,1.5,DEF.synLvl);o.synMode=s.synMode==='free'?'free':'follow';o.synSeed=Object.fromEntries(SYN_KEYS.map(k=>[k,Math.floor(num(s.synSeed&&s.synSeed[k],1,1e9,1))]));
-  const okCh=(l,j)=>{if(!Array.isArray(l))return null;const seen=new Set(),out=[];for(const c of l){if(!c||typeof c!=='object')continue;const k=c.k,v=c.v?1:0,w=Math.round(num(c.w,0,100,0));if(!w||!(k==='motif'?v===1:COLS[j].includes(k))||seen.has(k+v))continue;seen.add(k+v);out.push({k,v,w})}return out};
+  const okCh=(l,j)=>{if(!Array.isArray(l))return null;const seen=new Set(),out=[];for(const c of l){if(!c||typeof c!=='object')continue;const k=c.k,v=c.v?1:0,w=Math.round(num(c.w,0,100,0));if(!w||!(k==='motif'?v===1:COLS[j].includes(k)||(k==='fill'&&j===3))||seen.has(k+v))continue;seen.add(k+v);out.push({k,v,w})}return out};
   const fromRank=(l,v)=>l.map((k,i)=>({k,v,w:Math.round((l.length-i)/l.length*100)}));
   if(Array.isArray(s.ch)&&s.ch.length===4)o.ch=s.ch.map((l,j)=>okCh(l,j)||[]);
   else if(Array.isArray(s.mot)&&s.mot.length===4)o.ch=[0,1,2,3].map(j=>okCh([...fromRank((s.mot[j]||[]),0),...fromRank((Array.isArray(s.vir)&&s.vir[j])||[],1)],j)||[]);
@@ -1391,6 +1392,9 @@ function sanitize(s){
     const bl=Object.entries(acc),fill=!!acc.fill,sl=bl.filter(([k])=>k!=='fill');
     o.end={small:'0',big:'0',sl:[],bl:[]};
     if(te!=='0'&&bl.length){if(fill||te==='loop')o.end={small:'0',big:te,sl:[],bl};else o.end={small:te,big:'0',sl,bl:[]}}}
+  // a Fill chip in the motif (older setups) moves to the big ending
+  const mf=(o.ch[3]||[]).find(c=>c.k==='fill'&&c.v===0);
+  if(mf){if(!o.end.bl.some(([k])=>k==='fill'))o.end.bl.push(['fill',mf.w]);if(o.end.big==='0')o.end.big='8';o.ch[3]=o.ch[3].filter(c=>c!==mf)}
   o.ch=o.ch.map(l=>l.filter(c=>c.v===0));delete o.turnEvery;
   if([0,1,2].includes(+s.variation)&&s.variation!==undefined)o.variation=+s.variation;
   if(s.rules!==undefined)o.rules=s.rules?1:0;

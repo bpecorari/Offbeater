@@ -69,6 +69,8 @@ function run(){
     const bad=[];if(!a.every(v=>v===100))bad.push('off not flat');if(new Set(b).size<4||b.some(v=>v<60||v>127))bad.push('groove '+Math.min(...b)+'-'+Math.max(...b));
     for(const part of ['pl','cp']){const m=O.midiPart(part),ntr=m[10]<<8|m[11];if(ntr!==2)bad.push(part+': '+ntr+' tracks')}
     return bad.length?bad.join(', '):true});
+  check('A Fill chip in the motif moves to the big ending',()=>{const s=O.sanitize({ch:[[],[],[],[{k:'root',v:0,w:50},{k:'fill',v:0,w:40}]],end:{small:'4',big:'0',sl:[['double',50]],bl:[]}});
+    return (!s.ch[3].some(c=>c.k==='fill')&&s.end.big==='8'&&s.end.bl[0][0]==='fill'&&s.end.bl[0][1]===40)||JSON.stringify([s.ch[3],s.end])});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
