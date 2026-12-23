@@ -521,6 +521,7 @@ function updateChipInfo(pl,R,dv){
 const svg=$('svg');
 function draw(){
   if(!song)return;
+  validSel();
   const W=svg.clientWidth||700,per=W<560?2:4,G=30,steps=per*16,sw=(W-G)/steps;
   const ev=events(song),{pl,dv,cp}=ev,R=song.root;evCache={song,ev};
   const hiIv=Math.max(12,...dv.map(n=>n.iv),...pl.map(n=>n.p-R+(n.iv||0)+(n.up||0)));
@@ -564,6 +565,8 @@ function draw(){
   $('info').textContent=`${NAMES[R0%12]} ${SCALE_NAMES[st.scale]||'Phrygian'}: ${esc}${R0>=34?` · root above the usual full on range (F to G#)${playsLower(R0)?'; the minor 7th plays lower':''}`:''} · note names as in Ableton · ${diveInfo(dv,sixteen)}${song.apMain?` · main slide +${song.apMain} (glide ${glideMs(song.apMain)} ms), half phrase +${song.apHalf} (glide ${glideMs(song.apHalf)} ms)`:' · no slides'}`;
 }
 let layout=null,evCache={song:null,ev:null};
+// the selected bar must exist in the current song (bar count changes, undo, restored favorites)
+function validSel(){const n=song?song.bars.length:0;if(selBar!=null&&!(selBar>=0&&selBar<n)){selBar=null;edOpen=null}if(dropBar!=null&&!(dropBar<n))dropBar=null}
 const glideMs=iv=>Math.round(iv/(RATE[iv]||2)*60/st.bpm/4*1000);
 const SHAPE_NAMES={linear:'linear',fast:'fast fall (exponential glide)',hold:"hold and fall"};
 function diveInfo(dv,sixteen){
@@ -945,14 +948,14 @@ $('key').addEventListener('change',()=>{pushHist();st.key=+$('key').value;toUI()
 $('scale').addEventListener('change',()=>{pushHist();st.scale=$('scale').value;applyScale();renderRows();regen(true);say(`Lead scale: ${SCALE_NAMES[st.scale]}. The 3rd is ${CHIPS.third[0].toLowerCase()}, the 7th is ${CHIPS.seventh[0].toLowerCase()}${st.rules?', and slides from above start on a note of the scale':''}.`)});
 $('bpm').addEventListener('change',()=>{pushHist();st.bpm=Math.min(200,Math.max(90,+$('bpm').value||160));$('bpm').value=st.bpm;regen(true)});
 $('seedIn').addEventListener('change',()=>{pushHist();st.seed=Math.abs(parseInt($('seedIn').value)||1);$('seedIn').value=st.seed;regen(true)});
-$('barsSeg').addEventListener('click',e=>{const v=+e.target.dataset?.v;if(!v)return;pushHist();st.bars=v;st.locked=[];segSet('barsSeg',v);regen(false)});
+$('barsSeg').addEventListener('click',e=>{const v=+e.target.dataset?.v;if(!v)return;pushHist();st.bars=v;st.locked=[];selBar=null;edOpen=null;segSet('barsSeg',v);regen(false)});
 $('moct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mOct=+b.dataset.v;toUI();draw();snap();say('MIDI octave '+(st.mOct?'+'+st.mOct:'0')+'. '+moctInfo())});
 
 // ---------- bar select / copy / paste / drag ----------
 function barAt(x,y){const el=document.elementFromPoint(x,y);const r=el&&el.closest&&el.closest('[data-bar]');return r?+r.dataset.bar:null}
 function afterEdit(msg){draw();snap();say(msg)}
-function copyBar(){if(selBar==null){say('Click a bar to select it first.');return}clipBar=clone(song.bars[selBar]);say(`Bar ${selBar+1} copied.`)}
-function pasteBar(){if(clipBar==null){say('Copy a bar first.');return}if(selBar==null){say('Click the target bar.');return}
+function copyBar(){validSel();if(selBar==null){say('Click a bar to select it first.');return}clipBar=clone(song.bars[selBar]);say(`Bar ${selBar+1} copied.`)}
+function pasteBar(){validSel();if(clipBar==null){say('Copy a bar first.');return}if(selBar==null){say('Click the target bar.');return}
   pushHist();song.bars[selBar]=clone(clipBar);song.log=song.log||[];song.log[selBar]=null;st.locked[selBar]=true;afterEdit(`Pasted into bar ${selBar+1} (locked, so Generate keeps it).`)}
 let px0=0,py0=0,moved=false;
 svg.addEventListener('pointerdown',e=>{
@@ -981,7 +984,7 @@ svg.addEventListener('pointerup',endDrag);
 svg.addEventListener('pointercancel',()=>{dragSrc=null;dropBar=null;draw()});
 // re-rolls only the selected bar (or phrase); the other bars stay as they are
 function reroll(row){
-  if(selBar==null){say('Click a bar to select it first.');return}
+  validSel();if(selBar==null){say('Click a bar to select it first.');return}
   const a=row?Math.floor(selBar/4)*4:selBar,z=row?Math.min(a+3,song.bars.length-1):selBar;
   const targets=[];for(let b=a;b<=z;b++)if(!st.locked[b])targets.push(b);
   if(!targets.length){say(row?`Bars ${a+1} to ${z+1} are locked.`:`Bar ${a+1} is locked. Unlock it to re-roll.`);return}
