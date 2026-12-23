@@ -33,6 +33,8 @@ button,select,input{font:inherit;color:inherit}
 .ib.play.on{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
+.hic{color:#8a8490;cursor:pointer}.hic:hover,.hic.on{color:var(--acc)}.hic.off{opacity:.35;cursor:default}.hic.ph2{color:#b9a7ff}.hic.ph2:hover,.hic.ph2.on{color:var(--acc)}
+.why.pop{position:absolute;z-index:900;width:min(480px,calc(100vw - 24px));box-shadow:0 12px 32px rgba(0,0,0,.55);max-height:70vh;overflow:auto}.why.pop.peek .trc{display:none}
 .topset .ckr{align-self:flex-end;height:36px}
 .lab{margin-top:12px;background:var(--dev);border:1px solid var(--line);border-radius:14px}.lab summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style-position:inside}.lab summary small{font-weight:400;color:var(--mute);margin-left:6px}.lab .main{display:flex;flex-wrap:wrap;gap:14px 24px;padding:4px 16px 14px;border:0}.ckr input{accent-color:var(--acc)}
 .sdice{width:22px;height:22px;padding:0;margin:0 8px 0 -4px;border:0;background:none;color:var(--mute);cursor:pointer;display:inline-grid;place-items:center;border-radius:6px}.sdice:hover{color:var(--acc);background:var(--well)}.sdice svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
@@ -195,8 +197,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
 </div></div>
 <div class="roll">
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span>click a bar to select · drag to copy (Alt swaps) · padlock locks</span>
-    <span class="rb"><button type="button" class="tb" id="rbar" data-tip="Re-rolls only the selected bar (R)">Re-roll bar</button><button type="button" class="tb" id="rrow" data-tip="Re-rolls the 4-bar phrase of the selected bar, e.g. 13 to 16 (Shift+R). Locked bars stay.">Re-roll phrase</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span>click a bar to select · drag to copy (Alt swaps)</span>
+    <span class="rb"><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
 </div>
 <p id="info"></p>
@@ -207,7 +209,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <div class="phrase"><div class="fh"><b>Phrase</b><span class="f2" data-tip="Which bars use the turnaround chips instead of the motif.">Turnaround<span class="seg" id="turnSeg" role="group" aria-label="Turnaround every"><button type="button" data-v="4">every 4</button><button type="button" data-v="8">every 8</button><button type="button" data-v="loop">end of loop</button><button type="button" data-v="0">never</button></span></span></div>
         <div id="strip" class="strip" aria-label="Bars: T = turnaround"></div></div>
       <div class="row"><h2>Beats <small>the slider is the weight (the % adds up to 100 in each box) · Every bar = the motif · Turnaround = only in T bars · ↓ ↑ (or drag) moves a chip between boxes · ⚙ settings</small></h2><div class="cols" id="cols"></div></div>
-      <div id="why" class="why" hidden></div>
     </div>
   </div>
   <div class="side">
@@ -227,6 +228,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
 </div>
+<div id="why" class="why pop" role="dialog" aria-label="Why this bar" hidden></div>
 <script>
 {
 const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -516,6 +518,10 @@ function updateChipInfo(pl,R,dv){
   document.querySelectorAll('[data-nm]').forEach(el=>{const nt=NOTES.find(n=>n[0]===el.dataset.nm);if(!nt)return;const c=el.closest('.chip'),m=nt[0]==='third'&&c?cc(+c.dataset.j,'third_reg'):'low';el.textContent=m==='high'?noteLabel(R+thirdIv()+12):m==='random'?noteLabel(R+thirdIv())+'/'+noteLabel(R+thirdIv()+12):noteLabel(R+effIv(nt[1],R))});
 }
 const svg=$('svg');
+// small icons of the piano roll header (16x16 boxes)
+const IC_ROLL='<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M12.5 4.5A5.5 5.5 0 1 0 13 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 4.5h3.5V1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
+const IC_INFO='<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 6.2v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="3.9" r="1" fill="currentColor"/>';
+const IC_LOCK2='<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M4 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1.5" y="6" width="11" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 9.7h5" stroke="currentColor" stroke-width="1.6"/>';
 function draw(){
   if(!song)return;
   validSel();
@@ -539,7 +545,12 @@ function draw(){
       const bx=G+bb*16*sw,sel=selBar===b,drop=dropBar===b&&dragSrc!==b;
       o+=`<rect data-bar="${b}" x="${bx}" y="-24" width="${16*sw}" height="${RH+24}" fill="${sel?'rgba(255,107,74,.07)':'transparent'}" style="cursor:grab"/>`;
       o+=`<text x="${bx+4}" y="-8" font-size="12" fill="${lk||sel?'var(--acc)':'var(--mute)'}" pointer-events="none">${b+1}</text>`;
-      o+=`<g data-lock="${b}" transform="translate(${bx+22},-19)" style="cursor:pointer"><title>${lk?'Unlock':'Lock'} bar ${b+1}</title><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk?'v2':'V3'}" fill="none" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk?'var(--acc)':'none'}" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/></g>`;
+      o+=`<g data-lock="${b}" transform="translate(${bx+22},-19)" style="cursor:pointer" data-tip="${lk?'Unlock':'Lock'} bar ${b+1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk?'v2':'V3'}" fill="none" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk?'var(--acc)':'none'}" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/></g>`;
+      o+=`<g data-rb="${b}" class="hic${lk?' off':''}" transform="translate(${bx+42},-19)" data-tip="${lk?`Bar ${b+1} is locked`:`Re-roll bar ${b+1}`}">${IC_ROLL}</g>`;
+      o+=`<g data-info="${b}" class="hic${whyBar===b?' on':''}" transform="translate(${bx+62},-19)" aria-label="Why bar ${b+1} came out like this">${IC_INFO}</g>`;
+      if(b%4===3||b===song.bars.length-1){const a=b-b%4,all=[...Array(b-a+1)].every((_,i)=>st.locked[a+i]),ex=bx+16*sw;
+        o+=`<g data-rp="${a}" class="hic ph2" transform="translate(${ex-42},-19)" data-tip="Re-roll phrase ${a+1}-${b+1} (locked bars stay)">${IC_ROLL}</g>`;
+        o+=`<g data-lp="${a}" class="hic ph2${all?' on':''}" transform="translate(${ex-20},-19)" data-tip="${all?'Unlock':'Lock'} phrase ${a+1}-${b+1}">${IC_LOCK2}</g>`}
       if(lk) o+=`<rect x="${bx}" y="0" width="${16*sw}" height="${RH}" fill="none" stroke="var(--acc)" stroke-width="1.5" rx="4" pointer-events="none"/>`;
       if(sel||drop) o+=`<rect x="${bx+1}" y="1" width="${16*sw-2}" height="${RH-2}" fill="none" stroke="${drop?'var(--dive)':'var(--acc)'}" stroke-width="2" stroke-dasharray="5 4" rx="4" pointer-events="none"/>`;
     }
@@ -889,17 +900,32 @@ $('keepLow').addEventListener('change',()=>{pushHist();st.keepLow=$('keepLow').c
 function renderStrip(){const el=$('strip');if(!el||!song)return;
   const hv=hasTurnChips();el.innerHTML=song.bars.map((_,b)=>{const v=isTurnBar(b,song.bars.length);return `<button type="button" data-bar="${b}" class="${v?'v'+(hv?'':' ve'):'m'}${selBar===b?' sel':''}${st.locked[b]?' lk':''}" aria-pressed="${selBar===b}" aria-label="Bar ${b+1}${v?', turnaround'+(hv?'':' (no turnaround chips yet: repeats the motif)'):''}">${v?'T':b+1}</button>`}).join('');
   renderWhy()}
+// the 'why' popover: hovering the ⓘ of a bar peeks at it (read only); clicking pins it, selects the bar and allows editing
+let whyBar=null,whyPinned=false,whyT=0;
+function openWhy(b,pin){clearTimeout(whyT);if(pin){if(whyPinned&&whyBar===b){closeWhy();return}selBar=b;whyPinned=true;edOpen=null}whyBar=b;draw()}
+function closeWhy(){clearTimeout(whyT);if(whyBar==null)return;whyBar=null;whyPinned=false;edOpen=null;draw()}
+function placeWhy(){const el=$('why'),ic=svg.querySelector(`[data-info="${whyBar}"]`);if(!ic){el.hidden=true;return}
+  const r=ic.getBoundingClientRect(),w=el.offsetWidth,x=Math.max(8,Math.min(r.left-20,document.documentElement.clientWidth-w-8));
+  el.style.left=(x+scrollX)+'px';el.style.top=(r.bottom+8+scrollY)+'px'}
 function renderWhy(){const el=$('why');if(!el)return;
-  if(selBar==null||!song||!song.bars[selBar]){el.hidden=true;el.innerHTML='';return}
-  el.hidden=false;const L=(song.log&&song.log[selBar])||[],bars=song.bars[selBar];
-  el.innerHTML=`<div class="wh"><b>Bar ${selBar+1}${isTurnBar(selBar,song.bars.length)?' · turnaround'+(hasTurnChips()?'':' (empty: repeats the motif)'):''}</b><span>${st.locked[selBar]?'locked':'changing a beat locks the bar'}</span><button type="button" class="x2" data-close aria-label="Close">×</button></div><ul>`+[0,1,2,3].map(j=>{const l=L[j],x=bars[j];
+  if(whyPinned&&selBar!==whyBar){whyBar=null;whyPinned=false}
+  if(whyBar==null||!song||!song.bars[whyBar]){el.hidden=true;el.innerHTML='';return}
+  const B=whyBar;el.hidden=false;el.classList.toggle('peek',!whyPinned);const L=(song.log&&song.log[B])||[],bars=song.bars[B];
+  el.innerHTML=`<div class="wh"><b>Bar ${B+1}${isTurnBar(B,song.bars.length)?' · turnaround'+(hasTurnChips()?'':' (empty: repeats the motif)'):''}</b><span>${st.locked[B]?'locked':'changing a beat locks the bar'}</span><button type="button" class="x2" data-close aria-label="Close">×</button></div><ul>`+[0,1,2,3].map(j=>{const l=L[j],x=bars[j];
     let how;
     if(x==='skip')how='fill continues';
     else if(!l)how=`${CHIPS[keyOf(x,j)]?CHIPS[keyOf(x,j)][0]:'note'} · changed by hand`;
     else{const nm=CHIPS[l.k]?CHIPS[l.k][0]:l.k;how=l.keep?`${CHIPS[keyOf(x,j)]?CHIPS[keyOf(x,j)][0]:'note'} · repeats the ${SRC_NAMES[l.src]||l.src}`:l.keptMotif?`${CHIPS[keyOf(x,j)]?CHIPS[keyOf(x,j)][0]:'note'} · turnaround kept the motif${l.p!=null?` (${l.p}%)`:''}`:`${nm} · ${SRC_NAMES[l.src]||l.src}${l.p!=null&&l.p<100?` (${l.p}%)`:''}${l.fb?' · everything vetoed, root used':''}${l.swapped?' · swapped by a rule':''}`}
     const vt=l?(l.veto||[]).map(([k,w])=>`<br><span class="vt">vetoed: ${CHIPS[k]?CHIPS[k][0]:k} (${w})</span>`).join(''):'';
-    return `<li><span class="tn">${BEAT_NAMES[j]}</span><span class="hw">${how}${vt}</span>${x==='skip'?'':`<button type="button" class="trc" data-ed="${j}" aria-expanded="${edOpen===j}">change ▾</button>`}${edOpen===j?`<div class="edr">${edSel(j)}</div>`:''}</li>`}).join('')+'</ul>'}
-$('why').addEventListener('click',e=>{const t=e.target.closest('[data-ed]');if(t){edOpen=edOpen===+t.dataset.ed?null:+t.dataset.ed;renderWhy();return}if(e.target.closest('[data-close]')){selBar=null;edOpen=null;draw()}});
+    return `<li><span class="tn">${BEAT_NAMES[j]}</span><span class="hw">${how}${vt}</span>${x==='skip'?'':`<button type="button" class="trc" data-ed="${j}" aria-expanded="${edOpen===j}">change ▾</button>`}${edOpen===j&&whyPinned?`<div class="edr">${edSel(j)}</div>`:''}</li>`}).join('')+'</ul>'+(whyPinned?'':'<p class="nt">Click the ⓘ to change a beat.</p>');placeWhy()}
+$('why').addEventListener('click',e=>{const t=e.target.closest('[data-ed]');if(t){edOpen=edOpen===+t.dataset.ed?null:+t.dataset.ed;renderWhy();return}if(e.target.closest('[data-close]'))closeWhy()});
+// peek on hover, stay open while the mouse is over the popover, close on Esc or a click outside
+svg.addEventListener('pointerover',e=>{if(e.pointerType==='touch'||whyPinned)return;const ic=e.target.closest&&e.target.closest('[data-info]');if(ic){clearTimeout(whyT);const b=+ic.dataset.info;if(whyBar!==b)whyT=setTimeout(()=>openWhy(b,false),250)}});
+svg.addEventListener('pointerout',e=>{if(whyPinned)return;const ic=e.target.closest&&e.target.closest('[data-info]');if(ic){clearTimeout(whyT);whyT=setTimeout(()=>{if(!whyPinned&&!$('why').matches(':hover'))closeWhy()},200)}});
+$('why').addEventListener('pointerleave',()=>{if(!whyPinned){clearTimeout(whyT);whyT=setTimeout(()=>{if(!whyPinned)closeWhy()},200)}});
+document.addEventListener('pointerdown',e=>{if(whyBar==null)return;if(e.target.closest&&(e.target.closest('#why')||e.target.closest('[data-info]')))return;closeWhy()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&whyBar!=null)closeWhy()});
+addEventListener('resize',()=>{if(whyBar!=null)placeWhy()});
 $('presets').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-p="${k}">${v.name}<small>${v.desc}</small></button>`).join('');
 $('bodySeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.body=+b.dataset.v;segSet('bodySeg',st.body);draw();snap();say(st.body?'Body layer on (preview, MIDI and WAV).':'Body layer off.')});
 const showBodyLvl=()=>{$('bodyLvlOut').textContent=Math.round((st.bodyLvl??DEF.bodyLvl)*100)+'%'};
@@ -1081,6 +1107,13 @@ let px0=0,py0=0,moved=false;
 svg.addEventListener('pointerdown',e=>{
   const lk=e.target.closest&&e.target.closest('[data-lock]');
   if(lk){const b=+lk.dataset.lock;st.locked[b]=!st.locked[b];draw();snap();say(`Bar ${b+1} ${st.locked[b]?'locked':'unlocked'}.`);return}
+  const ic=e.target.closest&&e.target.closest('[data-rb],[data-rp],[data-lp],[data-info]');
+  if(ic){e.preventDefault();const d=ic.dataset;
+    if(d.rb!==undefined)rerollBars(+d.rb,+d.rb);
+    else if(d.rp!==undefined)rerollBars(+d.rp,Math.min(+d.rp+3,song.bars.length-1));
+    else if(d.lp!==undefined){const a=+d.lp,z=Math.min(a+3,song.bars.length-1),all=[...Array(z-a+1)].every((_,i)=>st.locked[a+i]);for(let b=a;b<=z;b++)st.locked[b]=!all;draw();snap();say(`Phrase ${a+1}-${z+1} ${all?'unlocked':'locked'}.`)}
+    else openWhy(+d.info,true);
+    return}
   const r=e.target.closest&&e.target.closest('[data-bar]');if(!r)return;
   dragSrc=+r.dataset.bar;px0=e.clientX;py0=e.clientY;moved=false;svg.setPointerCapture(e.pointerId);
 });
@@ -1105,7 +1138,8 @@ svg.addEventListener('pointercancel',()=>{dragSrc=null;dropBar=null;draw()});
 // re-rolls only the selected bar (or phrase); the other bars stay as they are
 function reroll(row){
   validSel();if(selBar==null){say('Click a bar to select it first.');return}
-  const a=row?Math.floor(selBar/4)*4:selBar,z=row?Math.min(a+3,song.bars.length-1):selBar;
+  const a=row?Math.floor(selBar/4)*4:selBar,z=row?Math.min(a+3,song.bars.length-1):selBar;rerollBars(a,z)}
+function rerollBars(a,z){const row=z>a;
   const targets=[];for(let b=a;b<=z;b++)if(!st.locked[b])targets.push(b);
   if(!targets.length){say(row?`Bars ${a+1} to ${z+1} are locked.`:`Bar ${a+1} is locked. Unlock it to re-roll.`);return}
   pushHist();
@@ -1119,7 +1153,7 @@ $('why').addEventListener('change',e=>{if(selBar==null)return;const sa=e.target.
   if(sa){pushHist();edArt(+sa.dataset.a,sa.value);unlog(+sa.dataset.a);st.locked[selBar]=true;afterEdit(`Articulation in bar ${selBar+1} changed (locked). Ctrl/Cmd+Z undoes.`);return}
   const sel=e.target.closest('select[data-j]');if(!sel)return;
   pushHist();edApply(+sel.dataset.j,sel.value);unlog(+sel.dataset.j);st.locked[selBar]=true;afterEdit(`Bar ${selBar+1} edited and locked. Ctrl/Cmd+Z undoes.`)});
-$('rbar').onclick=()=>reroll(false);$('rrow').onclick=()=>reroll(true);
+
 $('cpy').onclick=copyBar;$('pst').onclick=pasteBar;
 $('unl').onclick=()=>{st.locked=[];draw();snap();say('All bars unlocked.')};
 // shortcuts: Space play/stop · G generate · Shift+G surprise · R re-roll bar · Shift+R re-roll phrase · Ctrl/Cmd+Z undo · Ctrl/Cmd+C/V copy/paste bar

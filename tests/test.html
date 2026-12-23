@@ -91,13 +91,13 @@ function run(){
     return !bad.length||bad.length+' violations, e.g. '+bad[0]});
 
   // ---- UI flows inside the app frame ----
-  const D=w.document,click=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.click()};
+  const D=w.document,click=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.click()},press=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerId:1}))};
   const choose=(sel,v)=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}))};
   let savedFavs=null;try{savedFavs=w.localStorage.getItem('offbeater_favs')}catch(e){}
 
   check('A favorite keeps manual edits and locks; two favorites of the same seed both stay',()=>{
     O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100)]],bars:16,key:32});
-    click('#strip button[data-bar="2"]');click('[data-ed="0"]');choose('select[data-j="0"]','n:12');
+    press('[data-info="2"]');click('[data-ed="0"]');choose('select[data-j="0"]','n:12');
     const edited=JSON.stringify(O.song.bars[2]),before=JSON.parse(w.localStorage.getItem('offbeater_favs')||'[]').length;
     click('#fav');click('#fav');
     const after=JSON.parse(w.localStorage.getItem('offbeater_favs')||'[]').length;
