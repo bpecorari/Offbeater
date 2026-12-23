@@ -37,6 +37,7 @@ button,select,input{font:inherit;color:inherit}
 .ib.play.on{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
+.ib.mild{color:#ffa04a;border-color:rgba(255,160,74,.55);background:rgba(255,160,74,.08)}.ib.mild:hover{background:rgba(255,160,74,.18)}
 .ib.chaos{color:#ff4040;border-color:rgba(255,64,64,.55);background:rgba(255,64,64,.08)}.ib.chaos:hover{background:rgba(255,64,64,.18)}
 .seed{display:flex;flex-direction:column;font-size:11px;color:var(--mute);line-height:1.1}
 .seed input{width:84px;height:30px;font-size:16px;font-variant-numeric:tabular-nums;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:var(--well)}
@@ -58,6 +59,7 @@ button,select,input{font:inherit;color:inherit}
   <div class="chipsIn">
     <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
+    <button class="ib mild" id="mild" aria-label="Mild chaos" data-tip="Mild chaos: changes 1 or 2 beats of your current setup, keeping the root on top and at most one effect, so the result stays musical (Shift+H). Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-6 12 12)"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.8" cy="8.2" r="1.3" fill="currentColor"/></svg></button>
     <button class="ib chaos" id="chaos" aria-label="Chaos generate" data-tip="Chaos generate: like Generate, but it also shuffles the chips, weights and settings, to discover new ideas (Shift+G). Keeps key, scale, BPM, bars, motif variation and the musical rules. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="ib" id="more" aria-label="More like this" data-tip="Shows 4 close variations of this line to pick by ear (M)"><svg viewBox="0 0 24 24"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg></button>
     <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -950,6 +952,43 @@ function chaos(){
   st.turnEvery=pick(['4','4','8','loop']);
   st.seed=Math.floor(r()*99999)+1;
 }
+// Mild chaos: changes 1-2 beats of the current setup, with rules that keep the result musical:
+// - the root stays the strongest chip on at least 3 of the 4 beats
+// - at most one effect (dive, rise, drop, double hit, rest) in the whole motif
+// - safe notes are preferred (octave and 5th over 7th, 3rd and leading tone)
+// - a leading tone is only added if the next beat can resolve it (root or a higher note)
+// - articulations change on one chip at most; slides from above come in "sometimes"
+// - the turnaround changes at most one chip, on beat 3 or 4
+const EFFECTS=['dive','rise','drop','double','rest'];
+function mildChaos(){
+  const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],pickW=l=>{let t=l.reduce((a,[,w])=>a+w,0),x=r()*t;for(const [v,w] of l){x-=w;if(x<0)return v}return l[0][0]};
+  const ch=clone(st.ch),every=j=>ch[j].filter(c=>c.v===0);
+  const rootTop=j=>{const e=every(j);if(!e.length)return true;const rt=e.find(c=>c.k==='root');return !!rt&&e.every(c=>c===rt||c.w<=rt.w)};
+  const effects=()=>[0,1,2,3].reduce((n,j)=>n+every(j).filter(c=>EFFECTS.includes(c.k)).length,0);
+  const beats=[0,1,2,3].sort(()=>r()-0.5).slice(0,r()<0.6?1:2);
+  for(const j of beats){
+    const e=every(j);
+    // drop one non-root chip half of the time, so the beat does not just keep growing
+    if(e.length>1&&r()<0.5){const victim=pick(e.filter(c=>c.k!=='root'));if(victim)ch[j]=ch[j].filter(c=>c!==victim)}
+    const opts=[['octave',35],['fifth',25],['seventh',12],['third',12],['leading',8],...(effects()<1?[['dive',4],['rise',3],['drop',3],['double',5]]:[])]
+      .filter(([k])=>!every(j).some(c=>c.k===k))
+      .filter(([k])=>k!=='leading'||every((j+1)%4).some(c=>c.k==='root'||isHigherKey(c.k,(j+1)%4))||!every((j+1)%4).length);
+    if(opts.length){const k=pickW(opts);ch[j].push({k,v:0,w:20+5*Math.floor(r()*7)})}
+    if(!every(j).some(c=>c.k==='root'))ch[j].push({k:'root',v:0,w:60});
+  }
+  // root first on at least 3 beats
+  for(let j=0,ok=[0,1,2,3].filter(rootTop).length;ok<3&&j<4;j++)if(!rootTop(j)){const rt=every(j).find(c=>c.k==='root')||(ch[j].push({k:'root',v:0,w:0}),every(j).find(c=>c.k==='root'));rt.w=Math.min(100,Math.max(...every(j).map(c=>c.w))+10);ok++}
+  // one articulation tweak
+  const art=clone(st.art);if(r()<0.5){const j=pick(beats),notes=every(j).filter(c=>NOTE_KEYS.includes(c.k));if(notes.length){const k=pick(notes).k;
+    art[j][k]=pick([{...ART_DEFAULT},{...ART_DEFAULT,end:'up'},{...ART_DEFAULT,entry:'below',freq:'sometimes'},{...ART_DEFAULT,entry:'above',freq:'sometimes'}])}}
+  // turnaround: at most one change, on beat 3 or 4
+  if(r()<0.4){const j=pick([2,3]),t=ch[j].filter(c=>c.v===1);
+    if(t.length&&r()<0.4)ch[j]=ch[j].filter(c=>c!==pick(t));
+    else{const k=pick(j===3?['double','drop','octave','third','fill']:['drop','octave','fifth','third']);if(!t.some(c=>c.k===k))ch[j].push({k,v:1,w:50})}}
+  st.ch=ch;st.art=art;st.seed=Math.floor(r()*99999)+1;
+  return beats;
+}
+$('mild').onclick=()=>{closeCands();pushHist();const b=mildChaos();toUI();regen(true);say(`Mild chaos: changed beat ${b.map(j=>j+1).join(' and ')} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`)};
 $('chaos').onclick=()=>{closeCands();pushHist();chaos();toUI();regen(true);say('Chaos! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
 $('gen').onclick=()=>{closeCands();pushHist();st.seed=Math.floor(Math.random()*99999)+1;$('seedIn').value=st.seed;regen(true);say('New line, seed '+st.seed+'.')};
 // 'More like this': 4 close variations; click to listen, then Use this or Original
@@ -1046,6 +1085,7 @@ document.addEventListener('keydown',e=>{
   if(e.altKey)return;
   if(e.code==='Space'&&tag!=='BUTTON'&&!t.classList?.contains('knob')){e.preventDefault();play()}
   else if(k==='g'&&e.shiftKey)$('chaos').click();
+  else if(k==='h'&&e.shiftKey)$('mild').click();
   else if(k==='g')$('gen').click();
   else if(k==='m')moreLike();
   else if(k==='r')reroll(e.shiftKey);
