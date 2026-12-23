@@ -11,7 +11,9 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 - Per-beat options with weights, plus turnaround options that only play at the end of a phrase
 - Lead scale (Phrygian, Phrygian dominant, Harmonic minor, Natural minor): the bass adapts its 3rd, 7th and slides to your melody; roots from D0 to D#1 (Ableton names)
 - Surprise button: shuffles chips and settings to discover new ideas
-- Preview drums (kick, hat, shaker, clap) and a Reset all button
+- Preview drums (kick, hat, clap, shaker) and a Reset all button
+- Lab synths in the preview only (pluck, stab, acid): they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
+- Three generate buttons: Generate (new seed), Mild chaos (changes 1-2 beats with musical rules) and Chaos (shuffles chips and settings)
 - Starts empty (a plain root line); presets are in the Presets tab
 - Optional "musical rules" that filter out combinations that usually sound off
 - A panel that explains every bar, beat by beat
@@ -28,6 +30,7 @@ Everything lives in a single file, `index.html` (no build step, no dependencies 
 
 - **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`
 - **Engine**: `generate()` builds the motif, repeats it, applies variations and turnarounds; `drawOne()` / `drawBar4()` do the weighted draw per beat; `fixAll()` is the final musical-rules pass
+- **Lab synths**: `synthEvents()` builds the pluck/stab/acid parts from the seed; `scheduleSynths()` plays them with the bass (preview only)
 - **Sound**: `events()` turns bars into notes; `voice()` / `bodyVoice()` and the drum functions are the preview synth; `renderLayer()` renders the WAV stems
 - **Export**: `midiFile()` and a tiny `zip()` writer
 - **UI**: the beats grid (`renderRows()`), the bar panel (`renderWhy()`), state validation (`sanitize()`, `legacy()` for old saves)

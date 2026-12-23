@@ -16,10 +16,6 @@ button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:16px max(2vw,12px) 28px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.cands{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 0;font-size:13px;color:var(--mute)}
-.cands[hidden]{display:none}
-.cands button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--well);color:var(--ink);cursor:pointer;font-size:13px}
-.cands button[aria-pressed=true]{background:var(--acc);color:#1a0d08;border-color:var(--acc);font-weight:700}
 </style>
 </head>
 <body>
@@ -37,6 +33,8 @@ button,select,input{font:inherit;color:inherit}
 .ib.play.on{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
+.brk{flex-basis:100%;height:0}.ckr input{accent-color:var(--acc)}
+.sdice{width:22px;height:22px;padding:0;margin:0 8px 0 -4px;border:0;background:none;color:var(--mute);cursor:pointer;display:inline-grid;place-items:center;border-radius:6px}.sdice:hover{color:var(--acc);background:var(--well)}.sdice svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 .ib.mild{color:#ffa04a;border-color:rgba(255,160,74,.55);background:rgba(255,160,74,.08)}.ib.mild:hover{background:rgba(255,160,74,.18)}
 .ib.chaos{color:#ff4040;border-color:rgba(255,64,64,.55);background:rgba(255,64,64,.08)}.ib.chaos:hover{background:rgba(255,64,64,.18)}
 .seed{display:flex;flex-direction:column;font-size:11px;color:var(--mute);line-height:1.1}
@@ -61,7 +59,6 @@ button,select,input{font:inherit;color:inherit}
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
     <button class="ib mild" id="mild" aria-label="Mild chaos" data-tip="Mild chaos: changes 1 or 2 beats of your current setup, keeping the root on top and at most one effect, so the result stays musical (Shift+H). Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-6 12 12)"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.8" cy="8.2" r="1.3" fill="currentColor"/></svg></button>
     <button class="ib chaos" id="chaos" aria-label="Chaos generate" data-tip="Chaos generate: like Generate, but it also shuffles the chips, weights and settings, to discover new ideas (Shift+G). Keeps key, scale, BPM, bars, motif variation and the musical rules. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="ib" id="more" aria-label="More like this" data-tip="Shows 4 close variations of this line to pick by ear (M)"><svg viewBox="0 0 24 24"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg></button>
     <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
     <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in the Presets tab"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
@@ -73,7 +70,6 @@ button,select,input{font:inherit;color:inherit}
   </div>
 </div>
 <div id="msg" role="status"></div>
-<div id="cands" class="cands" hidden></div>
 <style>
 .roll{background:var(--dev);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;margin-top:6px}
 .roll svg{display:block;width:100%}
@@ -196,6 +192,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
     <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
     <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
+    <div class="brk" aria-hidden="true"></div>
+    <div class="f" data-tip="Lab: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths (lab)<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="stab">Stab</label><button type="button" class="sdice" data-synroll="stab" aria-label="New stab pattern" data-tip="New stab pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
+    <label class="f" data-tip="Volume of the lab synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
+    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></div>
 <div class="roll">
   <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span>click a bar to select · drag to copy (Alt swaps) · padlock locks</span>
@@ -256,7 +256,7 @@ const PRESETS={
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
+const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,stab:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,stab:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -424,22 +424,6 @@ function generate(prev,opt){
   const apMain=sl.length?(sl.filter(v=>v===1).length>=sl.length/2?1:2):0,apHalf=apMain===1?2:1;
   return {bars,log:logs,motif:motifBar,root:rootOf(st.key),diveIv:+cc(0,'dive')||12,fill:pool[0],apMain,apHalf};
 }
-// 'More like this': changes one beat of the motif (or of the turnaround) in every unlocked bar that shares it
-function variant(base,seed){
-  const R=rngOf(seed),sg=clone(base);sg.log=sg.log||[];const N=sg.bars.length;
-  for(let n=0,tries=0;n<2&&tries<20;tries++){
-    const turn=hasTurnChips()&&R()<0.4,j=Math.floor(R()*4),list=(turn?turnList(j):motifList(j)).filter(([k])=>k!=='fill');
-    if(!list.length)continue;
-    const bs=sg.bars.map((_,b)=>b).filter(b=>!st.locked[b]&&(turn?isTurnBar(b,N)&&sg.log[b]&&sg.log[b][j]&&sg.log[b][j].src==='turn':!(sg.log[b]&&sg.log[b][j]&&sg.log[b][j].src==='turn'))&&sg.bars[b][j]!=='skip'&&!(sg.bars[b][j]&&sg.bars[b][j].fill));
-    if(!bs.length)continue;
-    const L=[null,null,null,null];L[j]=list;
-    const v=drawBar4(R,L,sg.bars[bs[0]],j?sg.bars[bs[0]][j-1]:null,turn?'turn':'variation');const x=v.b[j],a=v.b[4][j];
-    if(JSON.stringify(x)===JSON.stringify(sg.bars[bs[0]][j])&&a===((sg.bars[bs[0]][4]||[])[j]||''))continue;
-    bs.forEach(b=>{sg.bars[b][j]=clone(x);if(x&&x.rise)sg.bars[b][j].rise.beat=j;sg.bars[b][4]=sg.bars[b][4]||['','','',''];sg.bars[b][4][j]=a;if(sg.log[b])sg.log[b][j]=v.log[j]});n++;
-  }
-  return sg;
-}
-
 // events in 16th steps (abs). kinds: pluck {s,e,p,bend:[[step,semis]...]} ; dive layer
 function slideStart(st0,iv){return Math.max(st0+2.2,st0+4-iv/(RATE[iv]||2))}
 function events(sg){
@@ -652,6 +636,81 @@ async function renderLayer(kind){
   for(let i=0;i<N;i++)for(let c=0;c<CH;c++)v.setInt16(44+i*BA+c*2,Math.max(-1,Math.min(1,ch[c][i]))*32767,true);
   return out;
 }
+// ---------- lab synths (preview only) ----------
+// Pluck, Stab and Acid follow the key and lead scale, sit above the bass (high-passed) and come from the seed,
+// so the same line always gets the same parts. Each layer has its own re-roll counter (synSeed).
+// Follow the bass: each beat is built on the scale degree of the bass note on that beat, and the pluck gets
+// sparser in busy bars. Free: everything on the root; turnaround bars get a second pattern.
+const SYN_KEYS=['pluck','stab','acid'];
+const PLUCK_RH=['x.xx.xx.x.xx.xx.','xxxxxxxxxxxxxxxx','x.x.x.x.x.x.x.x.','.xx.xx.xx.xx.xx.','xx.xx.x.xx.xx.x.','x..x..x.x..x..x.'];
+const PLUCK_RH_SPARSE=['x.x.x.x.x.x.x.x.','x..x..x.x..x..x.','..x...x...x...x.','x...x.x...x.x...'];
+const PLUCK_MEL=[[0,2,4,7],[0,4,7,4],[7,4,2,0],[0,1,0,4],[0,2,4,2,7,4,2,1],[0,7,4,7,2,7,4,7]];
+const STAB_RH=['x..x..x...x..x..','...x......x.....','x.......x..x....','..x...x...x..x..','.x...x...x...x..'];
+const STAB_CHORD=[[0,2,4],[0,4,7],[0,1,4],[0,2,4,7]];
+const ACID_RH=['xxxxxxxxxxxxxxxx','xx.xxx.xxx.xxx.x','x.xxx.xxx.xxx.xx','xxx.xxx.xx.xxx.x'];
+// acid steps in scale degrees: 0 root, 1 the 2nd, 2 the 3rd, 4 the 5th, 7 the octave
+const ACID_MEL=[[0,0,4,0,0,7,0,1],[0,7,0,0,4,0,1,0],[0,0,1,0,0,4,0,7],[0,2,0,4,0,0,7,1]];
+const degSemi=d=>{const sc=SCALES[st.scale]||SCALES.phr,o=Math.floor(d/7);return o*12+sc[((d%7)+7)%7]};
+// scale degree of an interval from the root (nearest scale note), 0-6
+const degOf=iv=>{const sc=SCALES[st.scale]||SCALES.phr,pc=((iv%12)+12)%12;for(const x of [0,-1,1,-2,2]){const i=sc.indexOf(((pc+x)%12+12)%12);if(i>=0)return i}return 0};
+let synCache={key:'',ev:null};
+function synthEvents(sg){
+  const key=JSON.stringify([sg.bars,sg.root,st.seed,st.scale,st.synMode,st.synSeed,st.turnEvery]);
+  if(synCache.key===key)return synCache.ev;
+  const R=sg.root,N=sg.bars.length,{pl}=events(sg),follow=st.synMode!=='free';
+  // what the bass does: the scale degree of its first note on each beat, and how many notes each bar has
+  const anchor=[],busy=[];
+  for(let b=0;b<N;b++){busy[b]=pl.filter(n=>n.s>=b*16&&n.s<b*16+16).length;for(let j=0;j<4;j++){const n=pl.find(x=>x.s>=b*16+j*4&&x.s<b*16+j*4+4);anchor[b*4+j]=n?degOf(n.p-R):0}}
+  const deg=(b,j)=>follow?anchor[b*4+j]:0;
+  const ev={pluck:[],stab:[],acid:[]},roll=k=>rngOf(st.seed*31+(st.synSeed||DEF.synSeed)[k]*7919+SYN_KEYS.indexOf(k)*104729),pick=(r,a)=>a[Math.floor(r()*a.length)];
+  { // pluck: rhythm x melody, around 3 octaves above the bass root; a second pattern on turnarounds
+    const r=roll('pluck'),mk=()=>({rh:pick(r,PLUCK_RH),sp:pick(r,PLUCK_RH_SPARSE),mel:pick(r,PLUCK_MEL)}),A=mk(),B=mk();
+    for(let b=0;b<N;b++){const P=isTurnBar(b,N)?B:A,rh=follow&&busy[b]>=10?P.sp:P.rh;let m=0;
+      for(let i=0;i<16;i++)if(rh[i]==='x'){const d=deg(b,i>>2)+P.mel[m++%P.mel.length];ev.pluck.push({s:b*16+i,p:R+36+degSemi(d),acc:i%4===2?1:0.7})}}
+  }
+  { // stab: short chords from the scale; in Free mode the turnaround moves the chord to another degree
+    const r=roll('stab'),rh=pick(r,STAB_RH),rhB=pick(r,STAB_RH),ch=pick(r,STAB_CHORD),turnDeg=pick(r,[1,6,4]);
+    for(let b=0;b<N;b++){const t=isTurnBar(b,N),h=t?rhB:rh;
+      for(let i=0;i<16;i++)if(h[i]==='x'){const d0=follow?deg(b,i>>2):(t?turnDeg:0);ev.stab.push({s:b*16+i,ps:ch.map(d=>R+36+degSemi(d0+d))})}}
+  }
+  { // acid: 16ths with accents and slides; the filter opens and closes over 8 bars
+    const r=roll('acid'),rh=pick(r,ACID_RH),mel=pick(r,ACID_MEL),melB=pick(r,ACID_MEL),acc=[...Array(16)].map((_,i)=>i%4===2||r()<0.2),sl=[...Array(16)].map(()=>r()<0.18);
+    for(let b=0;b<N;b++){const M=isTurnBar(b,N)?melB:mel,cut=0.5-0.5*Math.cos(2*Math.PI*(b%8)/8);let m=0;
+      for(let i=0;i<16;i++)if(rh[i]==='x'){const d=deg(b,i>>2)+M[m++%M.length];ev.acid.push({s:b*16+i,e:b*16+i+0.6,p:R+24+degSemi(d),acc:acc[i]?1:0,slide:sl[i],cut})}}
+    ev.acid.forEach((n,i)=>{const nx=ev.acid[i+1];if(n.slide&&nx&&nx.s===n.s+1){n.to=nx.p;n.e=n.s+1.02}else n.slide=false});
+  }
+  synCache={key,ev};return ev;
+}
+let synBus=null,synDelay=null;const synGain=()=>{const v=st.synLvl??DEF.synLvl;return v*v};
+function pluckSyn(t,p,acc){
+  const o=ctx.createOscillator(),o2=ctx.createOscillator(),f=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter(),g=ctx.createGain();
+  o.type='sawtooth';o2.type='square';o2.detune.value=8;o.frequency.value=o2.frequency.value=hz(p);
+  f.type='lowpass';f.Q.value=3;f.frequency.setValueAtTime(5200,t);f.frequency.exponentialRampToValueAtTime(500,t+0.14);hp.type='highpass';hp.frequency.value=300;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.22*acc,t+0.003);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);
+  o.connect(f);o2.connect(f);f.connect(hp);hp.connect(g);g.connect(synBus);if(synDelay)g.connect(synDelay);
+  o.start(t);o2.start(t);o.stop(t+0.22);o2.stop(t+0.22)}
+function stabSyn(t,ps){
+  const f=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter(),g=ctx.createGain();
+  f.type='lowpass';f.Q.value=1;f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(700,t+0.18);hp.type='highpass';hp.frequency.value=220;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.13,t+0.004);g.gain.exponentialRampToValueAtTime(0.001,t+0.26);
+  ps.forEach(p=>[-10,10].forEach(d=>{const o=ctx.createOscillator();o.type='sawtooth';o.detune.value=d;o.frequency.value=hz(p);o.connect(f);o.start(t);o.stop(t+0.28)}));
+  f.connect(hp);hp.connect(g);g.connect(synBus);if(synDelay)g.connect(synDelay)}
+function acidSyn(t,dur,n,sx){
+  const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter(),g=ctx.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(hz(n.p),t);if(n.to){o.frequency.setValueAtTime(hz(n.p),t+0.7*sx);o.frequency.exponentialRampToValueAtTime(hz(n.to),t+dur)}
+  const c=300+2400*n.cut,top=c*(n.acc?2.4:1.4);
+  f.type='lowpass';f.Q.value=14;f.frequency.setValueAtTime(top,t);f.frequency.exponentialRampToValueAtTime(Math.max(150,c*0.35),t+0.13);hp.type='highpass';hp.frequency.value=140;
+  const lv=n.acc?0.22:0.15;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(lv,t+0.003);g.gain.setValueAtTime(lv,t+dur-0.01);g.gain.linearRampToValueAtTime(0.0001,t+dur);
+  o.connect(f);f.connect(hp);hp.connect(g);g.connect(synBus);o.start(t);o.stop(t+dur+0.02)}
+function scheduleSynths(b,T,sx,kickOn){
+  const S=st.syn||{};if(!synBus||!SYN_KEYS.some(k=>S[k]))return;
+  const ev=synthEvents(song),inBar=n=>n.s>=b*16&&n.s<b*16+16,O=T-b*16*sx,lv=synGain();
+  // sidechain breath with the kick, like the body layer
+  for(let j=0;j<4;j++){const t0=T+j*4*sx;if(kickOn){synBus.gain.setValueAtTime(lv*0.25,t0);synBus.gain.linearRampToValueAtTime(lv,t0+Math.min(0.16,3*sx))}else synBus.gain.setValueAtTime(lv,t0)}
+  if(S.pluck)ev.pluck.filter(inBar).forEach(n=>pluckSyn(O+n.s*sx,n.p,n.acc));
+  if(S.stab)ev.stab.filter(inBar).forEach(n=>stabSyn(O+n.s*sx,n.ps));
+  if(S.acid)ev.acid.filter(inBar).forEach(n=>acidSyn(O+n.s*sx,(n.e-n.s)*sx,n,sx));
+}
 const isFillBeat=(bar,j)=>{const f=bar[2];return (f==='fill'||(f&&f.fill))&&j>=2};
 function scheduleBar(b,T){
   // events are cached by draw(), which runs after every change; recompute only if the song object changed
@@ -661,6 +720,7 @@ function scheduleBar(b,T){
   const inBar=n=>n.s>=base&&n.s<base+16;
   pl.filter(inBar).forEach(n=>noteVoice(n,'pluck',O,sx));dv.filter(inBar).forEach(n=>noteVoice(n,'dive',O,sx));
   if(st.body)cp.filter(inBar).forEach(n=>noteVoice(n,'body',O,sx));
+  scheduleSynths(b,T,sx,!!P.kick);
   barLog.push([T,b,sx]);if(barLog.length>6)barLog.shift();
 }
 function tick(){if(!playing||!song)return;while(nextT<ctx.currentTime+1){if(nextBar>=song.bars.length)nextBar=0;scheduleBar(nextBar,nextT);nextT+=16*sixteenth();nextBar++}}
@@ -675,6 +735,9 @@ async function play(){
   if(playing){stop();return}
   try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){say('The browser did not allow audio.');return}
   master=ctx.createGain();master.gain.value=0.55;const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);bodyBus=ctx.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);
+  synBus=ctx.createGain();synBus.gain.value=synGain();synBus.connect(master);
+  // dotted-8th delay for pluck and stab, darkened so the repeats stay behind
+  synDelay=ctx.createDelay(1);synDelay.delayTime.value=3*sixteenth();const fb=ctx.createGain(),dl=ctx.createBiquadFilter(),wet=ctx.createGain();fb.gain.value=0.32;dl.type='lowpass';dl.frequency.value=2500;wet.gain.value=0.35;synDelay.connect(dl);dl.connect(fb);fb.connect(synDelay);dl.connect(wet);wet.connect(synBus);
   playing=true;nextBar=0;nextT=ctx.currentTime+0.1;barLog=[];tick();timer=setInterval(tick,200);frame();setPlayUI(true);
 }
 function stop(){if(!playing)return;playing=false;clearInterval(timer);cancelAnimationFrame(raf);try{master.disconnect()}catch(e){}setPlayUI(false);svg.querySelectorAll('.ph').forEach(l=>{l.setAttribute('x1',-10);l.setAttribute('x2',-10)})}
@@ -848,6 +911,11 @@ $('why').addEventListener('click',e=>{const t=e.target.closest('[data-ed]');if(t
 $('presets').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-p="${k}">${v.name}<small>${v.desc}</small></button>`).join('');
 $('bodySeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.body=+b.dataset.v;segSet('bodySeg',st.body);draw();snap();say(st.body?'Body layer on (preview, MIDI and WAV).':'Body layer off.')});
 const showBodyLvl=()=>{$('bodyLvlOut').textContent=Math.round((st.bodyLvl??DEF.bodyLvl)*100)+'%'};
+const showSynLvl=()=>{$('synLvlOut').value=Math.round((st.synLvl??DEF.synLvl)*100)+'%'};
+$('synLvl').addEventListener('input',()=>{st.synLvl=+$('synLvl').value;showSynLvl()});$('synLvl').addEventListener('change',snap);
+document.querySelectorAll('[data-syn]').forEach(c=>c.addEventListener('change',()=>{st.syn={...(st.syn||DEF.syn),[c.dataset.syn]:c.checked?1:0};snap();say(`${c.parentElement.textContent.trim()} ${c.checked?'on':'off'} (preview only; applies from the next bar).`)}));
+document.querySelectorAll('[data-synroll]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.synroll;pushHist();st.synSeed={...(st.synSeed||DEF.synSeed),[k]:Math.floor(Math.random()*1e6)+2};st.syn={...(st.syn||DEF.syn),[k]:1};syncSettings();snap();say(`New ${k} pattern (from the next bar). Ctrl/Cmd+Z goes back.`)}));
+$('synModeSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;st.synMode=b.dataset.v;segSet('synModeSeg',st.synMode);snap();say(st.synMode==='free'?'Synths play their own patterns on the root.':'Synths follow the note of each bass beat.')});
 $('bodyLvl').addEventListener('input',()=>{st.bodyLvl=+$('bodyLvl').value;showBodyLvl();if(bodyBus&&ctx)bodyBus.gain.setTargetAtTime(bodyGain(),ctx.currentTime,0.03)});
 $('bodyLvl').addEventListener('change',()=>{snap();say('Body volume: '+Math.round(st.bodyLvl*100)+'%'+(st.bodyLvl?'':' (silent)')+'.')});
 document.querySelectorAll('[data-perc]').forEach(c=>c.addEventListener('change',()=>{st.perc={...(st.perc||DEF.perc),[c.dataset.perc]:c.checked?1:0};snap();say(`${c.parentElement.textContent.trim()} ${c.checked?'on':'off'} in the preview.`)}));
@@ -904,7 +972,7 @@ TABS.forEach(([t])=>$('t-'+t).addEventListener('click',()=>showTab(tab===t?null:
 
 function segSet(id,v){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v)===String(v)))}
 function moctInfo(){return `The root comes out as ${abletonName(rootOf(st.key)+12*(st.mOct||0))} in Ableton.`}
-function syncSettings(){segSet('bodySeg',st.body?1:0);$('bodyLvl').value=st.bodyLvl??DEF.bodyLvl;showBodyLvl();document.querySelectorAll('[data-perc]').forEach(c=>c.checked=!!(st.perc||DEF.perc)[c.dataset.perc]);renderRows();document.querySelectorAll('.cfg').forEach(syncCfg)}
+function syncSettings(){document.querySelectorAll('[data-syn]').forEach(c=>c.checked=!!(st.syn||DEF.syn)[c.dataset.syn]);$('synLvl').value=st.synLvl??DEF.synLvl;showSynLvl();segSet('synModeSeg',st.synMode||'follow');segSet('bodySeg',st.body?1:0);$('bodyLvl').value=st.bodyLvl??DEF.bodyLvl;showBodyLvl();document.querySelectorAll('[data-perc]').forEach(c=>c.checked=!!(st.perc||DEF.perc)[c.dataset.perc]);renderRows();document.querySelectorAll('.cfg').forEach(syncCfg)}
 function toUI(){
   $('key').value=st.key;$('scale').value=st.scale||'phr';applyScale();$('bpm').value=st.bpm;$('seedIn').value=st.seed;
   segSet('barsSeg',st.bars);segSet('moct',st.mOct||0);
@@ -917,7 +985,7 @@ function setPlayUI(on){$('play').classList.toggle('on',on);$('play').setAttribut
 // history (undo)
 const hist=[];
 function pushHist(){if(!song)return;hist.push({st:clone(st),song:clone(song)});if(hist.length>40)hist.shift()}
-function undo(){const h=hist.pop();if(!h){say('Nothing to undo.');return}closeCands();const m=st.mOct;st={...h.st,mOct:m};song=h.song;toUI();draw();snap();say('Previous line restored.')}
+function undo(){const h=hist.pop();if(!h){say('Nothing to undo.');return}const m=st.mOct;st={...h.st,mOct:m};song=h.song;toUI();draw();snap();say('Previous line restored.')}
 
 // ---------- favorites, state ----------
 let favs=[];try{favs=JSON.parse(localStorage.getItem('offbeater_favs')||localStorage.getItem('gbfo_favs')||'[]')}catch(e){}
@@ -925,7 +993,7 @@ function drawFavs(){const el=$('favs');if(!favs.length){el.innerHTML='<span clas
   el.innerHTML='';favs.forEach(f=>{const b=document.createElement('button'),t=f.at?new Date(f.at):null;
     b.textContent=`${abletonName(rootOf(f.st.key))} · ${f.st.bpm} · ${f.st.seed}${t?' · '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'):''}`;
     b.dataset.tip=f.song?'Restore this exact line (edits and locks included)':'Restore this line (saved by an older version: regenerated from its seed)';
-    b.onclick=()=>{closeCands();pushHist();const m=st.mOct;st={...clone(f.st),mOct:m};
+    b.onclick=()=>{pushHist();const m=st.mOct;st={...clone(f.st),mOct:m};
       // the saved song is used as-is when it is still valid for these settings; otherwise the line is regenerated
       song=f.song&&validSong(f.song)?clone(f.song):generate(null);toUI();draw();snap();say('Saved line restored.')};el.appendChild(b)})}
 // favorites: {id, at, st, song}. Older versions saved only the settings (a plain state object); those still load.
@@ -934,7 +1002,7 @@ function normFav(f){if(!f||typeof f!=='object')return null;
   const s=sanitize(legacy(f));delete s.mOct;s.locked=[];return {id:String(Math.random()).slice(2),at:0,st:s,song:null}}
 let msgT=0;function say(t){$('msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>{$('msg').textContent=''},5000)}
 function snap(){try{localStorage.setItem('offbeater_state',JSON.stringify(st));if(song)localStorage.setItem('offbeater_song',JSON.stringify({seed:st.seed,key:st.key,song}))}catch(e){}}
-function regen(keepLocks){closeCands();song=generate(keepLocks?song:null);draw();snap()}
+function regen(keepLocks){song=generate(keepLocks?song:null);draw();snap()}
 
 $('play').onclick=play;
 // Surprise: shuffles chips and settings (keeps key, scale, BPM and bars) to discover new ideas
@@ -988,28 +1056,11 @@ function mildChaos(){
   st.ch=ch;st.art=art;st.seed=Math.floor(r()*99999)+1;
   return beats;
 }
-$('mild').onclick=()=>{closeCands();pushHist();const b=mildChaos();toUI();regen(true);say(`Mild chaos: changed beat ${b.map(j=>j+1).join(' and ')} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`)};
-$('chaos').onclick=()=>{closeCands();pushHist();chaos();toUI();regen(true);say('Chaos! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
-$('gen').onclick=()=>{closeCands();pushHist();st.seed=Math.floor(Math.random()*99999)+1;$('seedIn').value=st.seed;regen(true);say('New line, seed '+st.seed+'.')};
-// 'More like this': 4 close variations; click to listen, then Use this or Original
-let cands=null,candOrig=null;
-// variations belong to the line they were made from: drop them when the line or the settings change another way
-function closeCands(){if(!cands)return;cands=null;candOrig=null;$('cands').hidden=true}
-function moreLike(){
-  if(!song)return;pushHist();candOrig=clone(song);
-  cands=[0,1,2,3].map(()=>variant(candOrig,Math.floor(Math.random()*1e9)));
-  const el=$('cands');el.hidden=false;
-  el.innerHTML='<span>Variations:</span>'+['A','B','C','D'].map((l,i)=>`<button type="button" data-c="${i}" aria-pressed="false">${l}</button>`).join('')+'<button type="button" data-c="orig" aria-pressed="true">Original</button><span style="flex:1"></span><button type="button" data-c="use">Use this</button><button type="button" data-c="more">4 more</button>';
-  say('Click A, B, C or D to listen (while playing, it switches on the next bar).');
-}
-$('cands').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b||!cands)return;const c=b.dataset.c;
-  if(c==='use'){cands=null;$('cands').hidden=true;snap();say('Variation chosen. Ctrl/Cmd+Z goes back.');return}
-  if(c==='more'){song=candOrig;hist.pop();moreLike();draw();return}
-  song=c==='orig'?clone(candOrig):clone(cands[+c]);draw();
-  $('cands').querySelectorAll('button[aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-$('more').onclick=moreLike;
+$('mild').onclick=()=>{pushHist();const b=mildChaos();toUI();regen(true);say(`Mild chaos: changed beat ${b.map(j=>j+1).join(' and ')} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`)};
+$('chaos').onclick=()=>{pushHist();chaos();toUI();regen(true);say('Chaos! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
+$('gen').onclick=()=>{pushHist();st.seed=Math.floor(Math.random()*99999)+1;$('seedIn').value=st.seed;regen(true);say('New line, seed '+st.seed+'.')};
 $('undo').onclick=undo;
-$('reset').onclick=()=>{closeCands();pushHist();st={...clone(DEF),mOct:st.mOct,key:st.key,bpm:st.bpm,scale:st.scale,seed:st.seed};selBar=null;edOpen=null;addOpen=null;toUI();regen(true);say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.')};
+$('reset').onclick=()=>{pushHist();st={...clone(DEF),mOct:st.mOct,key:st.key,bpm:st.bpm,scale:st.scale,seed:st.seed};selBar=null;edOpen=null;addOpen=null;toUI();regen(true);say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.')};
 $('dl').onclick=download;
 $('fav').onclick=()=>{const {mOct,...f}=clone(st);favs=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),st:f,song:clone(song)},...favs].slice(0,12);
   try{localStorage.setItem('offbeater_favs',JSON.stringify(favs))}catch(e){}drawFavs();say('Saved this exact line, edits included (Presets tab).')};
@@ -1022,7 +1073,7 @@ $('moct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
 // ---------- bar select / copy / paste / drag ----------
 function barAt(x,y){const el=document.elementFromPoint(x,y);const r=el&&el.closest&&el.closest('[data-bar]');return r?+r.dataset.bar:null}
-function afterEdit(msg){closeCands();draw();snap();say(msg)}
+function afterEdit(msg){draw();snap();say(msg)}
 function copyBar(){validSel();if(selBar==null){say('Click a bar to select it first.');return}clipBar=clone(song.bars[selBar]);say(`Bar ${selBar+1} copied.`)}
 function pasteBar(){validSel();if(clipBar==null){say('Copy a bar first.');return}if(selBar==null){say('Click the target bar.');return}
   pushHist();song.bars[selBar]=clone(clipBar);song.log=song.log||[];song.log[selBar]=null;st.locked[selBar]=true;afterEdit(`Pasted into bar ${selBar+1} (locked, so Generate keeps it).`)}
@@ -1071,7 +1122,7 @@ $('why').addEventListener('change',e=>{if(selBar==null)return;const sa=e.target.
 $('rbar').onclick=()=>reroll(false);$('rrow').onclick=()=>reroll(true);
 $('cpy').onclick=copyBar;$('pst').onclick=pasteBar;
 $('unl').onclick=()=>{st.locked=[];draw();snap();say('All bars unlocked.')};
-// shortcuts: Space play/stop · G generate · Shift+G surprise · M more like this · R re-roll bar · Shift+R re-roll phrase · Ctrl/Cmd+Z undo · Ctrl/Cmd+C/V copy/paste bar
+// shortcuts: Space play/stop · G generate · Shift+G surprise · R re-roll bar · Shift+R re-roll phrase · Ctrl/Cmd+Z undo · Ctrl/Cmd+C/V copy/paste bar
 document.addEventListener('keydown',e=>{
   const t=e.target,tag=t&&t.tagName;
   if(tag==='INPUT'||tag==='SELECT'||tag==='TEXTAREA')return;
@@ -1087,7 +1138,6 @@ document.addEventListener('keydown',e=>{
   else if(k==='g'&&e.shiftKey)$('chaos').click();
   else if(k==='h'&&e.shiftKey)$('mild').click();
   else if(k==='g')$('gen').click();
-  else if(k==='m')moreLike();
   else if(k==='r')reroll(e.shiftKey);
 });
 
@@ -1111,6 +1161,7 @@ function sanitize(s){
   o.seed=Math.floor(num(s.seed,1,2147483647,DEF.seed));o.mOct=num(s.mOct,0,3,0)|0;
   o.keepLow=s.keepLow!==undefined?(s.keepLow?1:0):s.reg==='acima'?0:1;
   o.body=s.body===undefined?1:(s.body?1:0);o.bodyLvl=num(s.bodyLvl,0,1.5,DEF.bodyLvl);o.perc=Object.fromEntries(Object.keys(DEF.perc).map(k=>[k,s.perc&&s.perc[k]!==undefined?(s.perc[k]?1:0):DEF.perc[k]]));
+  o.syn=Object.fromEntries(SYN_KEYS.map(k=>[k,s.syn&&s.syn[k]?1:0]));o.synLvl=num(s.synLvl,0,1.5,DEF.synLvl);o.synMode=s.synMode==='free'?'free':'follow';o.synSeed=Object.fromEntries(SYN_KEYS.map(k=>[k,Math.floor(num(s.synSeed&&s.synSeed[k],1,1e9,1))]));
   const okCh=(l,j)=>{if(!Array.isArray(l))return null;const seen=new Set(),out=[];for(const c of l){if(!c||typeof c!=='object')continue;const k=c.k,v=c.v?1:0,w=Math.round(num(c.w,0,100,0));if(!w||!(k==='motif'?v===1:COLS[j].includes(k))||seen.has(k+v))continue;seen.add(k+v);out.push({k,v,w})}return out};
   const fromRank=(l,v)=>l.map((k,i)=>({k,v,w:Math.round((l.length-i)/l.length*100)}));
   if(Array.isArray(s.ch)&&s.ch.length===4)o.ch=s.ch.map((l,j)=>okCh(l,j)||[]);
@@ -1161,7 +1212,12 @@ function start(d){
 }
 // small API used by tests/test.html (and handy in the browser console)
 window.offbeater={get state(){return clone(st)},get song(){return clone(song)},setState(o){st=sanitize({...st,...o});toUI();regen(true)},generate:(opt)=>generate(null,opt||{}),
-  events:sg=>events(sg||song),midi:legato=>midiFile(!!legato),validSong:sg=>validSong(sg),sanitize:s=>sanitize(legacy(s)),isTurnBar:(b,n)=>isTurnBar(b,n),scale:()=>({third:thirdIv(),seventh:seventhIv()})};
+  events:sg=>events(sg||song),midi:legato=>midiFile(!!legato),validSong:sg=>validSong(sg),sanitize:s=>sanitize(legacy(s)),isTurnBar:(b,n)=>isTurnBar(b,n),scale:()=>({third:thirdIv(),seventh:seventhIv()}),synths:sg=>synthEvents(sg||song),scaleSet:()=>[...(SCALES[st.scale]||SCALES.phr)],
+  // renders the first bars of the lab synths offline (for tests): returns the left channel
+  synthAudio:async(nb=2)=>{const sx=sixteenth(),oc=new OfflineAudioContext(2,Math.round(nb*16*sx*44100),44100),save=[ctx,master,synBus,synDelay];
+    ctx=oc;master=oc.createGain();master.gain.value=0.55;master.connect(oc.destination);synBus=oc.createGain();synBus.connect(master);synDelay=null;
+    try{for(let b=0;b<nb;b++)scheduleSynths(b,b*16*sx,sx,true)}finally{[ctx,master,synBus,synDelay]=save}
+    return (await oc.startRendering()).getChannelData(0)}};
 window.claude?.hot?.snapshot?.(()=>({st}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
