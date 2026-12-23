@@ -319,6 +319,28 @@ input {
 .simple[hidden] {
   display: none;
 }
+.mac {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.mac output {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+.mac input {
+  margin-top: auto;
+}
+.mac .adv {
+  font-size: 11.5px;
+  color: var(--mute);
+  margin: -4px 0 8px;
+  opacity: 0.85;
+}
+.mac .adv span {
+  color: var(--acc);
+}
 .simple .snote {
   grid-column: 1/-1;
   font-size: 12px;
@@ -3785,11 +3807,16 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
   // ---------- Simple mode ----------
   // Four controls (0-3 each) build the chips, weights and slides behind the scenes; Advanced shows what they built.
   const MACROS = [
-    ['mv', 'Movement', 'How often the line leaves the root', ['root only', 'a little', 'moves', 'busy']],
-    ['col', 'Color', '3rd, 7th and leading tone', ['none', 'a touch', 'some', 'lots']],
-    ['sl', 'Bends', 'Slides and scoops inside the notes (orange)', ['straight', 'a few', 'some', 'slippery']],
-    ['dv', 'Dives', 'Dives and rises that replace a beat (teal)', ['none', 'rare', 'some', 'lots']],
-    ['tn', 'Endings', 'How much the end of each phrase stands out', ['none', 'subtle', 'clear', 'wild']]
+    // [key, name, what it does, levels, what it sets in Advanced]
+    ['mv', 'Movement', 'How often the line leaves the root', ['root only', 'a little', 'moves', 'busy'],
+      'Octave and 5th chips; at busy also a Double hit on beat 4'],
+    ['col', 'Color', '3rd, 7th and leading tone', ['none', 'a touch', 'some', 'lots'], '3rd, 7th and Leading tone chips'],
+    ['sl', 'Bends', 'Slides and scoops inside the notes (orange)', ['straight', 'a few', 'some', 'slippery'],
+      '⚙ Entry, Ending and How often of every note chip'],
+    ['dv', 'Dives', 'Dives and rises that replace a beat (teal)', ['none', 'rare', 'some', 'lots'],
+      'Dive and Rise chips, ⚙ Where (fixed positions)'],
+    ['tn', 'Endings', 'How much the end of each phrase stands out', ['none', 'subtle', 'clear', 'wild'],
+      'The Endings section: small ending (Double hit) and big ending (Fill)']
   ];
   const MACRO_DEF = { mv: 1, col: 1, sl: 1, dv: 1, tn: 2 };
   function buildMacros(m) {
@@ -3955,8 +3982,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       custom = !macrosMatch();
     el.innerHTML =
       MACROS.map(
-        ([k, n, d, lv]) =>
-          `<label class="mac"><b>${n}</b><output>${lv[m[k]]}</output><p>${d}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`
+        ([k, n, d, lv, a]) =>
+          `<label class="mac"><b>${n}</b><output>${lv[m[k]]}</output><p>${d}</p><p class="adv"><span>In Advanced:</span> ${a}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`
       ).join('') +
       (custom
         ? '<p class="snote">The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these four.</p>'

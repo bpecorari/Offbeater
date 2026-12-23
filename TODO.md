@@ -23,5 +23,5 @@ Done (Dec 2026): one output chain for live and offline audio (`buildOut`, `withC
 
 Still open:
 - A pure generator `generate(config, seed)` that does not read the global state (today it reads `st` in the rules and draw functions).
-- One beat format, e.g. `{type, interval, articulation}`, instead of numbers, strings and objects. It changes the saved songs, so it needs a migration.
+- **Approved (Dec 23):** one beat format, e.g. `{type, interval, articulation}`, instead of numbers, strings and objects. Decision: no backward compatibility needed — old saved lines and seeds may change or be dropped.
 - TypeScript and CI.
