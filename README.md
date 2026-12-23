@@ -13,6 +13,7 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 - Surprise button: shuffles chips and settings to discover new ideas
 - Preview drums (kick, hat, clap, shaker) and a Reset all button
 - Experimental synths in the preview only (pluck and acid), in a collapsed Experimental section at the bottom: they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
+- Beats in two modes: Simple (four controls: Movement, Color, Slides, Turnaround build the chips) and Advanced (one box per beat; chips tagged T play only in turnaround bars; ▶ hears a chip; weights in words)
 - Three generate buttons: Generate (new seed), Mild chaos (changes 1-2 beats with musical rules) and Chaos (shuffles chips and settings)
 - Starts empty (a plain root line); presets are in the Presets tab
 - Optional "musical rules" that filter out combinations that usually sound off

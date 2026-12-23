@@ -34,6 +34,15 @@ button,select,input{font:inherit;color:inherit}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
 .tb[aria-pressed=true]{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
+.tt{border:0;border-left:1px solid var(--line);background:transparent;color:#6d6773;width:26px;cursor:pointer;font-size:12px;font-weight:700}.tt.on{color:var(--turn)}.tt.fixed{display:grid;place-items:center;cursor:default}.tt:hover{color:var(--ink)}.tt.on:hover{color:var(--turn)}
+.tsep{font-size:11px;color:var(--turn);text-transform:uppercase;letter-spacing:.04em;margin-top:4px;border-top:1px dashed rgba(255,179,71,.4);padding-top:6px}
+.chip.vr{border-color:rgba(255,179,71,.45)}
+.adds{display:flex;gap:6px}.adds .addb{flex:1}.adds .addt{flex:0 0 46px;color:var(--turn)}
+.simple{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:8px}
+.mac{background:var(--well);border:1px solid var(--line);border-radius:12px;padding:12px}.mac b{font-size:14px}.mac p{margin:2px 0 8px;font-size:12px;color:var(--mute)}.mac input{width:100%}.mac .lv{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}.mac output{float:right;font-size:12px;color:var(--acc)}
+.cols[hidden],.simple[hidden]{display:none}
+.simple .snote{grid-column:1/-1;font-size:12px;color:var(--mute);margin:0}
+#modeSeg{vertical-align:middle;margin-left:8px}#modeSeg button{height:28px;font-size:13px}
 .chip .hear{color:var(--acc)!important;font-size:11px}
 .hic{color:#8a8490;cursor:pointer}.hic:hover,.hic.on{color:var(--acc)}.hic.off{opacity:.35;cursor:default}.hic.ph2{color:#b9a7ff}.hic.ph2:hover,.hic.ph2.on{color:var(--acc)}
 .why.pop{position:absolute;z-index:900;width:min(480px,calc(100vw - 24px));box-shadow:0 12px 32px rgba(0,0,0,.55);max-height:70vh;overflow:auto}.why.pop.peek .trc{display:none}
@@ -180,7 +189,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .chip.on .mv{border:0;border-left:1px solid var(--line);background:transparent;color:var(--mute);width:26px;cursor:pointer;font-size:13px}.chip.on .mv:hover{color:var(--ink)}
 </style>
 <div class="dev topset"><div class="main" aria-label="Song settings">
-    <button type="button" class="txt rst" id="reset" data-tip="Clears everything back to the clean start: empty beats (plain root line), default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes.">↺ Reset all</button>
+    <button type="button" class="txt rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes.">↺ Reset all</button>
     <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
@@ -203,7 +212,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and turnaround">
-      <div class="row"><h2>Beats <small>the slider is the weight (the % adds up to 100 in each box) · Every bar = the motif · Turnaround = only in T bars · ↓ ↑ (or drag) moves a chip between boxes · ⚙ settings</small></h2><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><div class="cols" id="cols"></div></div>
     </div>
   </div>
   <div class="side">
@@ -256,7 +265,7 @@ const PRESETS={
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
+const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,tn:2}};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -846,18 +855,65 @@ function chipHTML(j,c,list){const {k,v,w}=c,id=j+':'+k,nm=CHIPS[k][0],nt=NOTES.f
   const pc=pctOf(list.map(x=>[x.k,x.w]),k);
   return `<div class="chip on${v?' vr':''}" data-j="${j}" data-k="${k}" data-v="${v}" data-hl="${k==='motif'?'':id}">
 <div class="ctop"><div class="cm"><b>${nm}${nt?` <span class="nm" data-nm="${k}"></span>`:''}</b><small><span class="pc" data-pc="${key}" data-tip="${pc}% of the draws on this beat">${pctWord(pc)}</span> · <span data-cnt="${v?'v':'m'}${id}">0×</span>${sum?' · '+sum:''}</small></div>
-${k==='motif'||k==='fill'?'':`<button type="button" class="mv hear" data-hear="${j}:${k}" aria-label="Hear ${nm} on ${BEAT_NAMES[j]}" data-tip="Hear it: 2 bars of the motif with ${nm} on ${BEAT_NAMES[j]}">▶</button>`}${k==='motif'?'':`<button type="button" class="mv" data-mv="${key}" aria-label="Move ${nm} to ${v?'Every bar':'Turnaround'}" data-tip="Move to ${v?'Every bar':'Turnaround'}">${v?'↑':'↓'}</button>`}${HAS_SETTINGS[k]?`<button type="button" class="pl" data-cfg="${id}" aria-expanded="false" aria-label="Settings: ${nm} on ${BEAT_NAMES[j]}">⚙</button>`:''}<button type="button" class="x" data-rm="${key}" aria-label="Remove ${nm} from ${BEAT_NAMES[j]}">×</button></div>
+${k==='motif'||k==='fill'?'':`<button type="button" class="mv hear" data-hear="${j}:${k}" aria-label="Hear ${nm} on ${BEAT_NAMES[j]}" data-tip="Hear it: 2 bars of the motif with ${nm} on ${BEAT_NAMES[j]}">▶</button>`}${k==='motif'?'<span class="tt on fixed" data-tip="Turnaround only: keeps the motif beat">T</span>':`<button type="button" class="tt${v?' on':''}" data-mv="${key}" aria-pressed="${!!v}" aria-label="${nm}: turnaround only" data-tip="${v?'Plays only in turnaround bars. Click to play it every bar':'Click to play it only in turnaround bars (T)'}">T</button>`}${HAS_SETTINGS[k]?`<button type="button" class="pl" data-cfg="${id}" aria-expanded="false" aria-label="Settings: ${nm} on ${BEAT_NAMES[j]}">⚙</button>`:''}<button type="button" class="x" data-rm="${key}" aria-label="Remove ${nm} from ${BEAT_NAMES[j]}">×</button></div>
 <input type="range" class="w" min="0" max="100" step="5" value="${w}" data-w="${key}" aria-label="Weight of ${nm} on ${BEAT_NAMES[j]}${v?' (turnaround)':''}"></div>`}
 function renderRows(){
-  const area=(j,v)=>{const list=chipsIn(j,v),have=new Set(list.map(c=>c.k)),opts=(v?VCOLS[j]:COLS[j]).filter(k=>!have.has(k)),key=j+':'+v;
-    return `<div class="area${v?' ta':''}" data-j="${j}" data-v="${v}"><div class="ah2">${v?'Turnaround':'Every bar'}</div>`+
-      (list.length?list.map(c=>chipHTML(j,c,list)).join(''):(v?'':'<div class="same">empty = root</div>'))+
-      `<button type="button" class="addb" data-addopen="${key}" aria-expanded="${addOpen===key}">+ add${v&&!list.length?' turnaround':''}</button>`+
-      (addOpen===key?`<div class="offs">${opts.map(k=>`<button type="button" class="off" data-add="${j}:${k}:${v}" data-hl="${k==='motif'?'':j+':'+k}">${CHIPS[k][0]}</button>`).join('')}</div>`:'')+`</div>`};
-  $('cols').innerHTML=[0,1,2,3].map(j=>`<div class="col" data-j="${j}"><h3>${BEAT_NAMES[j]}</h3>${area(j,0)}${area(j,1)}</div>`).join('');
+  // one box per beat: the chips without T are the motif (every bar); chips with T replace them in turnaround bars
+  const box=j=>{const m=chipsIn(j,0),t=chipsIn(j,1),haveM=new Set(m.map(c=>c.k)),haveT=new Set(t.map(c=>c.k)),
+      optsM=COLS[j].filter(k=>!haveM.has(k)),optsT=VCOLS[j].filter(k=>!haveT.has(k)),kM=j+':0',kT=j+':1';
+    return `<div class="area" data-j="${j}">`+(m.length?m.map(c=>chipHTML(j,c,m)).join(''):'<div class="same">empty = root</div>')+
+      (t.length?`<div class="tsep" data-tip="Chips tagged T play only in turnaround bars, in place of the ones above.">turnaround bars</div>`+t.map(c=>chipHTML(j,c,t)).join(''):'')+
+      `<div class="adds"><button type="button" class="addb" data-addopen="${kM}" aria-expanded="${addOpen===kM}">+ add</button><button type="button" class="addb addt" data-addopen="${kT}" aria-expanded="${addOpen===kT}" data-tip="Add a chip that plays only in turnaround bars">+ T</button></div>`+
+      (addOpen===kM?`<div class="offs">${optsM.map(k=>`<button type="button" class="off" data-add="${j}:${k}:0" data-hl="${j+':'+k}">${CHIPS[k][0]}</button>`).join('')}</div>`:'')+
+      (addOpen===kT?`<div class="offs ta">${optsT.map(k=>`<button type="button" class="off" data-add="${j}:${k}:1" data-hl="${k==='motif'?'':j+':'+k}">${CHIPS[k][0]}</button>`).join('')}</div>`:'')+`</div>`};
+  $('cols').innerHTML=[0,1,2,3].map(j=>`<div class="col" data-j="${j}"><h3>${BEAT_NAMES[j]}</h3>${box(j)}</div>`).join('');
   segSet('turnSeg',st.turnEvery);segSet('variationSeg',st.variation);$('rules').checked=!!st.rules;$('keepLow').checked=!!st.keepLow;
+  renderSimple();
   if(song)updateChipInfo(null,song.root,null);
 }
+// ---------- Simple mode ----------
+// Four controls (0-3 each) build the chips, weights and slides behind the scenes; Advanced shows what they built.
+const MACROS=[['mv','Movement','How often the line leaves the root',['root only','a little','moves','busy']],
+  ['col','Color','3rd, 7th and leading tone',['none','a touch','some','lots']],
+  ['sl','Slides','Slides and bends into the notes',['straight','a few','some','slippery']],
+  ['tn','Turnaround','How much the T bars change',['none','subtle','clear','wild']]];
+const MACRO_DEF={mv:1,col:1,sl:1,tn:2};
+function buildMacros(m){
+  const ch=[0,1,2,3].map(()=>[{k:'root',v:0,w:100}]),add=(j,k,w,v=0)=>{const l=ch[j],c=l.find(x=>x.k===k&&x.v===v);if(c)c.w=Math.max(c.w,w);else l.push({k,v,w})};
+  // movement: octave and 5th, then a double hit at the top
+  if(m.mv>=1){add(1,'octave',25);add(2,'octave',20)}
+  if(m.mv>=2){add(0,'octave',15);add(1,'octave',35);add(2,'octave',30);add(2,'fifth',15);add(3,'fifth',15)}
+  if(m.mv>=3){[0,1,2,3].forEach(j=>add(j,'octave',35));[1,2,3].forEach(j=>add(j,'fifth',25));add(3,'double',30);[1,2,3].forEach(j=>{ch[j][0].w=60})}
+  // color: the notes that carry the scale
+  if(m.col>=1){add(2,'seventh',25);add(1,'third',10)}
+  if(m.col>=2){add(2,'seventh',20);add(1,'third',20);add(3,'leading',10)}
+  if(m.col>=3){add(1,'seventh',25);add(2,'seventh',25);add(0,'third',25);add(2,'third',25);add(3,'leading',20)}
+  // slides: only "sometimes", and the root stays straight until the top level
+  const art=mkArt([]),set=(j,k,o)=>{art[j][k]={...ART_DEFAULT,freq:'sometimes',...o}};
+  if(m.sl>=1)['octave','fifth'].forEach(k=>set(1,k,{entry:'below'}));
+  if(m.sl>=2){[0,1,2,3].forEach(j=>['octave','fifth','seventh','third'].forEach(k=>set(j,k,{entry:j%2?'below':'above'})));set(3,'root',{end:'up'})}
+  if(m.sl>=3){[0,1,2,3].forEach(j=>set(j,'root',{entry:'above',dist:'both'}));set(3,'root',{entry:'below',end:'up'});add(0,'dive',20)}
+  // turnaround: chips tagged T on beats 3 and 4
+  if(m.tn>=1){add(3,'octave',50,1);add(3,'motif',50,1)}
+  if(m.tn>=2){add(2,'drop',60,1);add(2,'motif',40,1);add(3,'double',60,1);add(3,'third',40,1)}
+  if(m.tn>=3){add(2,'drop',70,1);add(2,'octave',30,1);ch[3]=ch[3].filter(c=>c.v===0);add(3,'fill',60,1);add(3,'double',40,1);add(1,'octave',50,1);add(1,'motif',50,1)}
+  return {ch,art};
+}
+const macroOf=()=>({...MACRO_DEF,...(st.macro||{})});
+const macrosMatch=()=>{const b=buildMacros(macroOf());return JSON.stringify(b.ch)===JSON.stringify(st.ch)&&JSON.stringify(b.art)===JSON.stringify(st.art)};
+function applyMacros(){const b=buildMacros(macroOf());st.ch=b.ch;st.art=b.art;st.cc=clone(DEF.cc)}
+function renderSimple(){const simple=st.mode==='simple',el=$('simple');segSet('modeSeg',simple?'simple':'advanced');
+  $('cols').hidden=simple;el.hidden=!simple;
+  $('beatsHelp').textContent=simple?'four controls build the chips; Advanced shows and edits them':'the slider is the weight · T = only in turnaround bars · ▶ hear it · ⚙ settings';
+  if(!simple)return;const m=macroOf(),custom=!macrosMatch();
+  el.innerHTML=MACROS.map(([k,n,d,lv])=>`<label class="mac"><b>${n}</b><output>${lv[m[k]]}</output><p>${d}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`).join('')+
+    (custom?'<p class="snote">The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these four.</p>':'');
+}
+$('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b||b.dataset.v===st.mode)return;st.mode=b.dataset.v;renderRows();snap();
+  say(st.mode==='simple'?(macrosMatch()?'Simple mode.':'Simple mode: your chips stay until you move a control.'):'Advanced: these are the chips the controls built. Edit freely.')});
+$('simple').addEventListener('input',e=>{const t=e.target.closest('[data-mac]');if(!t)return;const M=MACROS.find(x=>x[0]===t.dataset.mac);t.parentElement.querySelector('output').textContent=M[3][+t.value]});
+$('simple').addEventListener('change',e=>{const t=e.target.closest('[data-mac]');if(!t)return;pushHist();st.macro={...macroOf(),[t.dataset.mac]:+t.value};applyMacros();renderRows();regen(true);
+  const M=MACROS.find(x=>x[0]===t.dataset.mac);say(`${M[1]}: ${M[3][+t.value]}.`);const el=document.querySelector(`[data-mac="${t.dataset.mac}"]`);if(el)el.focus()});
 let hearT=0;
 async function hearChip(j,k){
   if(playing)stop();
@@ -885,16 +941,7 @@ beatsBox.addEventListener('click',e=>{
 });
 function moveChip(j,k,v,nv){const old=st.ch[j].find(c=>c.k===k&&c.v===v),dup=st.ch[j].find(c=>c.k===k&&c.v===nv);if(!old)return;
   const l=st.ch[j].filter(c=>c!==old&&c!==dup);l.push({k,v:nv,w:Math.max(old.w,dup?dup.w:0)});
-  setCh(j,l,`${BEAT_NAMES[j]}: ${CHIPS[k][0]} moved to ${nv?'Turnaround':'Every bar'}.`)}
-// drag a chip to the other box of the same beat (Every bar <-> Turnaround)
-let dragC=null;
-beatsBox.addEventListener('pointerdown',e=>{const c=e.target.closest('.chip.on');if(c)c.draggable=!e.target.closest('input,button,select')});
-beatsBox.addEventListener('dragstart',e=>{const c=e.target.closest('.chip.on');if(!c||e.target.closest('input'))return;dragC=c;c.classList.add('drg');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.dataset.k)}catch(_){}});
-beatsBox.addEventListener('dragend',()=>{if(dragC)dragC.classList.remove('drg');dragC=null;document.querySelectorAll('.area.over').forEach(x=>x.classList.remove('over'))});
-beatsBox.addEventListener('dragover',e=>{if(!dragC)return;const a=e.target.closest('.area');document.querySelectorAll('.area.over').forEach(x=>x!==a&&x.classList.remove('over'));
-  if(!a||a.dataset.j!==dragC.dataset.j||a.dataset.v===dragC.dataset.v||(dragC.dataset.k==='motif'))return;e.preventDefault();a.classList.add('over')});
-beatsBox.addEventListener('drop',e=>{if(!dragC)return;const a=e.target.closest('.area');if(!a||a.dataset.j!==dragC.dataset.j||a.dataset.v===dragC.dataset.v)return;e.preventDefault();
-  moveChip(+a.dataset.j,dragC.dataset.k,+dragC.dataset.v,+a.dataset.v)});
+  setCh(j,l,`${BEAT_NAMES[j]}: ${CHIPS[k][0]} ${nv?'now plays only in turnaround bars (T)':'now plays every bar'}.`)}
 // weight slider: live percentage while dragging; on release it saves, re-sorts and regenerates (zero removes the chip)
 beatsBox.addEventListener('input',e=>{const t=e.target.closest('[data-w]');if(!t)return;const [j,k,v]=t.dataset.w.split(':');
   const list=chipsIn(+j,+v).map(c=>[c.k,c.k===k?+t.value:c.w]);list.forEach(([kk])=>{const el=document.querySelector(`[data-pc="${j}:${kk}:${v}"]`),p=pctOf(list,kk);if(el){el.textContent=pctWord(p);el.dataset.tip=p+'% of the draws on this beat'}})});
@@ -1102,7 +1149,7 @@ $('dbg').onclick=async()=>{const txt=JSON.stringify({app:'offbeater',at:new Date
 $('undo').onclick=undo;
 $('compact').setAttribute('aria-pressed',compact);
 $('compact').onclick=()=>{compact=!compact;$('compact').setAttribute('aria-pressed',compact);try{localStorage.setItem('offbeater_compact',compact?'1':'0')}catch(e){}draw()};
-$('reset').onclick=()=>{pushHist();st={...clone(DEF),mOct:st.mOct,key:st.key,bpm:st.bpm,scale:st.scale,seed:st.seed};selBar=null;edOpen=null;addOpen=null;toUI();regen(true);say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.')};
+$('reset').onclick=()=>{pushHist();st={...clone(DEF),mOct:st.mOct,key:st.key,bpm:st.bpm,scale:st.scale,seed:st.seed};applyMacros();selBar=null;edOpen=null;addOpen=null;toUI();regen(true);say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.')};
 $('dl').onclick=download;
 $('fav').onclick=()=>{const {mOct,...f}=clone(st);favs=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),st:f,song:clone(song)},...favs].slice(0,12);
   try{localStorage.setItem('offbeater_favs',JSON.stringify(favs))}catch(e){}drawFavs();say('Saved this exact line, edits included (Presets tab).')};
@@ -1223,6 +1270,8 @@ function sanitize(s){
   if(['4','8','loop','0'].includes(String(s.turnEvery)))o.turnEvery=String(s.turnEvery);
   if([0,1,2].includes(+s.variation)&&s.variation!==undefined)o.variation=+s.variation;
   if(s.rules!==undefined)o.rules=s.rules?1:0;
+  // a saved setup from before Simple mode keeps its chips, so it opens in Advanced
+  o.mode=s.mode==='simple'||s.mode==='advanced'?s.mode:'advanced';o.macro=Object.fromEntries(Object.keys(MACRO_DEF).map(k=>[k,[0,1,2,3].includes(+(s.macro||{})[k])?+(s.macro||{})[k]:MACRO_DEF[k]]));
   const ccOK={third_reg:['random','low','high'],dh_first:['root','note'],dh_second:['octave','fifth','third','seventh','random'],dh_end:['straight','up'],pos_dive:POS_OPTIONS.dive.map(([v])=>v),pos_rise:POS_OPTIONS.rise.map(([v])=>v),dive:['6','7','8','12','0'],dshape:['linear','fast','hold','random'],rise_from:['random','4','5','7','octave'],rise_start:['random','kick','off']};
   const old={pos_dive:(s.pos||{}).dive,pos_rise:(s.pos||{}).rise,dive:s.dive,dshape:s.dshape,rise_from:s.rise_from,rise_start:s.rise_start};
   // rise_from '3' (3 semitones below the root) is outside all four lead scales: older saves move to '4' (the minor 6th)
@@ -1255,6 +1304,7 @@ function validSong(s){return !!s&&typeof s==='object'&&Array.isArray(s.bars)&&s.
 function start(d){
   let saved=null;try{saved=JSON.parse(localStorage.getItem('offbeater_state')||localStorage.getItem('gbfo4_state')||localStorage.getItem('gbfo_state')||'null')}catch(e){}
   st=sanitize(legacy(d&&d.st?{...saved,...d.st}:saved));
+  if(!saved&&!(d&&d.st))applyMacros(); // first visit: Simple mode with its default controls
   favs=Array.isArray(favs)?favs.map(normFav).filter(Boolean):[];
   toUI();drawFavs();showTab(tab||null);
   try{const s=JSON.parse(localStorage.getItem('offbeater_song')||'null');if(s&&s.seed===st.seed&&s.key===st.key&&validSong(s.song))song=s.song}catch(e){}
