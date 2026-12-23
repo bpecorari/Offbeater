@@ -317,6 +317,15 @@ const FILL_RAND=['eighths','roll','octaveup','gallop','longdive','silence','stai
 // fill rule 3 (contrast): sparse fills for busy motifs, dense fills for simple motifs
 const FILL_SPARSE=['octaveup','longdive','silence','gap','longrise','stairs'],FILL_DENSE=['eighths','roll','gallop','triplets','walk','stutter','callresp'];
 
+// ---------- tuning: the numbers worth adjusting by ear, in one place ----------
+const TUNE={
+  freq:{rare:0.2,sometimes:0.5},          // chance of a bend that is not 'always'
+  slideHalfStep:0.7,                       // 'both' distances: chance of ½ step (else 1 step)
+  fillContrast:0.75,                       // chance the fill comes from the contrasting group (sparse/dense)
+  words:[[95,'always'],[55,'often'],[25,'sometimes'],[0,'rare']], // weight share -> word
+  vel:{beat:[104,92,100,92],double:[90,110],fill:[86,24],bent:6,ending:8,dive:106,body:90} // Groove accents
+};
+
 // ---------- generator ----------
 function rngOf(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const rootOf=k=>{if(k>=26)return k;let r=24+k;return r<28?r+12:r};
@@ -342,8 +351,8 @@ function makeDouble(R,j){
   return {dh:{a,b:b===a?0:b,up:cc(j,'dh_end')==='up'?1:0}};
 }
 function drawArt(R,j,x){if(typeof x!=='number')return '';const k=x===0?'root':IV_TO_KEY[x];const a=(st.art&&st.art[j]&&st.art[j][k])||ART_DEFAULT;
-  if(a.entry==='straight'&&a.end==='straight')return '';if(a.freq!=='always'&&R()>=(a.freq==='rare'?0.2:0.5))return '';
-  const d=a.dist==='both'?(R()<0.7?'1':'2'):a.dist;
+  if(a.entry==='straight'&&a.end==='straight')return '';if(a.freq!=='always'&&R()>=(TUNE.freq[a.freq]??0.5))return '';
+  const d=a.dist==='both'?(R()<TUNE.slideHalfStep?'1':'2'):a.dist;
   if(a.entry==='above')return d==='1'?'s1':'s2';
   return [a.entry==='below'?(d==='1'?'sc':'sc2'):'',a.end==='up'?'up':''].filter(Boolean).join('+');
 }
@@ -354,7 +363,7 @@ const applyArt=(b,j,a)=>{if((a==='s1'||a==='s2')&&typeof b[j]==='number'){let s=
 const chipList=(j,v)=>(st.ch[j]||[]).filter(c=>c.v===v&&c.w>0).sort((a,b)=>b.w-a.w).map(c=>[c.k,c.w]);
 const motifList=j=>chipList(j,0);
 // the share of a chip in words, as a producer would say it; the exact % stays in the tooltip
-const pctWord=p=>p>=95?'always':p>=55?'often':p>=25?'sometimes':'rare';
+const pctWord=p=>TUNE.words.find(([t])=>p>=t)[1];
 const pctOf=(list,k)=>{const t=list.reduce((a,[,x])=>a+x,0),f=list.find(([v])=>v===k);return f&&t?Math.round(f[1]/t*100):0};
 function pickW(R,list){let t=0;for(const [,w] of list)t+=w;if(!t)return null;let r=R()*t;for(const [v,w] of list){r-=w;if(r<0)return v}return list[list.length-1][0]}
 // chips that sound clearly above the root on beat j. In high keys with keepLow on, the 5th and 7th are played an octave
@@ -451,7 +460,7 @@ function generate(prev,opt){
   const M=[0,1,2,3].map(motifList);let lastFill=null;
   // fill rules: contrast with the motif (busy motif -> sparse fill) and never the same fill twice in a row
   // busy = the motif bar really plays 2+ beats that are not a plain root
-  const pickFill=()=>{const busy=motifBar.b.slice(0,4).filter(x=>!isRoot(x)&&x!=='fillM').length>=2;const pref=pool.filter(f=>(busy?FILL_SPARSE:FILL_DENSE).includes(f)&&f!==lastFill),any=pool.filter(f=>f!==lastFill);const f=pick(pref.length&&R()<0.75?pref:any.length?any:pool);lastFill=f;return f};
+  const pickFill=()=>{const busy=motifBar.b.slice(0,4).filter(x=>!isRoot(x)&&x!=='fillM').length>=2;const pref=pool.filter(f=>(busy?FILL_SPARSE:FILL_DENSE).includes(f)&&f!==lastFill),any=pool.filter(f=>f!==lastFill);const f=pick(pref.length&&R()<TUNE.fillContrast?pref:any.length?any:pool);lastFill=f;return f};
   let motifBar=opt.motif&&opt.motif.b?clone(opt.motif):drawBar4(R,M,null,null,'motif');
   const bars=[],logs=[];
   for(let b=0;b<st.bars;b++){
@@ -514,13 +523,13 @@ const ACCENTS={off:0,groove:1,strong:2};
 function accentNotes(sg,pl,dv,cp){const a=ACCENTS[st.accent]??1,N=sg.bars.length;
   const hum=x=>{const t=Math.sin((x+1)*12.9898+(st.seed%997)*78.233)*43758.5453;return Math.round((t-Math.floor(t))*6-3)};
   const vel=(base,x)=>a?Math.max(40,Math.min(127,Math.round(100+(base-100)*a+hum(x)))):100;
-  pl.forEach(n=>{const b=Math.floor(n.s/16),pos=n.s-b*16,j=Math.floor(pos/4),tag=n.tag||'';let v=[104,92,100,92][j];
-    if(tag.endsWith(':double'))v=pos%4<3?90:110;
-    else if(!tag)v=86+Math.round((pos-8)/8*24); // fill notes: crescendo over beats 3 and 4
-    if(n.iv>0||n.dn)v+=6;
-    if(j===3&&endKind(b,N))v+=8;
+  pl.forEach(n=>{const b=Math.floor(n.s/16),pos=n.s-b*16,j=Math.floor(pos/4),tag=n.tag||'';const V=TUNE.vel;let v=V.beat[j];
+    if(tag.endsWith(':double'))v=V.double[pos%4<3?0:1];
+    else if(!tag)v=V.fill[0]+Math.round((pos-8)/8*V.fill[1]); // fill notes: crescendo over beats 3 and 4
+    if(n.iv>0||n.dn)v+=V.bent;
+    if(j===3&&endKind(b,N))v+=V.ending;
     n.v=vel(v,n.s)});
-  dv.forEach(n=>{n.v=vel(106,n.s)});cp.forEach(n=>{n.v=a?90:100});
+  dv.forEach(n=>{n.v=vel(TUNE.vel.dive,n.s)});cp.forEach(n=>{n.v=a?TUNE.vel.body:100});
 }
 function bendAt(n,x){ // semitones above n.p at step x
   if(n.rise){if(x<n.hold)return n.from;const u=Math.min(1,(x-n.hold)/n.len);return n.from+(n.to-n.from)*u}
