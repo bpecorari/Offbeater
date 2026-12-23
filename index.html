@@ -710,10 +710,25 @@ function noteVoice(n,kind,O,sx){const c=[[O+n.s*sx,hz(n.p+bendAt(n,n.s))]];
   else{if(n.sc)c.push([O+(n.s+0.8)*sx,hz(n.p)]);if(n.dn){c.push([O+(n.e-1.6)*sx,hz(n.p)]);c.push([O+n.e*sx,hz(n.p-n.dn)])}if(n.up){c.push([O+(n.e-(n.upLen||0.9))*sx,hz(n.p)]);c.push([O+n.e*sx,hz(n.p+n.up)])}}
   voice(O+n.s*sx,(n.e-n.s)*sx,c,kind,n.v)}
 // Renders one layer (line, dive or body) with the preview synth, no drums or compressor, exact loop length.
+// ---------- output chain: one place builds master, buses and delay for any context ----------
+// live: compressor at the end; offline renders skip it. synths: adds the synth bus (+ delay when live).
+function buildOut(c,{live=false,synths=false}={}){
+  const m=c.createGain();m.gain.value=0.55;
+  if(live){const comp=c.createDynamicsCompressor();m.connect(comp);comp.connect(c.destination)}else m.connect(c.destination);
+  const body=c.createGain();body.gain.value=bodyGain();body.connect(m);
+  let sb=null,dly=null;
+  if(synths){sb=c.createGain();sb.gain.value=live?synGain():1;sb.connect(m);
+    if(live){ // dotted-8th delay for the pluck, darkened so the repeats stay behind
+      dly=c.createDelay(1);dly.delayTime.value=3*sixteenth();const fb=c.createGain(),dl=c.createBiquadFilter(),wet=c.createGain();
+      fb.gain.value=0.32;dl.type='lowpass';dl.frequency.value=2500;wet.gain.value=0.35;dly.connect(dl);dl.connect(fb);fb.connect(dly);dl.connect(wet);wet.connect(sb)}}
+  return {master:m,bodyBus:body,synBus:sb,synDelay:dly};
+}
+// runs fn with an offline context as the current one, then puts the live one back
+function withContext(c,out,fn){const save=[ctx,master,bodyBus,synBus,synDelay];ctx=c;({master,bodyBus,synBus,synDelay}=out);
+  try{return fn()}finally{[ctx,master,bodyBus,synBus,synDelay]=save}}
 async function renderLayer(kind){
   const sx=sixteenth(),len=song.bars.length*16*sx,SR=44100,CH=kind==='body'?2:1,oc=new OfflineAudioContext(CH,Math.round(len*SR),SR);
-  const save=[ctx,master,bodyBus];ctx=oc;master=oc.createGain();master.gain.value=0.55;master.connect(oc.destination);bodyBus=oc.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);
-  try{const ev=events(song);({pluck:ev.pl,dive:ev.dv,body:ev.cp})[kind].forEach(n=>noteVoice(n,kind,0,sx))}finally{[ctx,master,bodyBus]=save}
+  withContext(oc,buildOut(oc),()=>{const ev=events(song);({pluck:ev.pl,dive:ev.dv,body:ev.cp})[kind].forEach(n=>noteVoice(n,kind,0,sx))});
   const buf=await oc.startRendering(),ch=[...Array(CH)].map((_,c)=>buf.getChannelData(c)),N=ch[0].length,BA=CH*2;
   const out=new Uint8Array(44+N*BA),v=new DataView(out.buffer);
   const w=(o,t)=>{for(let i=0;i<t.length;i++)out[o+i]=t.charCodeAt(i)};
@@ -810,10 +825,7 @@ function frame(){
 async function play(){
   if(playing){stop();return}
   try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){say('The browser did not allow audio.');return}
-  master=ctx.createGain();master.gain.value=0.55;const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);bodyBus=ctx.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);
-  synBus=ctx.createGain();synBus.gain.value=synGain();synBus.connect(master);
-  // dotted-8th delay for the pluck, darkened so the repeats stay behind
-  synDelay=ctx.createDelay(1);synDelay.delayTime.value=3*sixteenth();const fb=ctx.createGain(),dl=ctx.createBiquadFilter(),wet=ctx.createGain();fb.gain.value=0.32;dl.type='lowpass';dl.frequency.value=2500;wet.gain.value=0.35;synDelay.connect(dl);dl.connect(fb);fb.connect(synDelay);dl.connect(wet);wet.connect(synBus);
+  ({master,bodyBus,synBus,synDelay}=buildOut(ctx,{live:true,synths:true}));
   playing=true;nextBar=0;nextT=ctx.currentTime+0.1;barLog=[];tick();timer=setInterval(tick,200);frame();setPlayUI(true);
 }
 function stop(){if(!playing)return;playing=false;clearInterval(timer);cancelAnimationFrame(raf);try{master.disconnect()}catch(e){}setPlayUI(false);svg.querySelectorAll('.ph').forEach(l=>{l.setAttribute('x1',-10);l.setAttribute('x2',-10)})}
@@ -1025,7 +1037,7 @@ async function hearChip(j,k){
   try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){say('The browser did not allow audio.');return}
   const saved=st;let tmp;
   try{st={...clone(st),ch:st.ch.map((l,i)=>i===j?[{k,v:0,w:100}]:l.filter(c=>c.v===0)),variation:0,end:{small:'0',big:'0',sl:[],bl:[]},locked:[],bars:8};tmp=generate(null,{seed:saved.seed})}finally{st=saved}
-  master=ctx.createGain();master.gain.value=0.55;const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);bodyBus=ctx.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);synBus=null;synDelay=null;
+  ({master,bodyBus,synBus,synDelay}=buildOut(ctx,{live:true}));
   const keep=song,m=master,T0=ctx.currentTime+0.08,bar=16*sixteenth();song=tmp;try{scheduleBar(0,T0);scheduleBar(0,T0+bar)}finally{song=keep}
   clearTimeout(hearT);hearT=setTimeout(()=>{try{m.disconnect()}catch(e){}},(2*bar+0.4)*1000);
   say(`${CHIPS[k][0]} on ${BEAT_NAMES[j]}: 2 bars of the motif with it forced (your line is unchanged).`)}
@@ -1441,9 +1453,8 @@ function start(d){
 window.offbeater={get state(){return clone(st)},get song(){return clone(song)},setState(o){st=sanitize({...st,...o});toUI();regen(true)},generate:(opt)=>generate(null,opt||{}),
   events:sg=>events(sg||song),midi:legato=>midiFile(!!legato),midiPart:part=>midiFile(false,part),validSong:sg=>validSong(sg),sanitize:s=>sanitize(legacy(s)),isTurnBar:(b,n)=>isTurnBar(b,n),scale:()=>({third:thirdIv(),seventh:seventhIv()}),synths:sg=>synthEvents(sg||song),scaleSet:()=>[...(SCALES[st.scale]||SCALES.phr)],
   // renders the first bars of the experimental synths offline (for tests): returns the left channel
-  synthAudio:async(nb=2)=>{const sx=sixteenth(),oc=new OfflineAudioContext(2,Math.round(nb*16*sx*44100),44100),save=[ctx,master,synBus,synDelay];
-    ctx=oc;master=oc.createGain();master.gain.value=0.55;master.connect(oc.destination);synBus=oc.createGain();synBus.connect(master);synDelay=null;
-    try{for(let b=0;b<nb;b++)scheduleSynths(b,b*16*sx,sx,true)}finally{[ctx,master,synBus,synDelay]=save}
+  synthAudio:async(nb=2)=>{const sx=sixteenth(),oc=new OfflineAudioContext(2,Math.round(nb*16*sx*44100),44100);
+    withContext(oc,buildOut(oc,{synths:true}),()=>{for(let b=0;b<nb;b++)scheduleSynths(b,b*16*sx,sx,true)});
     return (await oc.startRendering()).getChannelData(0)}};
 window.claude?.hot?.snapshot?.(()=>({st}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
