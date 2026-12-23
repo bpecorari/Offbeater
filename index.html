@@ -437,8 +437,10 @@ function fixAll(bars,logs){
 const END_SMALL=['double','rise','dive','drop','none'],END_BIG=['fill','double','rise','dive','drop','none'];
 const END_DEF={small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]};
 const endOf=()=>st.end||END_DEF;
+// an ending made only of 'Nothing' changes nothing, so its bars are not marked as endings
+const realEnd=l=>l.some(([k,w])=>k!=='none'&&w>0);
 function endKind(b,n){const E=endOf(),hit=x=>x!=='0'&&(x==='loop'?b===n-1:(b+1)%(+x)===0);
-  if(E.bl.length&&hit(E.big))return 'big';if(E.sl.length&&hit(E.small))return 'small';return false}
+  if(realEnd(E.bl)&&hit(E.big))return 'big';if(realEnd(E.sl)&&hit(E.small))return 'small';return false}
 const isTurnBar=(b,n)=>!!endKind(b,n);
 const hasTurnChips=()=>{const E=endOf();return (E.sl.length&&E.small!=='0')||(E.bl.length&&E.big!=='0')};
 // the draw list of an ending for beat 4 ('none' keeps the motif beat)

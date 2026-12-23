@@ -71,6 +71,7 @@ function run(){
     return bad.length?bad.join(', '):true});
   check('A Fill chip in the motif moves to the big ending',()=>{const s=O.sanitize({ch:[[],[],[],[{k:'root',v:0,w:50},{k:'fill',v:0,w:40}]],end:{small:'4',big:'0',sl:[['double',50]],bl:[]}});
     return (!s.ch[3].some(c=>c.k==='fill')&&s.end.big==='8'&&s.end.bl[0][0]==='fill'&&s.end.bl[0][1]===40)||JSON.stringify([s.ch[3],s.end])});
+  check('An ending of only Nothing does not mark bars',()=>{O.setState({end:{small:'4',big:'0',sl:[['none',100]],bl:[]}});const n=[...Array(16)].filter((_,b)=>O.isTurnBar(b,16)).length;O.setState({end:{small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]}});return n===0||n+' bars marked'});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
