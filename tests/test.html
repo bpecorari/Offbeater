@@ -135,7 +135,7 @@ function run(){
 
   check('Simple mode: every control level builds a valid line; old saved setups open in Advanced',()=>{
     O.setState({mode:'simple'});const bad=[],set=(k,v)=>{const el=D.querySelector(`[data-mac="${k}"]`);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}))};
-    for(const k of ['mv','col','sl','dv','tn'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
+    for(const k of ['mv','dh','col','sl','dv','tn'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
   check('Experimental synths: every note is in the lead scale, above the bass, and the same seed gives the same parts',()=>{
@@ -153,7 +153,7 @@ function run(){
 
   check('Simple mode: the five controls sit side by side in a grid',()=>{O.setState({mode:'simple'});const el=D.getElementById('simple'),ok=w.getComputedStyle(el).display==='grid';O.setState({mode:'advanced'});return ok||'Simple controls are not laid out as a grid'});
 
-  check('Simple mode: the "chips from outside" note does not squeeze the cards',()=>{O.setState({mode:'simple',macro:{mv:1,col:1,sl:1,dv:1,tn:2}});
+  check('Simple mode: the "chips from outside" note does not squeeze the cards',()=>{O.setState({mode:'simple',macro:{mv:1,dh:1,col:1,sl:1,dv:1,tn:2}});
     D.querySelector('[data-mac="mv"]').dispatchEvent(new w.Event('change',{bubbles:true}));const wd=()=>Math.round(D.querySelector('.mac').getBoundingClientRect().width);const a=wd(),n1=D.getElementById('simpleNote').hidden;
     const s=O.state;s.ch[0]=[...s.ch[0],{k:'fifth',v:0,w:33}];O.setState({ch:s.ch});const b=wd(),n2=D.getElementById('simpleNote').hidden;O.setState({mode:'advanced'});
     return (n1&&!n2&&a===b)||`note ${n1}/${n2}, width ${a} -> ${b}`});

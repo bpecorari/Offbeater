@@ -12,7 +12,7 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 - Lead scale (Phrygian, Phrygian dominant, Harmonic minor, Natural minor): the bass adapts its 3rd, 7th and slides to your melody; roots from D0 to D#1 (Ableton names)
 - Preview drums (kick, hat, clap, shaker) and a Reset all button
 - Experimental synths in the preview only (pluck and acid), in a collapsed Experimental section at the bottom: they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
-- Beats in two modes: Simple (five controls: Movement, Color, Bends, Dives, Endings build the chips; the chaos buttons move them) and Advanced (one box per beat with the motif; ▶ hears a chip; weights in words)
+- Beats in two modes: Simple (six controls: Movement, Double hits, Color, Bends, Dives, Endings build the chips; the chaos buttons move them) and Advanced (one box per beat with the motif; ▶ hears a chip; weights in words)
 - Endings close each phrase: a small one on the last beat (double hit, rise, dive, octave drop) and a big one that can take beats 3 and 4 (fills). 13 fill types; fills contrast with the motif (busy motif, sparse fill) and never repeat twice in a row
 - Accents (Off / Groove / Strong): velocity per note in the MIDI and the preview
 - Drag a part (Line, Dive, Body) straight into Ableton as a 1-track MIDI (Chrome and Edge)

@@ -1671,7 +1671,7 @@ input[type="range"] {
     accent: 'groove',
     art: mkArt([]),
     mode: 'simple',
-    macro: { mv: 1, col: 1, sl: 1, dv: 1, tn: 2 },
+    macro: { mv: 1, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 },
     end: {
       every: '4',
       gest: [
@@ -1857,6 +1857,7 @@ input[type="range"] {
         ['same', 15],
         ['step', 20]
       ]);
+    if (sh === 'updown') sh = R() < 0.6 ? 'up' : 'down';
     const up = cc(j, 'dh_end') === 'up' ? 1 : 0;
     if (sh === 'down') return { dh: { a: b, b: a, up } };
     if (sh === 'same') return { dh: { a, b: a, up } };
@@ -3752,8 +3753,9 @@ input[type="range"] {
         (cc(j, 'dh_first') === 'note' ? 'note' : 'root') +
         ' + ' +
         { octave: 'octave', third: '3rd', seventh: '7th', fifth: '5th', random: 'random' }[cc(j, 'dh_second')] +
-        ({ down: ' · high→low', same: ' · same note', step: ' · step up', random: ' · mixed' }[cc(j, 'dh_shape')] ||
-          '') +
+        ({ down: ' · high→low', same: ' · same note', step: ' · step up', updown: ' · up/down', random: ' · mixed' }[
+          cc(j, 'dh_shape')
+        ] || '') +
         (cc(j, 'dh_end') === 'up' ? ' ⤴' : '')
       );
     if (k === 'dive' || k === 'rise') {
@@ -3829,7 +3831,14 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'Movement',
       'How often the line leaves the root',
       ['root only', 'a little', 'moves', 'busy'],
-      'Octave, 5th and Double hit chips (Double hit on beats 2-4 from moves on)'
+      'Octave and 5th chips; the shapes of the Double hits (⚙ Shape)'
+    ],
+    [
+      'dh',
+      'Double hits',
+      'Two quick notes in one beat, on more beats as it goes up',
+      ['none', 'rare', 'some', 'lots'],
+      'Double hit chips on beats 2-4 (Movement picks their shapes)'
     ],
     [
       'col',
@@ -3860,7 +3869,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'The Endings section: phrase ending (Octave drop) and Fill'
     ]
   ];
-  const MACRO_DEF = { mv: 1, col: 1, sl: 1, dv: 1, tn: 2 };
+  const MACRO_DEF = { mv: 1, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 };
   function buildMacros(m) {
     const ch = [0, 1, 2, 3].map(() => [{ k: 'root', v: 0, w: 100 }]),
       add = (j, k, w, v = 0) => {
@@ -3880,16 +3889,10 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       add(2, 'octave', 30);
       add(2, 'fifth', 15);
       add(3, 'fifth', 15);
-      // the double hit starts showing up from 'moves', on beats 2 and 4 (never on beat 1: it would weaken the downbeat)
-      add(1, 'double', 15);
-      add(3, 'double', 10);
     }
     if (m.mv >= 3) {
       [0, 1, 2, 3].forEach(j => add(j, 'octave', 35));
       [1, 2, 3].forEach(j => add(j, 'fifth', 25));
-      add(1, 'double', 20);
-      add(2, 'double', 15);
-      add(3, 'double', 30);
       [1, 2, 3].forEach(j => {
         ch[j][0].w = 60;
       });
@@ -3939,7 +3942,19 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     // every bar (with Identical variation a chip drawn into the motif would repeat in all bars)
     const cc = [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT }));
     // double hits from Movement mix their shapes (low->high, high->low, same note, step up)
-    if (m.mv >= 2) cc.forEach(c => (c.dh_shape = 'random'));
+    // double hits: how many beats get one and how often (never beat 1: it would weaken the downbeat)
+    if (m.dh === 1) add(3, 'double', 25);
+    if (m.dh === 2) {
+      add(1, 'double', 25);
+      add(3, 'double', 40);
+    }
+    if (m.dh === 3) {
+      add(1, 'double', 45);
+      add(2, 'double', 30);
+      add(3, 'double', 70);
+    }
+    // ...and Movement sets which shapes they take: classic only, then high->low too, then all four
+    cc.forEach(c => (c.dh_shape = m.mv >= 3 ? 'random' : m.mv === 2 ? 'updown' : 'up'));
     if (m.dv === 1) {
       add(0, 'dive', 10);
       cc[0].pos_dive = '8';
@@ -4014,7 +4029,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     $('cols').hidden = simple;
     el.hidden = !simple;
     $('beatsHelp').textContent = simple
-      ? 'five controls build the chips; Advanced shows and edits them'
+      ? 'six controls build the chips; Advanced shows and edits them'
       : 'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
     $('simpleNote').hidden = true;
     if (!simple) return;
@@ -4027,7 +4042,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const note = $('simpleNote');
     note.hidden = !custom;
     note.textContent = custom
-      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these five.'
+      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these six.'
       : '';
   }
   $('modeSeg').addEventListener('click', e => {
@@ -4706,7 +4721,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
           ['down', 'High → low'],
           ['same', 'Same note twice'],
           ['step', 'Step up (next scale note)'],
-          ['random', 'Random mix']
+          ['updown', 'Mix: low → high and high → low'],
+          ['random', 'Mix of all four']
         ]) +
         ccSelect(j, 'dh_end', 'Second note ending', [
           ['straight', 'Straight'],
@@ -5789,7 +5805,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       dh_first: ['root', 'note'],
       dh_second: ['octave', 'fifth', 'third', 'seventh', 'random'],
       dh_end: ['straight', 'up'],
-      dh_shape: ['up', 'down', 'same', 'step', 'random'],
+      dh_shape: ['up', 'down', 'same', 'step', 'updown', 'random'],
       pos_dive: POS_OPTIONS.dive.map(([v]) => v),
       pos_rise: POS_OPTIONS.rise.map(([v]) => v),
       dive: ['6', '7', '8', '12', '0'],
