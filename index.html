@@ -220,9 +220,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     </div>
   </div>
 </div>
-<details class="lab" id="lab"><summary>Synth lab <small>pluck and acid playing along in the preview, to hear the bass in context · <span id="labOn">all off</span></small></summary><div class="main">
-    <div class="f" data-tip="Lab: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
-    <label class="f" data-tip="Volume of the lab synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
+<details class="lab" id="lab"><summary>Experimental <small>pluck and acid playing along in the preview, to hear the bass in context · <span id="labOn">all off</span></small></summary><div class="main">
+    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
+    <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
     <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
 </div>
@@ -637,7 +637,7 @@ async function renderLayer(kind){
   for(let i=0;i<N;i++)for(let c=0;c<CH;c++)v.setInt16(44+i*BA+c*2,Math.max(-1,Math.min(1,ch[c][i]))*32767,true);
   return out;
 }
-// ---------- lab synths (preview only) ----------
+// ---------- experimental synths (preview only) ----------
 // Pluck and Acid follow the key and lead scale, sit above the bass (high-passed) and come from the seed,
 // so the same line always gets the same parts. Each layer has its own re-roll counter (synSeed).
 // Follow the bass: each beat is built on the scale degree of the bass note on that beat, and the pluck gets
@@ -1205,7 +1205,7 @@ function start(d){
 // small API used by tests/test.html (and handy in the browser console)
 window.offbeater={get state(){return clone(st)},get song(){return clone(song)},setState(o){st=sanitize({...st,...o});toUI();regen(true)},generate:(opt)=>generate(null,opt||{}),
   events:sg=>events(sg||song),midi:legato=>midiFile(!!legato),validSong:sg=>validSong(sg),sanitize:s=>sanitize(legacy(s)),isTurnBar:(b,n)=>isTurnBar(b,n),scale:()=>({third:thirdIv(),seventh:seventhIv()}),synths:sg=>synthEvents(sg||song),scaleSet:()=>[...(SCALES[st.scale]||SCALES.phr)],
-  // renders the first bars of the lab synths offline (for tests): returns the left channel
+  // renders the first bars of the experimental synths offline (for tests): returns the left channel
   synthAudio:async(nb=2)=>{const sx=sixteenth(),oc=new OfflineAudioContext(2,Math.round(nb*16*sx*44100),44100),save=[ctx,master,synBus,synDelay];
     ctx=oc;master=oc.createGain();master.gain.value=0.55;master.connect(oc.destination);synBus=oc.createGain();synBus.connect(master);synDelay=null;
     try{for(let b=0;b<nb;b++)scheduleSynths(b,b*16*sx,sx,true)}finally{[ctx,master,synBus,synDelay]=save}
