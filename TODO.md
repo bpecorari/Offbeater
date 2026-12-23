@@ -1,14 +1,25 @@
 # To do
 
-## Ideas waiting for a decision
-- **Velocity / accents** (MIDI is always velocity 100 today). Options: keep fixed; optional accents (second note of the Double hit, start of phrase); velocity per chip.
+## Ideas
+- **Smarter chaos** (partly done: the Mild chaos button and chaos in Simple mode). Still open:
+  - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
+  - keep the root on top in at least 3 of the 4 beats in full chaos too;
+  - a budget of 1-2 effects per line in full chaos;
+  - a chaos amount slider.
+- **Arrangement export**: intro with body only, bass entry, break and return, instead of one loop.
+- **Line link**: the whole setup in the URL, so whoever opens it hears the same line.
+- **A/B** between the current and the previous line; solo/mute per layer.
+- **Learn from 👍/👎**: nudge the weights towards what the user likes.
+- **Subgenre profiles** (Full on, Night, Progressive, Tribal).
+- **Short fill for the small ending** (one beat: roll or stutter on beat 4, kick on beat 3 kept).
+- **Hear an ending** (▶ on the ending chips, like the beat chips).
 
-## Refactoring (plan to be approved before starting)
-- Split the code into theory, generator, audio, midi, storage and ui, still building a single `index.html`.
-- Make the generator pure: `generate(config, seed)` without reading the global state.
-- One beat format, e.g. `{type, interval, articulation}`, instead of numbers, strings and objects.
-- Stop `applyScale()` from mutating `NOTES`, `CHIPS` and `DH_SECOND`.
-- Pass the audio context as a parameter instead of swapping the global `ctx` in `renderLayer()`.
-- Remove dead code after confirming it is unused (`.knob` CSS, the `only` parameter of `midiFile`, `const p` in `generate`).
-- Clearer names, shorter lines.
-- Evaluate TypeScript, ESLint, Prettier and CI.
+## Done
+- Velocity / accents (Off, Groove, Strong), in the MIDI and in the preview.
+- Drag Line / Dive / Body out as MIDI (Chrome and Edge).
+
+## Refactoring
+See the commit history from "Refactor:" on. Still open after that pass:
+- A pure generator `generate(config, seed)` that does not read the global state (today it reads `st` in the rules and draw functions).
+- One beat format, e.g. `{type, interval, articulation}`, instead of numbers, strings and objects. It changes the saved songs, so it needs a migration.
+- TypeScript and CI.
