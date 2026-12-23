@@ -34,6 +34,7 @@ button,select,input{font:inherit;color:inherit}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
 .tb[aria-pressed=true]{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
+.chip .hear{color:var(--acc)!important;font-size:11px}
 .hic{color:#8a8490;cursor:pointer}.hic:hover,.hic.on{color:var(--acc)}.hic.off{opacity:.35;cursor:default}.hic.ph2{color:#b9a7ff}.hic.ph2:hover,.hic.ph2.on{color:var(--acc)}
 .why.pop{position:absolute;z-index:900;width:min(480px,calc(100vw - 24px));box-shadow:0 12px 32px rgba(0,0,0,.55);max-height:70vh;overflow:auto}.why.pop.peek .trc{display:none}
 .topset .ckr{align-self:flex-end;height:36px}
@@ -312,6 +313,8 @@ const applyArt=(b,j,a)=>{if((a==='s1'||a==='s2')&&typeof b[j]==='number'){let s=
 // draw lists: [key, weight] pairs from the chips (v=0: every bar / motif, v=1: turnaround bars only)
 const chipList=(j,v)=>(st.ch[j]||[]).filter(c=>c.v===v&&c.w>0).sort((a,b)=>b.w-a.w).map(c=>[c.k,c.w]);
 const motifList=j=>chipList(j,0),turnList=j=>chipList(j,1);
+// the share of a chip in words, as a producer would say it; the exact % stays in the tooltip
+const pctWord=p=>p>=95?'always':p>=55?'often':p>=25?'sometimes':'rare';
 const pctOf=(list,k)=>{const t=list.reduce((a,[,x])=>a+x,0),f=list.find(([v])=>v===k);return f&&t?Math.round(f[1]/t*100):0};
 function pickW(R,list){let t=0;for(const [,w] of list)t+=w;if(!t)return null;let r=R()*t;for(const [v,w] of list){r-=w;if(r<0)return v}return list[list.length-1][0]}
 // chips that sound clearly above the root on beat j. In high keys with keepLow on, the 5th and 7th are played an octave
@@ -842,8 +845,8 @@ const chipsIn=(j,v)=>(st.ch[j]||[]).filter(c=>c.v===v).sort((a,b)=>b.w-a.w);
 function chipHTML(j,c,list){const {k,v,w}=c,id=j+':'+k,nm=CHIPS[k][0],nt=NOTES.find(n=>n[0]===k),sum=artSum(j,k),key=`${j}:${k}:${v}`;
   const pc=pctOf(list.map(x=>[x.k,x.w]),k);
   return `<div class="chip on${v?' vr':''}" data-j="${j}" data-k="${k}" data-v="${v}" data-hl="${k==='motif'?'':id}">
-<div class="ctop"><div class="cm"><b>${nm}${nt?` <span class="nm" data-nm="${k}"></span>`:''}</b><small><span class="pc" data-pc="${key}">${pc}%</span> · <span data-cnt="${v?'v':'m'}${id}">0×</span>${sum?' · '+sum:''}</small></div>
-${k==='motif'?'':`<button type="button" class="mv" data-mv="${key}" aria-label="Move ${nm} to ${v?'Every bar':'Turnaround'}" data-tip="Move to ${v?'Every bar':'Turnaround'}">${v?'↑':'↓'}</button>`}${HAS_SETTINGS[k]?`<button type="button" class="pl" data-cfg="${id}" aria-expanded="false" aria-label="Settings: ${nm} on ${BEAT_NAMES[j]}">⚙</button>`:''}<button type="button" class="x" data-rm="${key}" aria-label="Remove ${nm} from ${BEAT_NAMES[j]}">×</button></div>
+<div class="ctop"><div class="cm"><b>${nm}${nt?` <span class="nm" data-nm="${k}"></span>`:''}</b><small><span class="pc" data-pc="${key}" data-tip="${pc}% of the draws on this beat">${pctWord(pc)}</span> · <span data-cnt="${v?'v':'m'}${id}">0×</span>${sum?' · '+sum:''}</small></div>
+${k==='motif'||k==='fill'?'':`<button type="button" class="mv hear" data-hear="${j}:${k}" aria-label="Hear ${nm} on ${BEAT_NAMES[j]}" data-tip="Hear it: 2 bars of the motif with ${nm} on ${BEAT_NAMES[j]}">▶</button>`}${k==='motif'?'':`<button type="button" class="mv" data-mv="${key}" aria-label="Move ${nm} to ${v?'Every bar':'Turnaround'}" data-tip="Move to ${v?'Every bar':'Turnaround'}">${v?'↑':'↓'}</button>`}${HAS_SETTINGS[k]?`<button type="button" class="pl" data-cfg="${id}" aria-expanded="false" aria-label="Settings: ${nm} on ${BEAT_NAMES[j]}">⚙</button>`:''}<button type="button" class="x" data-rm="${key}" aria-label="Remove ${nm} from ${BEAT_NAMES[j]}">×</button></div>
 <input type="range" class="w" min="0" max="100" step="5" value="${w}" data-w="${key}" aria-label="Weight of ${nm} on ${BEAT_NAMES[j]}${v?' (turnaround)':''}"></div>`}
 function renderRows(){
   const area=(j,v)=>{const list=chipsIn(j,v),have=new Set(list.map(c=>c.k)),opts=(v?VCOLS[j]:COLS[j]).filter(k=>!have.has(k)),key=j+':'+v;
@@ -855,9 +858,20 @@ function renderRows(){
   segSet('turnSeg',st.turnEvery);segSet('variationSeg',st.variation);$('rules').checked=!!st.rules;$('keepLow').checked=!!st.keepLow;
   if(song)updateChipInfo(null,song.root,null);
 }
+let hearT=0;
+async function hearChip(j,k){
+  if(playing)stop();
+  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){say('The browser did not allow audio.');return}
+  const saved=st;let tmp;
+  try{st={...clone(st),ch:st.ch.map((l,i)=>i===j?[{k,v:0,w:100}]:l.filter(c=>c.v===0)),variation:0,turnEvery:'0',locked:[],bars:8};tmp=generate(null,{seed:saved.seed})}finally{st=saved}
+  master=ctx.createGain();master.gain.value=0.55;const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);bodyBus=ctx.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);synBus=null;synDelay=null;
+  const keep=song,m=master,T0=ctx.currentTime+0.08,bar=16*sixteenth();song=tmp;try{scheduleBar(0,T0);scheduleBar(0,T0+bar)}finally{song=keep}
+  clearTimeout(hearT);hearT=setTimeout(()=>{try{m.disconnect()}catch(e){}},(2*bar+0.4)*1000);
+  say(`${CHIPS[k][0]} on ${BEAT_NAMES[j]}: 2 bars of the motif with it forced (your line is unchanged).`)}
 function setCh(j,list,msg){pushHist();st.ch=st.ch.map((l,i)=>i===j?list:l);renderRows();regen(true);if(msg)say(msg)}
 const beatsBox=document.querySelector('.ing');
 beatsBox.addEventListener('click',e=>{
+  const hb=e.target.closest('[data-hear]');if(hb){const [j,k]=hb.dataset.hear.split(':');hearChip(+j,k);return}
   const as=e.target.closest('[data-artset]');
   if(as){const [j,k,f,v]=as.dataset.artset.split(':');pushHist();const art=clone(st.art);art[+j][k]={...ART_DEFAULT,...(art[+j][k]||{}),[f]:v};if(f==='entry'&&v==='above')art[+j][k].end='straight';if(f==='end'&&v==='up'&&art[+j][k].entry==='above')art[+j][k].entry='straight';
     st.art=art;regen(true);refreshChips();document.querySelectorAll('.cfg').forEach(syncCfg);say(`${BEAT_NAMES[+j]}, ${CHIPS[k][0]}: ${ART_OPTIONS[f].find(x=>x[0]===v)[1].toLowerCase()}.`);return}
@@ -883,7 +897,7 @@ beatsBox.addEventListener('drop',e=>{if(!dragC)return;const a=e.target.closest('
   moveChip(+a.dataset.j,dragC.dataset.k,+dragC.dataset.v,+a.dataset.v)});
 // weight slider: live percentage while dragging; on release it saves, re-sorts and regenerates (zero removes the chip)
 beatsBox.addEventListener('input',e=>{const t=e.target.closest('[data-w]');if(!t)return;const [j,k,v]=t.dataset.w.split(':');
-  const list=chipsIn(+j,+v).map(c=>[c.k,c.k===k?+t.value:c.w]);list.forEach(([kk])=>{const el=document.querySelector(`[data-pc="${j}:${kk}:${v}"]`);if(el)el.textContent=pctOf(list,kk)+'%'})});
+  const list=chipsIn(+j,+v).map(c=>[c.k,c.k===k?+t.value:c.w]);list.forEach(([kk])=>{const el=document.querySelector(`[data-pc="${j}:${kk}:${v}"]`),p=pctOf(list,kk);if(el){el.textContent=pctWord(p);el.dataset.tip=p+'% of the draws on this beat'}})});
 beatsBox.addEventListener('change',e=>{const t=e.target.closest('[data-w]');if(!t)return;e.stopPropagation();const [j,k,v]=t.dataset.w.split(':'),w=+t.value;
   if(!w){setCh(+j,st.ch[+j].filter(c=>!(c.k===k&&c.v===+v)),`${BEAT_NAMES[+j]}: ${CHIPS[k][0]} removed (weight zero).`);return}
   const l=st.ch[+j].map(c=>c.k===k&&c.v===+v?{...c,w}:c);const list=l.filter(c=>c.v===+v).map(c=>[c.k,c.w]);
