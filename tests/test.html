@@ -148,6 +148,8 @@ function run(){
   check('Keyboard: Enter on a bar selects it, Enter on a lock locks it',()=>{const key=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.focus();el.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}))};
     O.setState({locked:[]});key('[data-bar="1"]');const t=D.getElementById('msg').textContent;key('[data-lock="1"]');const ok=/Bar 2 selected/.test(t)&&O.state.locked[1]===true;O.setState({locked:[]});return ok||t});
 
+  check('Simple mode: the five controls sit side by side in a grid',()=>{O.setState({mode:'simple'});const el=D.getElementById('simple'),ok=w.getComputedStyle(el).display==='grid';O.setState({mode:'advanced'});return ok||'Simple controls are not laid out as a grid'});
+
   try{if(savedFavs==null)w.localStorage.removeItem('offbeater_favs');else w.localStorage.setItem('offbeater_favs',savedFavs)}catch(e){}
 
   // ---- MIDI file ----
