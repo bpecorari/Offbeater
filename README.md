@@ -2,25 +2,24 @@
 
 A small browser tool for learning how full on psytrance offbeat basslines are built.
 
-You choose what can happen on each beat (root, octave jumps, dives, slides, double hits…) and how often. Offbeater builds a repeating motif with turnarounds at the end of each phrase, and explains why each note is there and which options were left out because they usually don't sound good.
+You choose what can happen on each beat (root, octave jumps, dives, slides, double hits…) and how often. Offbeater builds a repeating motif with an ending gesture closing each phrase, and explains why each note is there and which options were left out because they usually don't sound good.
 
 **Try it:** open `index.html` in any browser, or use the GitHub Pages link of this repo.
 
 ## What it does
 
-- Per-beat options with weights, plus turnaround options that only play at the end of a phrase
+- Per-beat options with weights for the motif, plus endings that close each phrase
 - Lead scale (Phrygian, Phrygian dominant, Harmonic minor, Natural minor): the bass adapts its 3rd, 7th and slides to your melody; roots from D0 to D#1 (Ableton names)
-- Surprise button: shuffles chips and settings to discover new ideas
 - Preview drums (kick, hat, clap, shaker) and a Reset all button
 - Experimental synths in the preview only (pluck and acid), in a collapsed Experimental section at the bottom: they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
-- Beats in two modes: Simple (four controls: Movement, Color, Slides, Turnaround build the chips) and Advanced (one box per beat with the motif; ▶ hears a chip; weights in words)
+- Beats in two modes: Simple (five controls: Movement, Color, Bends, Dives, Endings build the chips; the chaos buttons move them) and Advanced (one box per beat with the motif; ▶ hears a chip; weights in words)
 - Endings close each phrase: a small one on the last beat (double hit, rise, dive, octave drop) and a big one that can take beats 3 and 4 (fills). 13 fill types; fills contrast with the motif (busy motif, sparse fill) and never repeat twice in a row
 - Accents (Off / Groove / Strong): velocity per note in the MIDI and the preview
 - Drag a part (Line, Dive, Body) straight into Ableton as a 1-track MIDI (Chrome and Edge)
 - Three generate buttons: Generate (new seed), Mild chaos (changes 1-2 beats with musical rules) and Chaos (shuffles chips and settings)
-- Starts empty (a plain root line); presets are in the Presets tab
+- Starts in Simple mode; presets are in the Presets tab
 - Optional "musical rules" that filter out combinations that usually sound off
-- A panel that explains every bar, beat by beat
+- An ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock icons per bar and per phrase, all usable from the keyboard
 - Browser preview (bass, dive layer and a soft "body" layer)
 - Export: MIDI (pitch bend or legato) and WAV stems in a .zip
 
@@ -33,7 +32,7 @@ This was built with a lot of help from AI by someone who is new to psytrance pro
 Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts). Rough map of the script:
 
 - **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`
-- **Engine**: `generate()` builds the motif, repeats it, applies variations and turnarounds; `drawOne()` / `drawBar4()` do the weighted draw per beat; `fixAll()` is the final musical-rules pass
+- **Engine**: `generate()` builds the motif, repeats it, applies variations and endings (`endKind()`); `drawOne()` / `drawBar4()` do the weighted draw per beat; `fixAll()` is the final musical-rules pass
 - **Experimental synths**: `synthEvents()` builds the pluck and acid parts (2-bar cells, phrases twice the bass phrase) from the seed; `scheduleSynths()` plays them with the bass (preview only)
 - **Sound**: `events()` turns bars into notes; `voice()` / `bodyVoice()` and the drum functions are the preview synth; `renderLayer()` renders the WAV stems
 - **Export**: `midiFile()` and a tiny `zip()` writer
@@ -43,7 +42,7 @@ Everything lives in a single file, `index.html` (no build step, no dependencies 
 
 ## Tests
 
-`tests/test.html` checks the engine: musical rules, fixed positions, turnarounds, lead scales, MIDI export, determinism and migration of old saves. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request.
+`tests/test.html` checks the engine: musical rules, fixed positions, endings and fills, lead scales, accents, keyboard access, MIDI export, determinism and migration of old saves. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request.
 
 ## License
 

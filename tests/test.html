@@ -135,7 +135,7 @@ function run(){
     for(const k of ['mv','col','sl','dv','tn'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
-  check('Lab synths: every note is in the lead scale, above the bass, and the same seed gives the same parts',()=>{
+  check('Experimental synths: every note is in the lead scale, above the bass, and the same seed gives the same parts',()=>{
     const bad=[];for(const sc of ['phr','phrdom','hm','nm'])for(const mode of ['follow','free']){O.setState({scale:sc,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',v:0,w:50},{k:'fifth',v:0,w:30},{k:'seventh',v:0,w:20},{k:'third',v:0,w:20}])});
       const sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.scaleSet(),ok=p=>SC.includes(((p-sg.root)%12+12)%12);
       const notes=[...ev.pluck.map(n=>n.p),...ev.acid.map(n=>n.p)];
