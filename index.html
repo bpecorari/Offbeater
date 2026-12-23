@@ -285,7 +285,7 @@ const thirdIv=()=>st.scale==='phrdom'?4:3,seventhIv=()=>st.scale==='hm'?11:10;
 const inScale=iv=>(SCALES[st.scale]||SCALES.phr).includes(((iv%12)+12)%12);
 // Rise: glides up into the root (or root to octave); settings come from the chip's gear
 function makeRise(R,j){
-    const m=cc(j,'rise_from'),up=m==='random'?R()<0.65:m!=='octave',i2=m==='random'?[3,5,7][Math.floor(R()*3)]:+m;
+    const m=cc(j,'rise_from'),up=m==='random'?R()<0.65:m!=='octave',i2=m==='random'?[4,5,7][Math.floor(R()*3)]:+m;
     const entry=cc(j,'rise_start')==='random'?(R()<0.5?'kick':'off'):cc(j,'rise_start');
     return {rise:{beat:j,from:up?-i2:0,to:up?0:12,entry}}}
 
@@ -487,7 +487,7 @@ function edOpts(j,cur){
   o.push(['n:0',`Root ${noteLabel(R)}`]);
   NOTES.forEach(([,v,l,t])=>o.push(['n:'+v,`${l} · ${noteLabel(R+effIv(v,R))} (${t})`]));
   [6,7,8,12].forEach(v=>o.push(['d:'+v,`Dive from ${noteLabel(R+v)} (${DIVE_NAMES[v]})`]));
-  o.push(['tw:-7',`Rise: from a 5th below (${noteLabel(R-7)})`],['tw:-5',`Rise: from a 4th below (${noteLabel(R-5)})`],['tw:-3',`Rise: from a 3rd below (${noteLabel(R-3)})`],['tw:o',`Rise: from the root to the octave (${noteLabel(R+12)})`]);
+  o.push(['tw:-7',`Rise: from a 5th below (${noteLabel(R-7)})`],['tw:-5',`Rise: from a 4th below (${noteLabel(R-5)})`],['tw:-4',`Rise: from a major 3rd below (${noteLabel(R-4)}, the scale's minor 6th)`],['tw:o',`Rise: from the root to the octave (${noteLabel(R+12)})`]);
   o.push([`n:${thirdIv()+12}`,`High ${CHIPS.third[0].toLowerCase()} · ${noteLabel(R+thirdIv()+12)} (an octave up)`],['drop',`Octave drop · ${noteLabel(R+12)} falling`]);
   [[0,12],[0,thirdIv()],[0,seventhIv()],[thirdIv(),12],[12,0]].forEach(([a,b])=>o.push(['dh:'+a+':'+b,`Double hit: ${noteLabel(R+effIv(a,R))} + ${noteLabel(R+effIv(b,R))}`]));
   if(j>=2)Object.entries(FILL_NAMES).forEach(([k,l])=>o.push(['f:'+k,`Fill: ${l} (beats 3 and 4)`]));
@@ -845,7 +845,7 @@ function cfgHTML(k,j){
   if(NOTE_KEYS.includes(k)){const alt=k==='third'?ccSelect(j,'third_reg','Register',[['random','Random (high when it follows the root)'],['low','Low'],['high','High (an octave up)']]):'';const seg=(f,l)=>`<div class="sg" data-f="${f}"><span>${l}</span><div>${ART_OPTIONS[f].map(([v,t])=>`<button type="button" data-artset="${j}:${k}:${f}:${v}">${t}</button>`).join('')}</div></div>`;
     return alt+seg('entry','Entry')+seg('dist','Distance')+seg('end','Ending')+seg('freq','How often')+`<p class="nt">From above = slide: starts above and falls to the note on the next kick (the ending stays straight). Only for this note on this beat.</p>`}
   if(k==='dive')return posSelect('dive',j)+ccSelect(j,'dive','Starts from',[['6','Tritone'],['7','5th'],['8','Minor 6th'],['12','Octave'],['0','Random']])+ccSelect(j,'dshape','Shape',[['linear','Linear'],['fast','Fast fall'],['hold','Hold and fall'],['random','Random']])+POS_NOTE+'<p class="nt">Settings apply to this beat only. Ends on the root at the next kick.</p>';
-  if(k==='rise')return posSelect('rise',j)+ccSelect(j,'rise_from','Starts from',[['random','Random'],['3','3rd below'],['5','4th below'],['7','5th below'],['octave','Root, up to the octave']])+ccSelect(j,'rise_start','Starts on',[['random','Random'],['kick','The kick'],['off','The offbeat']])+POS_NOTE+'<p class="nt">Settings apply to this beat only. Reaches the target on the next kick.</p>';
+  if(k==='rise')return posSelect('rise',j)+ccSelect(j,'rise_from','Starts from',[['random','Random'],['4','Major 3rd below (minor 6th)'],['5','4th below'],['7','5th below'],['octave','Root, up to the octave']])+ccSelect(j,'rise_start','Starts on',[['random','Random'],['kick','The kick'],['off','The offbeat']])+POS_NOTE+'<p class="nt">Settings apply to this beat only. Reaches the target on the next kick.</p>';
   if(k==='double')return ccSelect(j,'dh_first','First note (3rd 16th)',[['root','Root'],['note','Random from this beat\'s notes']])+ccSelect(j,'dh_second','Second note (4th 16th)',[['octave','Octave'],['fifth','5th'],['third','3rd'],['seventh','7th'],['random','Random (octave more often)']])+ccSelect(j,'dh_end','Second note ending',[['straight','Straight'],['up','Rises at the end']])+'<p class="nt">Two dry attacks, no glide between them. Settings apply to this beat only.</p>';
   if(k==='fill')return '<span class="nt">Fill types in the draw</span>'+FILL_RAND.map(v=>`<label class="ck"><input type="checkbox" data-pool="${v}">${cap(FILL_NAMES[v])}</label>`).join('')+'<p class="nt">Takes beats 3 and 4, no kick. As a turnaround chip it plays at the end of the phrase.</p>';
   return '';
@@ -930,7 +930,7 @@ function chaos(){
   const ENT=['straight','straight','below','above'],FIM=['straight','straight','up'];
   st.art=[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,{entry:pick(ENT),dist:pick(['1','2','both']),end:pick(FIM),freq:pick(['sometimes','always'])}])));
   st.art.forEach(a=>Object.values(a).forEach(x=>{if(x.entry==='above')x.end='straight'}));
-  st.cc=[0,1,2,3].map(()=>({...CC_DEFAULT,dive:pick(['6','7','8','12','0']),dshape:pick(['linear','fast','hold','random']),rise_from:pick(['random','3','5','7','octave']),rise_start:pick(['random','kick','off']),third_reg:pick(['random','low','high']),dh_first:pick(['root','note']),dh_second:pick(['octave','fifth','third','seventh','random']),dh_end:pick(['straight','up'])}));
+  st.cc=[0,1,2,3].map(()=>({...CC_DEFAULT,dive:pick(['6','7','8','12','0']),dshape:pick(['linear','fast','hold','random']),rise_from:pick(['random','4','5','7','octave']),rise_start:pick(['random','kick','off']),third_reg:pick(['random','low','high']),dh_first:pick(['root','note']),dh_second:pick(['octave','fifth','third','seventh','random']),dh_end:pick(['straight','up'])}));
   st.turnEvery=pick(['4','4','8','loop']);st.variation=pick([0,1,1,2]);
   st.seed=Math.floor(r()*99999)+1;
 }
@@ -1066,9 +1066,10 @@ function sanitize(s){
   if(['4','8','loop','0'].includes(String(s.turnEvery)))o.turnEvery=String(s.turnEvery);
   if([0,1,2].includes(+s.variation)&&s.variation!==undefined)o.variation=+s.variation;
   if(s.rules!==undefined)o.rules=s.rules?1:0;
-  const ccOK={third_reg:['random','low','high'],dh_first:['root','note'],dh_second:['octave','fifth','third','seventh','random'],dh_end:['straight','up'],pos_dive:POS_OPTIONS.dive.map(([v])=>v),pos_rise:POS_OPTIONS.rise.map(([v])=>v),dive:['6','7','8','12','0'],dshape:['linear','fast','hold','random'],rise_from:['random','3','5','7','octave'],rise_start:['random','kick','off']};
+  const ccOK={third_reg:['random','low','high'],dh_first:['root','note'],dh_second:['octave','fifth','third','seventh','random'],dh_end:['straight','up'],pos_dive:POS_OPTIONS.dive.map(([v])=>v),pos_rise:POS_OPTIONS.rise.map(([v])=>v),dive:['6','7','8','12','0'],dshape:['linear','fast','hold','random'],rise_from:['random','4','5','7','octave'],rise_start:['random','kick','off']};
   const old={pos_dive:(s.pos||{}).dive,pos_rise:(s.pos||{}).rise,dive:s.dive,dshape:s.dshape,rise_from:s.rise_from,rise_start:s.rise_start};
-  o.cc=[0,1,2,3].map(j=>Object.fromEntries(Object.keys(CC_DEFAULT).map(k=>{const v=String(Array.isArray(s.cc)?((s.cc[j]||{})[k]):old[k]);return [k,ccOK[k].includes(v)?v:CC_DEFAULT[k]]})));
+  // rise_from '3' (3 semitones below the root) is outside all four lead scales: older saves move to '4' (the minor 6th)
+  o.cc=[0,1,2,3].map(j=>Object.fromEntries(Object.keys(CC_DEFAULT).map(k=>{let v=String(Array.isArray(s.cc)?((s.cc[j]||{})[k]):old[k]);if(k==='rise_from'&&v==='3')v='4';return [k,ccOK[k].includes(v)?v:CC_DEFAULT[k]]})));
   const conv=a=>{a=a||{};return {entry:['straight','below','above'].includes(a.entry)?a.entry:'straight',dist:['1','2','both'].includes(String(a.dist))?String(a.dist):'1',end:a.end==='up'?'up':'straight',freq:a.freq==='sometimes'?'sometimes':'always'}};
   if(Array.isArray(s.art)&&s.art.length===4)o.art=[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,conv((s.art[j]||{})[k])])));
   if(Array.isArray(s.pool)){const p=s.pool.filter(v=>FILL_RAND.includes(v));if(p.length)o.pool=p}
