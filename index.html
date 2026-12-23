@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offbeater</title>
-<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from a repeating motif plus turnarounds, per-beat weighted options, musical rules, a body layer, a looping preview and MIDI/WAV export.">
+<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from a repeating motif plus phrase endings, per-beat weighted options, musical rules, a body layer, a looping preview and MIDI/WAV export.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -34,6 +34,7 @@ button,select,input{font:inherit;color:inherit}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
 .tb[aria-pressed=true]{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
+.ends .endg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.endc{display:flex;flex-direction:column;gap:6px;background:var(--well);border:1px solid var(--line);border-radius:12px;padding:10px}.endc.big{border-color:rgba(255,179,71,.45)}.endc .eh small{color:var(--mute);margin-left:8px;font-size:12px}.endc .f{flex-direction:row;align-items:center;gap:8px;font-size:12px;color:var(--mute)}.endc .seg button{height:28px;font-size:12px}.echip{border:1px solid var(--line);border-radius:10px;background:var(--dev);padding:6px 8px}.echip .x{border:0;background:none;color:var(--mute);cursor:pointer;width:26px}.echip .w{width:100%}.fills summary{cursor:pointer;font-size:12px;color:var(--mute)}.fills .ck{display:inline-flex;gap:4px;margin:4px 10px 0 0;font-size:12px}#endsRow[hidden]{display:none}.echip .ctop{display:flex;align-items:center}.echip .cm{display:flex;gap:8px;align-items:baseline;flex:1}.echip .cm small{color:var(--mute);font-size:12px}.fills .nt{font-size:12px;color:var(--mute);margin:6px 0 0}.fills input{accent-color:var(--acc)}
 .tt{border:0;border-left:1px solid var(--line);background:transparent;color:#6d6773;width:26px;cursor:pointer;font-size:12px;font-weight:700}.tt.on{color:var(--turn)}.tt.fixed{display:grid;place-items:center;cursor:default}.tt:hover{color:var(--ink)}.tt.on:hover{color:var(--turn)}
 .tsep{font-size:11px;color:var(--turn);text-transform:uppercase;letter-spacing:.04em;margin-top:4px;border-top:1px dashed rgba(255,179,71,.4);padding-top:6px}
 .chip.vr{border-color:rgba(255,179,71,.45)}
@@ -198,12 +199,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
-        <div class="f" data-tip="Which bars use the turnaround chips instead of the motif. Turnaround bars are tinted in the piano roll.">Turnaround<span class="seg" id="turnSeg" role="group" aria-label="Turnaround every"><button type="button" data-v="4">every 4</button><button type="button" data-v="8">every 8</button><button type="button" data-v="loop">end of loop</button><button type="button" data-v="0">never</button></span></div>
     <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
     <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
 </div></div>
 <div class="roll">
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>T = turnaround bar</span><span>click a bar to select · drag to copy (Alt swaps)</span>
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>e / E = small / big ending</span><span>click a bar to select · drag to copy (Alt swaps)</span>
     <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
 </div>
@@ -211,8 +211,9 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 
 <div class="dev">
   <div class="main" aria-label="Main controls">
-    <div class="ing" aria-label="Motif and turnaround">
+    <div class="ing" aria-label="Motif and endings">
       <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><div class="cols" id="cols"></div></div>
+      <div class="row ends" id="endsRow"><h2>Endings <small>the gesture that closes each phrase · the big one wins when both fall on the same bar</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
   <div class="side">
@@ -249,7 +250,6 @@ const CHIPS={root:['Root','the tonic'],dive:['Dive','falls to the root'],rise:['
   ...Object.fromEntries(NOTES.map(([k,,n,t])=>[k,[n,t]]))};
 const ALL=['root',...NOTES.map(n=>n[0]),'dive','rise','double','drop','rest'];
 const COLS=[ALL,ALL,ALL,[...ALL,'fill']];
-const VCOLS=COLS.map(c=>['motif',...c]);
 const NOTE_KEYS=['root',...NOTES.map(n=>n[0])];
 const HAS_SETTINGS={dive:1,rise:1,double:1,fill:1,...Object.fromEntries(NOTE_KEYS.map(k=>[k,1]))};
 const ART_DEFAULT={entry:'straight',dist:'1',end:'straight',freq:'always'};
@@ -257,15 +257,15 @@ const ART_OPTIONS={entry:[['straight','Straight'],['below','From below'],['above
 const mkArt=o=>[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,{...ART_DEFAULT,...((o[j]||{})[k]||{})}])));
 const IV_TO_KEY={...Object.fromEntries(NOTES.map(n=>[n[1],n[0]])),4:'third',15:'third',16:'third',11:'seventh'};
 // presets: chips per beat as [key, weight]; first list = every bar (motif), second = turnaround
-const presetChips=(mot,vir)=>mot.map((l,j)=>[...l.map(([k,w])=>({k,v:0,w})),...(vir[j]||[]).map(([k,w])=>({k,v:1,w}))]);
+const presetChips=mot=>mot.map(l=>l.map(([k,w])=>({k,v:0,w})));
 const PRESETS={
-  double:{name:'Double hit',desc:'3rd reference: root rising at the end, double hit on beat 4; turnaround with octave drop and minor 3rd',ch:presetChips([[['root',100]],[['root',100]],[['root',100]],[['double',100]]],[[],[],[['drop',70],['motif',30]],[['third',70],['double',30]]]),every:'4',variation:0,art:mkArt([{root:{end:'up'}},{root:{end:'up'}},{root:{end:'up'}},{}])},
-  dive:{name:'Dive',desc:'1st reference: dive, octave jump and slides; fill at the end of the loop',ch:presetChips([[['root',75],['dive',25]],[['root',70],['octave',30]],[['root',60],['octave',25],['seventh',15]],[['root',100]]],[[],[],[],[['fill',100]]]),every:'loop',variation:1,art:mkArt([{},{},{},{root:{entry:'above',dist:'both'}}])},
-  groove:{name:'Groove',desc:'2nd reference: minor 3rd, rise at the end and scoop from below',ch:presetChips([[['root',70],['third',30]],[['octave',100]],[['root',100]],[['root',60],['third',40]]],[[],[],[],[['fill',50],['motif',50]]]),every:'8',variation:1,art:mkArt([{root:{end:'up'}},{},{root:{end:'up'}},{root:{entry:'below',freq:'sometimes'},third:{entry:'below',freq:'sometimes'}}])}
+  double:{name:'Double hit',desc:'3rd reference: root rising at the end, double hit on beat 4; octave drop to close every 4 bars, a fill every 16',ch:presetChips([[['root',100]],[['root',100]],[['root',100]],[['double',100]]]),end:{small:'4',big:'16',sl:[['drop',70],['none',30]],bl:[['fill',80],['drop',20]]},variation:0,art:mkArt([{root:{end:'up'}},{root:{end:'up'}},{root:{end:'up'}},{}])},
+  dive:{name:'Dive',desc:'1st reference: dive, octave jump and slides; double hit every 4 bars, fill at the end of the loop',ch:presetChips([[['root',75],['dive',25]],[['root',70],['octave',30]],[['root',60],['octave',25],['seventh',15]],[['root',100]]]),end:{small:'4',big:'loop',sl:[['double',60],['none',40]],bl:[['fill',100]]},variation:1,art:mkArt([{},{},{},{root:{entry:'above',dist:'both'}}])},
+  groove:{name:'Groove',desc:'2nd reference: minor 3rd, rise at the end and scoop from below; rise every 4 bars, fill every 8',ch:presetChips([[['root',70],['third',30]],[['octave',100]],[['root',100]],[['root',60],['third',40]]]),end:{small:'4',big:'8',sl:[['rise',50],['none',50]],bl:[['fill',60],['none',40]]},variation:1,art:mkArt([{root:{end:'up'}},{},{root:{end:'up'}},{root:{entry:'below',freq:'sometimes'},third:{entry:'below',freq:'sometimes'}}])}
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,tn:2}};
+const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence','stairs','triplets','walk','gap','stutter','callresp','longrise'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],variation:0,rules:1,art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,tn:2},end:{small:'4',big:'16',sl:[['double',60],['rise',20],['none',20]],bl:[['fill',70],['dive',30]]}};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -279,9 +279,18 @@ const FILL_NOTES={
   roll:[10,11,12,13,14,15].map(a=>[a,a+0.8,0]),
   octaveup:[[10,12,0],[12,14,12],[14,16,12]],
   gallop:[[8,9.7,0],[10,10.9,0],[11,11.9,0],[12,13.7,0],[14,14.9,0],[15,15.9,12]],
-  silence:[]
+  silence:[],
+  // new: octave staircase, triplets over 2 beats, walk on the scale's 2nd, gap on beat 4, 32nd stutter, low/high call and answer
+  stairs:[[8,8.8,0],[9,9.8,0],[10,10.8,7],[11,11.8,7],[12,12.8,12],[13,13.8,12],[14,14.8,12],[15,15.8,12]],
+  triplets:[0,1,2,3,4,5].map(i=>[8+i*4/3,8+i*4/3+1.1,i%3===2?12:0]),
+  walk:[[10,10.8,0],[11,11.8,'II'],[12,12.8,0],[13,13.8,'II'],[14,14.8,0],[15,15.8,'II']],
+  gap:[[10,10.9,0],[11,11.9,0]],
+  stutter:[[10,10.9,0],[11,11.9,0],...[0,1,2,3,4,5,6,7].map(i=>[12+i*0.5,12+i*0.5+0.4,i>=6?12:0])],
+  callresp:[[8,8.8,0],[9,9.8,0],[10,10.8,12],[11,11.8,12],[12,12.8,0],[13,13.8,0],[14,14.8,12],[15,15.8,12]]
 };
-const FILL_RAND=['eighths','roll','octaveup','gallop','longdive','silence'];
+const FILL_RAND=['eighths','roll','octaveup','gallop','longdive','silence','stairs','triplets','walk','gap','stutter','callresp','longrise'];
+// fill rule 3 (contrast): sparse fills for busy motifs, dense fills for simple motifs
+const FILL_SPARSE=['octaveup','longdive','silence','gap','longrise','stairs'],FILL_DENSE=['eighths','roll','gallop','triplets','walk','stutter','callresp'];
 
 // ---------- generator ----------
 function rngOf(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -321,7 +330,7 @@ const applyArt=(b,j,a)=>{if((a==='s1'||a==='s2')&&typeof b[j]==='number'){let s=
 // ---------- engine: structure (motif + turnaround) -> weighted draw per beat with musical rules ----------
 // draw lists: [key, weight] pairs from the chips (v=0: every bar / motif, v=1: turnaround bars only)
 const chipList=(j,v)=>(st.ch[j]||[]).filter(c=>c.v===v&&c.w>0).sort((a,b)=>b.w-a.w).map(c=>[c.k,c.w]);
-const motifList=j=>chipList(j,0),turnList=j=>chipList(j,1);
+const motifList=j=>chipList(j,0);
 // the share of a chip in words, as a producer would say it; the exact % stays in the tooltip
 const pctWord=p=>p>=95?'always':p>=55?'often':p>=25?'sometimes':'rare';
 const pctOf=(list,k)=>{const t=list.reduce((a,[,x])=>a+x,0),f=list.find(([v])=>v===k);return f&&t?Math.round(f[1]/t*100):0};
@@ -375,7 +384,7 @@ function drawOne(R,j,list,prev,needUp,nextList){
 function drawBar4(R,lists,base,prevBeat,src){
   const b=[],log=[],plain=[];let prev=prevBeat,needUp=false;
   for(let j=0;j<4;j++){
-    if(!lists[j]||!lists[j].length||(lists[j].length===1&&lists[j][0][0]==='motif')){b[j]=base?clone(base[j]):0;plain[j]=base?2:1;log[j]={src:src==='turn'?'motif':src,k:keyOf(b[j],j)||'root',keep:1};prev=b[j];needUp=false;continue}
+    if(!lists[j]||!lists[j].length||(lists[j].length===1&&lists[j][0][0]==='motif')){b[j]=base?clone(base[j]):0;plain[j]=base?2:1;log[j]={src:src==='turn'||src==='end'||src==='endbig'?'motif':src,k:keyOf(b[j],j)||'root',keep:1};prev=b[j];needUp=false;continue}
     const useMot=hasK(lists[j],'motif');
     const r=drawOne(R,j,lists[j],prev,needUp,j<3?lists[j+1]&&lists[j+1].length?lists[j+1]:motifList(j+1):motifList(0));
     if(r.k==='motif'||(useMot&&r.fb)){b[j]=base?clone(base[j]):0;plain[j]=base?2:1;log[j]={src,keptMotif:1,k:'motif',p:pctOf(lists[j],'motif'),veto:r.veto}}
@@ -399,14 +408,27 @@ function fixAll(bars,logs){
     }
     if(!ch)break}
 }
-function isTurnBar(b,n){const e=st.turnEvery;if(e==='0')return false;if(e==='loop')return b===n-1;return (b+1)%(+e)===0}
-const hasTurnChips=()=>[0,1,2,3].some(j=>turnList(j).length);
+// ---------- endings: the gesture that closes a phrase ----------
+// small ending: only the last beat (double hit, rise, dive, octave drop), e.g. every 4 bars
+// big ending: may take beats 3 and 4 (fills), e.g. every 16 bars; where both fall on the same bar, the big one wins
+const END_SMALL=['double','rise','dive','drop','none'],END_BIG=['fill','double','rise','dive','drop','none'];
+const END_DEF={small:'4',big:'16',sl:[['double',60],['rise',20],['none',20]],bl:[['fill',70],['dive',30]]};
+const endOf=()=>st.end||END_DEF;
+function endKind(b,n){const E=endOf(),hit=x=>x!=='0'&&(x==='loop'?b===n-1:(b+1)%(+x)===0);
+  if(E.bl.length&&hit(E.big))return 'big';if(E.sl.length&&hit(E.small))return 'small';return false}
+const isTurnBar=(b,n)=>!!endKind(b,n);
+const hasTurnChips=()=>{const E=endOf();return (E.sl.length&&E.small!=='0')||(E.bl.length&&E.big!=='0')};
+// the draw list of an ending for beat 4 ('none' keeps the motif beat)
+const endList=kind=>(kind==='big'?endOf().bl:endOf().sl).filter(([,w])=>w>0).map(([k,w])=>[k==='none'?'motif':k,w]);
 function generate(prev,opt){
   opt=opt||{};const keep=opt.keep||(b=>st.locked[b]);
   const R=rngOf(opt.seed??st.seed);
   const pool=Array.isArray(st.pool)&&st.pool.length?st.pool:FILL_RAND,pick=a=>a[Math.floor(R()*a.length)];
   // 1) motif: the base bar that repeats
-  const M=[0,1,2,3].map(motifList),V=[0,1,2,3].map(turnList);
+  const M=[0,1,2,3].map(motifList);let lastFill=null;
+  // fill rules: contrast with the motif (busy motif -> sparse fill) and never the same fill twice in a row
+  // busy = the motif bar really plays 2+ beats that are not a plain root
+  const pickFill=()=>{const busy=motifBar.b.slice(0,4).filter(x=>!isRoot(x)&&x!=='fillM').length>=2;const pref=pool.filter(f=>(busy?FILL_SPARSE:FILL_DENSE).includes(f)&&f!==lastFill),any=pool.filter(f=>f!==lastFill);const f=pick(pref.length&&R()<0.75?pref:any.length?any:pool);lastFill=f;return f};
   let motifBar=opt.motif&&opt.motif.b?clone(opt.motif):drawBar4(R,M,null,null,'motif');
   const bars=[],logs=[];
   for(let b=0;b<st.bars;b++){
@@ -419,14 +441,15 @@ function generate(prev,opt){
         for(let tries=0;tries<4;tries++){const L=[null,null,null,null];L[j]=M[j].filter(([k])=>k!=='fill'||j===3);const v=drawBar4(R,L,cur.b,j?cur.b[j-1]:pv,'variation');
           if(JSON.stringify(v.b[j])!==JSON.stringify(motifBar.b[j])||tries===3){cur.b[j]=v.b[j];cur.b[4][j]=v.b[4][j];cur.log[j]=v.log[j];break}}}}
       else if(st.variation===1&&b>0&&R()<0.35){const j=Math.floor(R()*4),L=[null,null,null,null];L[j]=M[j];const v=drawBar4(R,L,cur.b,j?cur.b[j-1]:pv,'variation');cur.b=v.b;cur.b[4]=cur.b[4].map((a,i)=>i===j?a:motifBar.b[4][i]);cur.log[j]=v.log[j]}}
-    if(isTurnBar(b,st.bars)&&hasTurnChips()){const v=drawBar4(R,V.map(l=>l.length?l:null),cur.b,pv,'turn');v.b[4]=v.b[4].map((a,i)=>V[i].length&&!v.log[i].keptMotif?a:cur.b[4][i]);cur={b:v.b,log:v.log.map((l,i)=>V[i].length?l:cur.log[i])}}
+    const ek=endKind(b,st.bars),EL=ek?endList(ek):[];
+    if(EL.length){const v=drawBar4(R,[null,null,null,EL],cur.b,pv,ek==='big'?'endbig':'end');v.b[4]=v.b[4].map((a,i)=>i===3&&!v.log[3].keptMotif?a:cur.b[4][i]);cur={b:v.b,log:v.log.map((l,i)=>i===3?l:cur.log[i])}}
     // fixed positions for dive/rise (gear)
-    const PL=st.turnEvery==='8'?8:st.turnEvery==='loop'?st.bars:4,pp=b%PL;
+    const PL=endOf().small==='8'?8:4,pp=b%PL;
     const POS={start:pp===0,'2':b%2===0,'8':b%8===0,end:pp===PL-1,loop:b===st.bars-1};
     for(const k of ['dive','rise'])for(let j=0;j<4;j++){const m=cc(j,'pos_'+k);if(m==='chip'||!POS[m]||!hasK(M[j],k))continue;
       cur.b[j]=beatOf(R,j,k);cur.b[4][j]='';cur.log[j]={src:'fixed',k,p:100,veto:[]}}
     // fill: takes beats 3 and 4
-    if(cur.b[3]==='fillM'){cur.b[2]={fill:pick(pool)};cur.b[3]='skip';cur.b[4][2]=cur.b[4][3]='';cur.log[2]={...cur.log[3]}}
+    if(cur.b[3]==='fillM'){cur.b[2]={fill:pickFill()};cur.b[3]='skip';cur.b[4][2]=cur.b[4][3]='';cur.log[2]={...cur.log[3]}}
     for(let j=0;j<4;j++)if(cur.b[j]==='fillM')cur.b[j]=0;
     bars.push(cur.b);logs.push(cur.log);
   }
@@ -447,7 +470,8 @@ function events(sg){
     if(x==='fill'||(x&&x.fill)){
       const ft=x==='fill'?sg.fill:x.fill;
       if(ft==='longdive'){pl.push({s:b*16+8,e:b*16+15.9,p:R,iv:12,t0:b*16+9,land:b*16+16});return}
-      (FILL_NOTES[ft]||FILL_NOTES.eighths).forEach(([a,e,iv])=>pl.push({s:b*16+a,e:b*16+e,p:R+iv}));return}
+      if(ft==='longrise'){pl.push({s:b*16+8,e:b*16+15.9,p:R,iv:-7,t0:b*16+9,land:b*16+15.5});return}
+      const II=(SCALES[st.scale]||SCALES.phr)[1];(FILL_NOTES[ft]||FILL_NOTES.eighths).forEach(([a,e,iv])=>pl.push({s:b*16+a,e:b*16+e,p:R+(iv==='II'?II:iv)}));return}
     if(x&&x.drop){pl.push({s:s+2,e:s+3.9,p:R+12,dn:6,tag:j+':drop'});return}
     if(x&&x.dh){const q=x.dh;pl.push({s:s+2,e:s+2.9,p:R+effIv(q.a,R),tag:j+':double'});const n2={s:s+3,e:s+3.9,p:R+effIv(q.b,R),tag:j+':double'};if(q.up){n2.up=4;n2.upLen=0.7}pl.push(n2);return}
     if(typeof x==='object'){const nn=x.n||0;pl.push({s:s+2,e:s+3.9,p:R+effIv(nn,R),iv:x.s,t0:slideStart(s,x.s),land:s+4,tag:j+':'+(nn===0?'root':IV_TO_KEY[nn]||'note'),tag2:j+':s'+x.s});return}
@@ -462,7 +486,7 @@ function events(sg){
 function bendAt(n,x){ // semitones above n.p at step x
   if(n.rise){if(x<n.hold)return n.from;const u=Math.min(1,(x-n.hold)/n.len);return n.from+(n.to-n.from)*u}
   if(n.dive){if(x<n.hold)return n.iv;const u=Math.min(1,(x-n.hold)/n.len);return n.sh==='fast'?n.iv*(1-u)**2:n.iv*(1-u)}
-  if(n.iv){if(x<n.t0)return n.iv;return Math.max(0,n.iv*(1-(x-n.t0)/(n.land-n.t0)))}
+  if(n.iv){if(x<n.t0)return n.iv;const v=n.iv*(1-Math.min(1,(x-n.t0)/(n.land-n.t0)));return n.iv>0?Math.max(0,v):Math.min(0,v)}
   let v=0;
   if(n.sc&&x<n.s+0.8)v-=n.sc*(1-Math.max(0,x-n.s)/0.8);
   if(n.dn&&x>n.e-1.6)v-=n.dn*Math.min(1,(x-(n.e-1.6))/1.6);
@@ -472,7 +496,7 @@ function bendAt(n,x){ // semitones above n.p at step x
 
 // ---------- per-beat editor (selected bar) ----------
 const DIVE_NAMES={6:'tritone',7:'5th',8:'minor 6th',12:'octave'};
-const FILL_NAMES={eighths:'8ths',roll:'16th roll',octaveup:'octave up',gallop:'gallop',longdive:'long dive',silence:'silence'};
+const FILL_NAMES={eighths:'8ths',roll:'16th roll',octaveup:'octave up',gallop:'gallop',longdive:'long dive',silence:'silence',stairs:'octave stairs',triplets:'triplets',walk:'walk on the 2nd',gap:'gap on beat 4',stutter:'32nd stutter',callresp:'call and answer',longrise:'long rise'};
 function edCur(x){
   if(x==='rest')return 'r';if(x==='skip')return 'skip';if(typeof x==='number')return 'n:'+x;
   if(x==='dive')return 'd:'+song.diveIv;if(x==='fill')return 'f:'+song.fill;
@@ -520,7 +544,7 @@ function edApply(j,v){
 function keyOf(x,j){if(x==='skip')return 'fill';if(x===0)return 'root';if(x==='rest')return 'rest';if(x==='dive'||(x&&x.d!==undefined))return 'dive';if(x&&x.rise)return 'rise';if(x&&x.dh)return 'double';if(x&&x.drop)return 'drop';
   if(x&&x.s!==undefined){const nn=x.n||0;return nn===0?'root':IV_TO_KEY[nn]||'note'}if(typeof x==='number')return IV_TO_KEY[x]||'note';return null}
 function updateChipInfo(pl,R,dv){
-  const cnt={};song.bars.forEach((bar,b)=>bar.slice(0,4).forEach((x,j)=>{const l=song.log&&song.log[b]&&song.log[b][j];const r=l&&l.src==='turn'?'v':'m';const k=l&&!l.keep&&l.src!=='motif'?l.k:keyOf(x,j);if(k)cnt[r+j+':'+k]=(cnt[r+j+':'+k]||0)+1;if(l&&l.src==='turn'&&l.k==='motif')cnt['v'+j+':motif']=(cnt['v'+j+':motif']||0)+1}));
+  const cnt={};song.bars.forEach((bar,b)=>bar.slice(0,4).forEach((x,j)=>{const l=song.log&&song.log[b]&&song.log[b][j];const r=l&&(l.src==='turn'||l.src==='end'||l.src==='endbig')?'v':'m';const k=l&&!l.keep&&l.src!=='motif'?l.k:keyOf(x,j);if(k)cnt[r+j+':'+k]=(cnt[r+j+':'+k]||0)+1;if(l&&l.src==='turn'&&l.k==='motif')cnt['v'+j+':motif']=(cnt['v'+j+':motif']||0)+1}));
   document.querySelectorAll('[data-cnt]').forEach(el=>el.textContent=(cnt[el.dataset.cnt]||0)+'×');
   document.querySelectorAll('[data-nm]').forEach(el=>{const nt=NOTES.find(n=>n[0]===el.dataset.nm);if(!nt)return;const c=el.closest('.chip'),m=nt[0]==='third'&&c?cc(+c.dataset.j,'third_reg'):'low';el.textContent=m==='high'?noteLabel(R+thirdIv()+12):m==='random'?noteLabel(R+thirdIv())+'/'+noteLabel(R+thirdIv()+12):noteLabel(R+effIv(nt[1],R))});
 }
@@ -536,7 +560,7 @@ function draw(){
   const W=svg.clientWidth||700,per=W<560?2:compact&&W>=900?8:4,G=30,steps=per*16,sw=(W-G)/steps;
   const ev=events(song),{pl,dv,cp}=ev,R=song.root;evCache={song,ev};
   const hiIv=Math.max(12,...dv.map(n=>n.iv),...pl.map(n=>n.p-R+(n.iv||0)+(n.up||0)));
-  const lo=R-1+Math.min(0,...dv.map(n=>n.rise?n.from:0),...pl.map(n=>n.p-R-(n.sc||0))),hi=R+hiIv+1,ph=compact?Math.max(3,Math.min(5,70/(hi-lo+1))):Math.max(6,Math.min(9,150/(hi-lo+1))),RH=(hi-lo+1)*ph,gap=26;
+  const lo=R-1+Math.min(0,...dv.map(n=>n.rise?n.from:0),...pl.map(n=>n.p-R-(n.sc||0)+Math.min(0,n.iv||0))),hi=R+hiIv+1,ph=compact?Math.max(3,Math.min(5,70/(hi-lo+1))):Math.max(6,Math.min(9,150/(hi-lo+1))),RH=(hi-lo+1)*ph,gap=26;
   const rows=Math.ceil(song.bars.length/per),H=rows*(RH+gap);
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
   let o='';
@@ -551,10 +575,10 @@ function draw(){
       const b=r*per+bb; if(b>=song.bars.length)break;
       const lk=st.locked[b];
       const bx=G+bb*16*sw,sel=selBar===b,drop=dropBar===b&&dragSrc!==b;
-      const tb=isTurnBar(b,song.bars.length)&&hasTurnChips();
+      const ekd=endKind(b,song.bars.length),tb=!!ekd;
       o+=`<rect data-bar="${b}" x="${bx}" y="-24" width="${16*sw}" height="${RH+24}" fill="${sel?'rgba(255,107,74,.07)':'transparent'}" style="cursor:grab"/>`;
-      if(tb)o+=`<rect x="${bx}" y="0" width="${16*sw}" height="${RH}" fill="var(--turn)" opacity=".13" pointer-events="none"/>`;
-      o+=`<text x="${bx+4}" y="-8" font-size="12" fill="${lk||sel?'var(--acc)':tb?'var(--turn)':'var(--mute)'}" pointer-events="none">${b+1}${tb?'<tspan font-weight="700"> T</tspan>':''}</text>`;
+      if(tb)o+=`<rect x="${bx}" y="0" width="${16*sw}" height="${RH}" fill="var(--turn)" opacity="${ekd==='big'?.2:.08}" pointer-events="none"/>`;
+      o+=`<text x="${bx+4}" y="-8" font-size="12" fill="${lk||sel?'var(--acc)':tb?'var(--turn)':'var(--mute)'}" pointer-events="none">${b+1}${tb?`<tspan font-weight="700"> ${ekd==='big'?'E':'e'}</tspan>`:''}</text>`;
       o+=`<g data-lock="${b}" transform="translate(${bx+(tb?34:22)},-19)" style="cursor:pointer" data-tip="${lk?'Unlock':'Lock'} bar ${b+1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk?'v2':'V3'}" fill="none" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk?'var(--acc)':'none'}" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/></g>`;
       o+=`<g data-rb="${b}" class="hic${lk?' off':''}" transform="translate(${bx+(tb?54:42)},-19)" data-tip="${lk?`Bar ${b+1} is locked`:`Re-roll bar ${b+1}`}">${IC_ROLL}</g>`;
       o+=`<g data-info="${b}" class="hic${whyBar===b?' on':''}" transform="translate(${bx+(tb?74:62)},-19)" aria-label="Why bar ${b+1} came out like this">${IC_INFO}</g>`;
@@ -676,9 +700,9 @@ const degSemi=d=>{const sc=SCALES[st.scale]||SCALES.phr,o=Math.floor(d/7);return
 const degOf=iv=>{const sc=SCALES[st.scale]||SCALES.phr,pc=((iv%12)+12)%12;for(const x of [0,-1,1,-2,2]){const i=sc.indexOf(((pc+x)%12+12)%12);if(i>=0)return i}return 0};
 let synCache={key:'',ev:null};
 // synth phrases are twice the bass phrase: patterns span 2 bars and change on every other turnaround
-function synTurn(b,N){const e=st.turnEvery;if(!isTurnBar(b,N))return false;return e==='4'||e==='8'?((b+1)/(+e))%2===0:true}
+function synTurn(b,N){const k=endKind(b,N),E=endOf();if(k==='big')return true;if(k!=='small'||(E.bl.length&&E.big!=='0'))return false;return ((b+1)/(+E.small))%2===0}
 function synthEvents(sg){
-  const key=JSON.stringify([sg.bars,sg.root,st.seed,st.scale,st.synMode,st.synSeed,st.turnEvery]);
+  const key=JSON.stringify([sg.bars,sg.root,st.seed,st.scale,st.synMode,st.synSeed,st.end]);
   if(synCache.key===key)return synCache.ev;
   const R=sg.root,N=sg.bars.length,{pl}=events(sg),follow=st.synMode!=='free';
   // what the bass does: the scale degree of its first note on each beat, and how many notes each bar has
@@ -840,7 +864,7 @@ addEventListener('scroll',hideTip,true);document.addEventListener('pointerdown',
 $('key').innerHTML=Array.from({length:14},(_,i)=>26+i).map(m=>`<option value="${m}">${abletonName(m)}</option>`).join('');
 // ---------- beats grid: each beat has an 'Every bar' box and a 'Turnaround' box of weighted chips ----------
 const BEAT_NAMES=['Beat 1','Beat 2','Beat 3','Beat 4'];
-const SRC_NAMES={motif:'motif',turn:'turnaround',variation:'motif variation',loose:'loose draw',fixed:'fixed position (settings)'};
+const SRC_NAMES={motif:'motif',turn:'turnaround',end:'small ending',endbig:'big ending',variation:'motif variation',loose:'loose draw',fixed:'fixed position (settings)'};
 let addOpen=null,edOpen=null;
 function artSum(j,k){
   if(k==='double')return (cc(j,'dh_first')==='note'?'note':'root')+' + '+{octave:'octave',third:'3rd',seventh:'7th',fifth:'5th',random:'random'}[cc(j,'dh_second')]+(cc(j,'dh_end')==='up'?' ⤴':'');
@@ -855,19 +879,18 @@ function chipHTML(j,c,list){const {k,v,w}=c,id=j+':'+k,nm=CHIPS[k][0],nt=NOTES.f
   const pc=pctOf(list.map(x=>[x.k,x.w]),k);
   return `<div class="chip on${v?' vr':''}" data-j="${j}" data-k="${k}" data-v="${v}" data-hl="${k==='motif'?'':id}">
 <div class="ctop"><div class="cm"><b>${nm}${nt?` <span class="nm" data-nm="${k}"></span>`:''}</b><small><span class="pc" data-pc="${key}" data-tip="${pc}% of the draws on this beat">${pctWord(pc)}</span> · <span data-cnt="${v?'v':'m'}${id}">0×</span>${sum?' · '+sum:''}</small></div>
-${k==='motif'||k==='fill'?'':`<button type="button" class="mv hear" data-hear="${j}:${k}" aria-label="Hear ${nm} on ${BEAT_NAMES[j]}" data-tip="Hear it: 2 bars of the motif with ${nm} on ${BEAT_NAMES[j]}">▶</button>`}${k==='motif'?'<span class="tt on fixed" data-tip="Turnaround only: keeps the motif beat">T</span>':`<button type="button" class="tt${v?' on':''}" data-mv="${key}" aria-pressed="${!!v}" aria-label="${nm}: turnaround only" data-tip="${v?'Plays only in turnaround bars. Click to play it every bar':'Click to play it only in turnaround bars (T)'}">T</button>`}${HAS_SETTINGS[k]?`<button type="button" class="pl" data-cfg="${id}" aria-expanded="false" aria-label="Settings: ${nm} on ${BEAT_NAMES[j]}">⚙</button>`:''}<button type="button" class="x" data-rm="${key}" aria-label="Remove ${nm} from ${BEAT_NAMES[j]}">×</button></div>
+${k==='motif'||k==='fill'?'':`<button type="button" class="mv hear" data-hear="${j}:${k}" aria-label="Hear ${nm} on ${BEAT_NAMES[j]}" data-tip="Hear it: 2 bars of the motif with ${nm} on ${BEAT_NAMES[j]}">▶</button>`}${HAS_SETTINGS[k]?`<button type="button" class="pl" data-cfg="${id}" aria-expanded="false" aria-label="Settings: ${nm} on ${BEAT_NAMES[j]}">⚙</button>`:''}<button type="button" class="x" data-rm="${key}" aria-label="Remove ${nm} from ${BEAT_NAMES[j]}">×</button></div>
 <input type="range" class="w" min="0" max="100" step="5" value="${w}" data-w="${key}" aria-label="Weight of ${nm} on ${BEAT_NAMES[j]}${v?' (turnaround)':''}"></div>`}
 function renderRows(){
   // one box per beat: the chips without T are the motif (every bar); chips with T replace them in turnaround bars
-  const box=j=>{const m=chipsIn(j,0),t=chipsIn(j,1),haveM=new Set(m.map(c=>c.k)),haveT=new Set(t.map(c=>c.k)),
-      optsM=COLS[j].filter(k=>!haveM.has(k)),optsT=VCOLS[j].filter(k=>!haveT.has(k)),kM=j+':0',kT=j+':1';
+  const box=j=>{const m=chipsIn(j,0),haveM=new Set(m.map(c=>c.k)),optsM=COLS[j].filter(k=>!haveM.has(k)),kM=j+':0';
     return `<div class="area" data-j="${j}">`+(m.length?m.map(c=>chipHTML(j,c,m)).join(''):'<div class="same">empty = root</div>')+
-      (t.length?`<div class="tsep" data-tip="Chips tagged T play only in turnaround bars, in place of the ones above.">turnaround bars</div>`+t.map(c=>chipHTML(j,c,t)).join(''):'')+
-      `<div class="adds"><button type="button" class="addb" data-addopen="${kM}" aria-expanded="${addOpen===kM}">+ add</button><button type="button" class="addb addt" data-addopen="${kT}" aria-expanded="${addOpen===kT}" data-tip="Add a chip that plays only in turnaround bars">+ T</button></div>`+
+      `<div class="adds"><button type="button" class="addb" data-addopen="${kM}" aria-expanded="${addOpen===kM}">+ add</button></div>`+
       (addOpen===kM?`<div class="offs">${optsM.map(k=>`<button type="button" class="off" data-add="${j}:${k}:0" data-hl="${j+':'+k}">${CHIPS[k][0]}</button>`).join('')}</div>`:'')+
-      (addOpen===kT?`<div class="offs ta">${optsT.map(k=>`<button type="button" class="off" data-add="${j}:${k}:1" data-hl="${k==='motif'?'':j+':'+k}">${CHIPS[k][0]}</button>`).join('')}</div>`:'')+`</div>`};
+      `</div>`};
   $('cols').innerHTML=[0,1,2,3].map(j=>`<div class="col" data-j="${j}"><h3>${BEAT_NAMES[j]}</h3>${box(j)}</div>`).join('');
-  segSet('turnSeg',st.turnEvery);segSet('variationSeg',st.variation);$('rules').checked=!!st.rules;$('keepLow').checked=!!st.keepLow;
+  renderEnds();
+  segSet('variationSeg',st.variation);$('rules').checked=!!st.rules;$('keepLow').checked=!!st.keepLow;
   renderSimple();
   if(song)updateChipInfo(null,song.root,null);
 }
@@ -876,7 +899,7 @@ function renderRows(){
 const MACROS=[['mv','Movement','How often the line leaves the root',['root only','a little','moves','busy']],
   ['col','Color','3rd, 7th and leading tone',['none','a touch','some','lots']],
   ['sl','Slides','Slides and bends into the notes',['straight','a few','some','slippery']],
-  ['tn','Turnaround','How much the T bars change',['none','subtle','clear','wild']]];
+  ['tn','Endings','How much the end of each phrase stands out',['none','subtle','clear','wild']]];
 const MACRO_DEF={mv:1,col:1,sl:1,tn:2};
 function buildMacros(m){
   const ch=[0,1,2,3].map(()=>[{k:'root',v:0,w:100}]),add=(j,k,w,v=0)=>{const l=ch[j],c=l.find(x=>x.k===k&&x.v===v);if(c)c.w=Math.max(c.w,w);else l.push({k,v,w})};
@@ -893,18 +916,18 @@ function buildMacros(m){
   if(m.sl>=1)['octave','fifth'].forEach(k=>set(1,k,{entry:'below'}));
   if(m.sl>=2){[0,1,2,3].forEach(j=>['octave','fifth','seventh','third'].forEach(k=>set(j,k,{entry:j%2?'below':'above'})));set(3,'root',{end:'up'})}
   if(m.sl>=3){[0,1,2,3].forEach(j=>set(j,'root',{entry:'above',dist:'both'}));set(3,'root',{entry:'below',end:'up'});add(0,'dive',20)}
-  // turnaround: chips tagged T on beats 3 and 4
-  if(m.tn>=1){add(3,'octave',50,1);add(3,'motif',50,1)}
-  if(m.tn>=2){add(2,'drop',60,1);add(2,'motif',40,1);add(3,'double',60,1);add(3,'third',40,1)}
-  if(m.tn>=3){add(2,'drop',70,1);add(2,'octave',30,1);ch[3]=ch[3].filter(c=>c.v===0);add(3,'fill',60,1);add(3,'double',40,1);add(1,'octave',50,1);add(1,'motif',50,1)}
-  return {ch,art};
+  // endings: small gesture on the last beat, big one (fills) less often
+  const end=[{small:'0',big:'0',sl:[],bl:[]},{small:'8',big:'0',sl:[['double',60],['none',40]],bl:[]},
+    {small:'4',big:'16',sl:[['double',60],['rise',20],['none',20]],bl:[['fill',70],['dive',30]]},
+    {small:'4',big:'8',sl:[['double',50],['rise',25],['dive',25]],bl:[['fill',80],['dive',20]]}][m.tn];
+  return {ch,art,end};
 }
 const macroOf=()=>({...MACRO_DEF,...(st.macro||{})});
-const macrosMatch=()=>{const b=buildMacros(macroOf());return JSON.stringify(b.ch)===JSON.stringify(st.ch)&&JSON.stringify(b.art)===JSON.stringify(st.art)};
-function applyMacros(){const b=buildMacros(macroOf());st.ch=b.ch;st.art=b.art;st.cc=clone(DEF.cc)}
-function renderSimple(){const simple=st.mode==='simple',el=$('simple');segSet('modeSeg',simple?'simple':'advanced');
+const macrosMatch=()=>{const b=buildMacros(macroOf());return JSON.stringify(b.ch)===JSON.stringify(st.ch)&&JSON.stringify(b.art)===JSON.stringify(st.art)&&JSON.stringify(b.end)===JSON.stringify(st.end)};
+function applyMacros(){const b=buildMacros(macroOf());st.ch=b.ch;st.art=b.art;st.end=clone(b.end);st.cc=clone(DEF.cc)}
+function renderSimple(){renderEnds();const simple=st.mode==='simple',el=$('simple');segSet('modeSeg',simple?'simple':'advanced');
   $('cols').hidden=simple;el.hidden=!simple;
-  $('beatsHelp').textContent=simple?'four controls build the chips; Advanced shows and edits them':'the slider is the weight · T = only in turnaround bars · ▶ hear it · ⚙ settings';
+  $('beatsHelp').textContent=simple?'four controls build the chips; Advanced shows and edits them':'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
   if(!simple)return;const m=macroOf(),custom=!macrosMatch();
   el.innerHTML=MACROS.map(([k,n,d,lv])=>`<label class="mac"><b>${n}</b><output>${lv[m[k]]}</output><p>${d}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`).join('')+
     (custom?'<p class="snote">The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these four.</p>':'');
@@ -914,12 +937,33 @@ $('modeSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-
 $('simple').addEventListener('input',e=>{const t=e.target.closest('[data-mac]');if(!t)return;const M=MACROS.find(x=>x[0]===t.dataset.mac);t.parentElement.querySelector('output').textContent=M[3][+t.value]});
 $('simple').addEventListener('change',e=>{const t=e.target.closest('[data-mac]');if(!t)return;pushHist();st.macro={...macroOf(),[t.dataset.mac]:+t.value};applyMacros();renderRows();regen(true);
   const M=MACROS.find(x=>x[0]===t.dataset.mac);say(`${M[1]}: ${M[3][+t.value]}.`);const el=document.querySelector(`[data-mac="${t.dataset.mac}"]`);if(el)el.focus()});
+// ---------- Endings panel ----------
+const END_NAMES={none:'Nothing (motif)',fill:'Fill',double:'Double hit',rise:'Rise',dive:'Dive',drop:'Octave drop'};
+let endAdd=null;
+function renderEnds(){const el=$('ends');if(!el)return;const E=endOf(),adv=st.mode!=='simple';$('endsRow').hidden=!adv;if(!adv)return;
+  const card=(kind,title,sub,per,opts,keys)=>{const L=kind==='small'?E.sl:E.bl,cur=kind==='small'?E.small:E.big,tot=L.reduce((a,[,w])=>a+w,0),have=new Set(L.map(([k])=>k));
+    return `<div class="endc ${kind}"><div class="eh"><b>${title}</b><small>${sub}</small></div>
+      <div class="f">Every<span class="seg" data-endper="${kind}">${per.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</span></div>
+      ${L.map(([k,w])=>{const pc=tot?Math.round(w/tot*100):0;return `<div class="echip"><div class="ctop"><div class="cm"><b>${END_NAMES[k]}</b><small><span class="pc" data-tip="${pc}% of these endings">${pctWord(pc)}</span></small></div><button type="button" class="x" data-erm="${kind}:${k}" aria-label="Remove ${END_NAMES[k]}">×</button></div><input type="range" class="w" min="0" max="100" step="5" value="${w}" data-ew="${kind}:${k}" aria-label="Weight of ${END_NAMES[k]}"></div>`}).join('')||'<div class="same">empty = no ending</div>'}
+      <button type="button" class="addb" data-eadd="${kind}" aria-expanded="${endAdd===kind}">+ add</button>
+      ${endAdd===kind?`<div class="offs">${keys.filter(k=>!have.has(k)).map(k=>`<button type="button" class="off" data-eput="${kind}:${k}">${END_NAMES[k]}</button>`).join('')}</div>`:''}
+      ${kind==='big'&&have.has('fill')?`<details class="fills"><summary>Fill types (${st.pool.length})</summary>${FILL_RAND.map(v=>`<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v)?' checked':''}>${cap(FILL_NAMES[v])}</label>`).join('')}<p class="nt">Fills take beats 3 and 4 without the kick. Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.</p></details>`:''}</div>`};
+  el.innerHTML=card('small','Small ending','last beat only',[['2','2'],['4','4 bars'],['8','8 bars'],['0','never']],0,END_SMALL)+card('big','Big ending','can take beats 3 and 4',[['4','4'],['8','8 bars'],['16','16 bars'],['loop','end of loop'],['0','never']],0,END_BIG);
+}
+function setEnd(E,msg){pushHist();st.end=E;renderEnds();regen(true);if(msg)say(msg)}
+$('ends').addEventListener('click',e=>{const t=e.target,E=clone(endOf());
+  const per=t.closest('[data-endper] button');if(per){const kind=per.parentElement.dataset.endper;E[kind]=per.dataset.v;setEnd(E,`${kind==='small'?'Small':'Big'} ending: ${per.textContent==='never'?'never':'every '+per.textContent.replace(' bars','')+' bars'}.`);return}
+  const ad=t.closest('[data-eadd]');if(ad){endAdd=endAdd===ad.dataset.eadd?null:ad.dataset.eadd;renderEnds();return}
+  const put=t.closest('[data-eput]');if(put){const [kind,k]=put.dataset.eput.split(':');endAdd=null;(kind==='small'?E.sl:E.bl).push([k,50]);setEnd(E,`${END_NAMES[k]} added to the ${kind} ending.`);return}
+  const rm=t.closest('[data-erm]');if(rm){const [kind,k]=rm.dataset.erm.split(':'),f=kind==='small'?'sl':'bl';E[f]=E[f].filter(([x])=>x!==k);setEnd(E,`${END_NAMES[k]} removed from the ${kind} ending.`)}});
+$('ends').addEventListener('change',e=>{const t=e.target.closest('[data-ew]');if(!t)return;const [kind,k]=t.dataset.ew.split(':'),f=kind==='small'?'sl':'bl',E=clone(endOf()),w=+t.value;
+  E[f]=w?E[f].map(([x,v])=>[x,x===k?w:v]):E[f].filter(([x])=>x!==k);setEnd(E,`${END_NAMES[k]} in the ${kind} ending: ${w?'weight '+w:'removed'}.`)});
 let hearT=0;
 async function hearChip(j,k){
   if(playing)stop();
   try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume()}catch(e){say('The browser did not allow audio.');return}
   const saved=st;let tmp;
-  try{st={...clone(st),ch:st.ch.map((l,i)=>i===j?[{k,v:0,w:100}]:l.filter(c=>c.v===0)),variation:0,turnEvery:'0',locked:[],bars:8};tmp=generate(null,{seed:saved.seed})}finally{st=saved}
+  try{st={...clone(st),ch:st.ch.map((l,i)=>i===j?[{k,v:0,w:100}]:l.filter(c=>c.v===0)),variation:0,end:{small:'0',big:'0',sl:[],bl:[]},locked:[],bars:8};tmp=generate(null,{seed:saved.seed})}finally{st=saved}
   master=ctx.createGain();master.gain.value=0.55;const comp=ctx.createDynamicsCompressor();master.connect(comp);comp.connect(ctx.destination);bodyBus=ctx.createGain();bodyBus.gain.value=bodyGain();bodyBus.connect(master);synBus=null;synDelay=null;
   const keep=song,m=master,T0=ctx.currentTime+0.08,bar=16*sixteenth();song=tmp;try{scheduleBar(0,T0);scheduleBar(0,T0+bar)}finally{song=keep}
   clearTimeout(hearT);hearT=setTimeout(()=>{try{m.disconnect()}catch(e){}},(2*bar+0.4)*1000);
@@ -951,7 +995,6 @@ beatsBox.addEventListener('change',e=>{const t=e.target.closest('[data-w]');if(!
   setCh(+j,l,`${BEAT_NAMES[+j]}, ${CHIPS[k][0]}: weight ${w} (${pctOf(list,k)}%).`);const el=document.querySelector(`[data-w="${j}:${k}:${v}"]`);if(el)el.focus()},true);
 function refreshChips(){const open=document.querySelector('[data-cfg][aria-expanded=true]');const id=open&&open.closest('.chip')?[open.closest('.chip').dataset.v,open.dataset.cfg]:null;renderRows();
   if(id){const b=document.querySelector(`.chip[data-v="${id[0]}"] [data-cfg="${id[1]}"]`);if(b)toggleCfg(b)}}
-$('turnSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.turnEvery=b.dataset.v;segSet('turnSeg',st.turnEvery);regen(true);say({'4':'Turnaround every 4 bars.','8':'Turnaround every 8 bars.','loop':'Turnaround on the last bar only.','0':'No turnaround: motif only.'}[st.turnEvery])});
 $('variationSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.variation=+b.dataset.v;segSet('variationSeg',st.variation);regen(true);say(['Identical motif in every bar (except turnarounds).','Some variation: now and then one motif beat changes.','Loose: every bar rolled from scratch, like the old generator.'][st.variation])});
 $('rules').addEventListener('change',()=>{pushHist();st.rules=$('rules').checked?1:0;regen(true);say(st.rules?'Musical rules on: bad combinations are left out.':'Musical rules off: the draw follows the weights only.')});
 $('keepLow').addEventListener('change',()=>{pushHist();st.keepLow=$('keepLow').checked?1:0;regen(true);say(st.keepLow?'With roots from A#0 to D#1, the 5th and the 7th play an octave lower.':'The 5th and the 7th always stay above the root.')});
@@ -969,7 +1012,7 @@ function renderWhy(){const el=$('why');if(!el)return;
   if(whyPinned&&selBar!==whyBar){whyBar=null;whyPinned=false}
   if(whyBar==null||!song||!song.bars[whyBar]){el.hidden=true;el.innerHTML='';return}
   const B=whyBar;el.hidden=false;el.classList.toggle('peek',!whyPinned);const L=(song.log&&song.log[B])||[],bars=song.bars[B];
-  el.innerHTML=`<div class="wh"><b>Bar ${B+1}${isTurnBar(B,song.bars.length)?' · turnaround'+(hasTurnChips()?'':' (empty: repeats the motif)'):''}</b><span>${st.locked[B]?'locked':'changing a beat locks the bar'}</span><button type="button" class="x2" data-close aria-label="Close">×</button></div><ul>`+[0,1,2,3].map(j=>{const l=L[j],x=bars[j];
+  el.innerHTML=`<div class="wh"><b>Bar ${B+1}${endKind(B,song.bars.length)?' · '+endKind(B,song.bars.length)+' ending':''}</b><span>${st.locked[B]?'locked':'changing a beat locks the bar'}</span><button type="button" class="x2" data-close aria-label="Close">×</button></div><ul>`+[0,1,2,3].map(j=>{const l=L[j],x=bars[j];
     let how;
     if(x==='skip')how='fill continues';
     else if(!l)how=`${CHIPS[keyOf(x,j)]?CHIPS[keyOf(x,j)][0]:'note'} · changed by hand`;
@@ -995,7 +1038,7 @@ $('synModeSeg').addEventListener('click',e=>{const b=e.target.closest('button[da
 $('bodyLvl').addEventListener('input',()=>{st.bodyLvl=+$('bodyLvl').value;showBodyLvl();if(bodyBus&&ctx)bodyBus.gain.setTargetAtTime(bodyGain(),ctx.currentTime,0.03)});
 $('bodyLvl').addEventListener('change',()=>{snap();say('Body volume: '+Math.round(st.bodyLvl*100)+'%'+(st.bodyLvl?'':' (silent)')+'.')});
 document.querySelectorAll('[data-perc]').forEach(c=>c.addEventListener('change',()=>{st.perc={...(st.perc||DEF.perc),[c.dataset.perc]:c.checked?1:0};snap();say(`${c.parentElement.textContent.trim()} ${c.checked?'on':'off'} in the preview.`)}));
-$('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const P=PRESETS[b.dataset.p];pushHist();st.ch=clone(P.ch);st.turnEvery=P.every;st.variation=P.variation;st.art=clone(P.art);st.cc=clone(DEF.cc);renderRows();regen(true);say(`Preset ${P.name} loaded. The seed stays the same.`)});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const P=PRESETS[b.dataset.p];pushHist();st.ch=clone(P.ch);st.end=clone(P.end);st.variation=P.variation;st.art=clone(P.art);st.cc=clone(DEF.cc);renderRows();regen(true);say(`Preset ${P.name} loaded. The seed stays the same.`)});
 // gear: per-beat chip settings
 const ccSelect=(j,id,label,opts)=>`<label>${label}<select data-cc="${j}:${id}">${opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>`;
 const POS_OPTIONS={dive:[['chip','By the chip weight'],['start','1st bar of each phrase'],['2','Every 2 bars (1st and 3rd)'],['8','Every 8 bars']],
@@ -1022,7 +1065,7 @@ function toggleCfg(btn){
   const [jj,k]=btn.dataset.cfg.split(':'),box=document.createElement('div');box.className='cfg';box.innerHTML=cfgHTML(k,+jj);chip.after(box);syncCfg(box);btn.setAttribute('aria-expanded','true');
 }
 beatsBox.addEventListener('change',e=>{const t=e.target;
-  if(t.dataset.pool){const on=FILL_RAND.filter(v=>v===t.dataset.pool?t.checked:st.pool.includes(v));if(!on.length){t.checked=true;say('Keep at least one fill type checked.');return}
+  if(t.dataset.pool){if(e.target.closest('#ends'))e.stopPropagation();const on=FILL_RAND.filter(v=>v===t.dataset.pool?t.checked:st.pool.includes(v));if(!on.length){t.checked=true;say('Keep at least one fill type checked.');return}
     pushHist();st.pool=on;regen(true);say('Fill picks from: '+on.map(v=>cap(FILL_NAMES[v])).join(', ')+'.');return}
   if(t.dataset.cc){const [j,k]=t.dataset.cc.split(':');pushHist();st.cc=st.cc.map((c,i)=>i===+j?{...c,[k]:t.value}:c);regen(true);refreshChips();say(`${BEAT_NAMES[+j]}: setting applied to this beat only.`);return}
 });
@@ -1088,13 +1131,14 @@ function chaos(){
   const EXTRA=['octave','fifth','seventh','third','leading','dive','rise','double','drop','rest'];
   st.ch=[0,1,2,3].map(j=>{const l=[];if(r()<0.8)l.push({k:'root',v:0,w:40+5*Math.floor(r()*13)});
     const n=1+Math.floor(r()*2.2);for(let i=0;i<n;i++){const k=pick(j===3&&r()<0.25?['fill',...EXTRA]:EXTRA);if(!l.some(c=>c.k===k&&c.v===0))l.push({k,v:0,w:wt()})}
-    if(r()<(j>=2?0.6:0.25)){const k=pick(j===3?['fill','double','drop','third','octave','dive']:['drop','third','octave','fifth','rise','double']);l.push({k,v:1,w:wt()});if(r()<0.4)l.push({k:'motif',v:1,w:wt()})}
+    if(false){l.push({k:'motif',v:1,w:wt()})}
     return l});
   const ENT=['straight','straight','below','above'],FIM=['straight','straight','up'];
   st.art=[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,{entry:pick(ENT),dist:pick(['1','2','both']),end:pick(FIM),freq:pick(['sometimes','always'])}])));
   st.art.forEach(a=>Object.values(a).forEach(x=>{if(x.entry==='above')x.end='straight'}));
   st.cc=[0,1,2,3].map(()=>({...CC_DEFAULT,dive:pick(['6','7','8','12','0']),dshape:pick(['linear','fast','hold','random']),rise_from:pick(['random','4','5','7','octave']),rise_start:pick(['random','kick','off']),third_reg:pick(['random','low','high']),dh_first:pick(['root','note']),dh_second:pick(['octave','fifth','third','seventh','random']),dh_end:pick(['straight','up'])}));
-  st.turnEvery=pick(['4','4','8','loop']);
+  const some=(keys,n)=>[...keys].sort(()=>r()-0.5).slice(0,n).map(k=>[k,wt()]);
+  st.end={small:pick(['4','4','8','2']),big:pick(['8','16','16','loop']),sl:some(END_SMALL,1+Math.floor(r()*3)),bl:[['fill',wt()],...some(END_BIG.filter(k=>k!=='fill'),Math.floor(r()*2))]};
   st.seed=Math.floor(r()*99999)+1;
 }
 // Mild chaos: changes 1-2 beats of the current setup, with rules that keep the result musical:
@@ -1103,7 +1147,7 @@ function chaos(){
 // - safe notes are preferred (octave and 5th over 7th, 3rd and leading tone)
 // - a leading tone is only added if the next beat can resolve it (root or a higher note)
 // - the root never slides or bends; at most one other note does, only "sometimes"
-// - the turnaround changes at most one chip, on beat 3 or 4
+// - the endings change at most one thing
 const EFFECTS=['dive','rise','drop','double','rest'];
 function mildChaos(){
   const r=Math.random,pick=a=>a[Math.floor(r()*a.length)],pickW=l=>{let t=l.reduce((a,[,w])=>a+w,0),x=r()*t;for(const [v,w] of l){x-=w;if(x<0)return v}return l[0][0]};
@@ -1133,10 +1177,12 @@ function mildChaos(){
   bentNow.slice(1).forEach(([j,k])=>{art[j][k]={...ART_DEFAULT}});
   if(bentNow.length&&r()<0.5){const [j,k]=bentNow[0];art[j][k]={...ART_DEFAULT}}
   else if(!bentNow.length&&used.length&&r()<0.3){const [j,k]=pick(used);art[j][k]=pick([{...ART_DEFAULT,end:'up',freq:'sometimes'},{...ART_DEFAULT,entry:'below',freq:'sometimes'},{...ART_DEFAULT,entry:'above',freq:'sometimes'}])}
-  // turnaround: at most one change, on beat 3 or 4
-  if(r()<0.4){const j=pick([2,3]),t=ch[j].filter(c=>c.v===1);
-    if(t.length&&r()<0.4)ch[j]=ch[j].filter(c=>c!==pick(t));
-    else{const k=pick(j===3?['double','drop','octave','third','fill']:['drop','octave','fifth','third']);if(!t.some(c=>c.k===k))ch[j].push({k,v:1,w:50})}}
+  // endings: at most one change (a weight nudged, or one gesture added or removed)
+  const E=clone(endOf());if(r()<0.4){const f=pick(['sl','bl']),keys=f==='sl'?END_SMALL:END_BIG,l=E[f];
+    if(l.length>1&&r()<0.35)l.splice(Math.floor(r()*l.length),1);
+    else if(r()<0.5){const opts=keys.filter(k=>!l.some(([x])=>x===k));if(opts.length)l.push([pick(opts),30+5*Math.floor(r()*7)])}
+    else if(l.length){const x=pick(l);x[1]=Math.max(5,Math.min(100,x[1]+pick([-20,-10,10,20])))}}
+  st.end=E;
   st.ch=ch;st.art=art;st.seed=Math.floor(r()*99999)+1;
   return beats;
 }
@@ -1267,7 +1313,16 @@ function sanitize(s){
     o.ch=s.cols.map((c,j)=>COLS[j].filter(k=>k!=='fill'&&+(c||{})[k]>0).map(k=>({k,v:0,w:+c[k]===2?75:25})));
     if(+(s.cols[3]||{}).fill>0)o.ch[3].push({k:'fill',v:1,w:50},{k:'motif',v:1,w:50});o.turnEvery=s.fillAt==='4'?'4':s.fillAt==='8'?'8':'loop';o.variation=2;
   }
-  if(['4','8','loop','0'].includes(String(s.turnEvery)))o.turnEvery=String(s.turnEvery);
+  // endings: a saved one is validated; an older setup (turnaround chips tagged T) is converted:
+  // its gestures (double hit, rise, dive, octave drop, fill) become endings, 'keep motif' becomes 'nothing'
+  const okEnd=(l,keys)=>{const out=[],seen=new Set();if(Array.isArray(l))for(const x of l){if(!Array.isArray(x))continue;const k=x[0],w=Math.round(num(x[1],0,100,0));if(keys.includes(k)&&w&&!seen.has(k)){seen.add(k);out.push([k,w])}}return out};
+  if(s.end&&typeof s.end==='object')o.end={small:['2','4','8','0'].includes(String(s.end.small))?String(s.end.small):'4',big:['4','8','16','loop','0'].includes(String(s.end.big))?String(s.end.big):'16',sl:okEnd(s.end.sl,END_SMALL),bl:okEnd(s.end.bl,END_BIG)};
+  else{const te0=String(s.turnEvery??o.turnEvery),te=['4','8','loop','0'].includes(te0)?te0:'0',T=o.ch.flatMap(l=>l.filter(c=>c.v===1)),acc={};
+    T.forEach(c=>{const k=c.k==='motif'?'none':c.k;if(END_BIG.includes(k))acc[k]=Math.max(acc[k]||0,c.w)});
+    const bl=Object.entries(acc),fill=!!acc.fill,sl=bl.filter(([k])=>k!=='fill');
+    o.end={small:'0',big:'0',sl:[],bl:[]};
+    if(te!=='0'&&bl.length){if(fill||te==='loop')o.end={small:'0',big:te,sl:[],bl};else o.end={small:te,big:'0',sl,bl:[]}}}
+  o.ch=o.ch.map(l=>l.filter(c=>c.v===0));delete o.turnEvery;
   if([0,1,2].includes(+s.variation)&&s.variation!==undefined)o.variation=+s.variation;
   if(s.rules!==undefined)o.rules=s.rules?1:0;
   // a saved setup from before Simple mode keeps its chips, so it opens in Advanced
