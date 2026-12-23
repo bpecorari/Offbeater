@@ -88,7 +88,7 @@ button,select,input{font:inherit;color:inherit}
 </div>
 <div id="msg" role="status"></div>
 <style>
-.roll{background:var(--dev);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;margin-top:6px}
+.roll{background:var(--dev);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;margin-top:12px}
 .roll svg{display:block;width:100%}
 .legend{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--mute);font-size:12px;padding:2px 2px 6px}
 .rb{margin-left:auto;display:flex;gap:6px}.tb{height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--well);cursor:pointer;font-size:12px;color:var(--ink)}.tb:hover{border-color:var(--mute)}
@@ -205,13 +205,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
     <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
 </div></div>
-<div class="roll">
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>e / E = small / big ending</span><span>click a bar to select · drag to copy (Alt swaps)</span>
-    <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
-  <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
-</div>
-<p id="info"></p>
-
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
@@ -231,6 +224,12 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     </div>
   </div>
 </div>
+<div class="roll">
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>e / E = small / big ending</span><span>click a bar to select · drag to copy (Alt swaps)</span>
+    <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
+  <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
+</div>
+<p id="info"></p>
 <details class="lab" id="lab"><summary>Experimental <small>pluck and acid playing along in the preview, to hear the bass in context · <span id="labOn">all off</span></small></summary><div class="main">
     <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
