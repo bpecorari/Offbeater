@@ -33,6 +33,7 @@ button,select,input{font:inherit;color:inherit}
 .ib.play.on{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
+.topset .ckr{align-self:flex-end;height:36px}
 .lab{margin-top:12px;background:var(--dev);border:1px solid var(--line);border-radius:14px}.lab summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style-position:inside}.lab summary small{font-weight:400;color:var(--mute);margin-left:6px}.lab .main{display:flex;flex-wrap:wrap;gap:14px 24px;padding:4px 16px 14px;border:0}.ckr input{accent-color:var(--acc)}
 .sdice{width:22px;height:22px;padding:0;margin:0 8px 0 -4px;border:0;background:none;color:var(--mute);cursor:pointer;display:inline-grid;place-items:center;border-radius:6px}.sdice:hover{color:var(--acc);background:var(--well)}.sdice svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2}
 .ib.mild{color:#ffa04a;border-color:rgba(255,160,74,.55);background:rgba(255,160,74,.08)}.ib.mild:hover{background:rgba(255,160,74,.18)}
@@ -1017,7 +1018,7 @@ function chaos(){
 // - at most one effect (dive, rise, drop, double hit, rest) in the whole motif
 // - safe notes are preferred (octave and 5th over 7th, 3rd and leading tone)
 // - a leading tone is only added if the next beat can resolve it (root or a higher note)
-// - articulations change on one chip at most; slides from above come in "sometimes"
+// - the root never slides or bends; at most one other note does, only "sometimes"
 // - the turnaround changes at most one chip, on beat 3 or 4
 const EFFECTS=['dive','rise','drop','double','rest'];
 function mildChaos(){
@@ -1038,9 +1039,16 @@ function mildChaos(){
   }
   // root first on at least 3 beats
   for(let j=0,ok=[0,1,2,3].filter(rootTop).length;ok<3&&j<4;j++)if(!rootTop(j)){const rt=every(j).find(c=>c.k==='root')||(ch[j].push({k:'root',v:0,w:0}),every(j).find(c=>c.k==='root'));rt.w=Math.min(100,Math.max(...every(j).map(c=>c.w))+10);ok++}
-  // one articulation tweak
-  const art=clone(st.art);if(r()<0.5){const j=pick(beats),notes=every(j).filter(c=>NOTE_KEYS.includes(c.k));if(notes.length){const k=pick(notes).k;
-    art[j][k]=pick([{...ART_DEFAULT},{...ART_DEFAULT,end:'up'},{...ART_DEFAULT,entry:'below',freq:'sometimes'},{...ART_DEFAULT,entry:'above',freq:'sometimes'}])}}
+  // effects: at most one in the whole motif, even if the setup came in with more (e.g. after full chaos)
+  {const fx=[];[0,1,2,3].forEach(j=>every(j).forEach(c=>{if(EFFECTS.includes(c.k))fx.push([j,c])}));fx.sort(()=>r()-0.5).slice(1).forEach(([j,c])=>{ch[j]=ch[j].filter(x=>x!==c)})}
+  // articulations: the root (most of the notes) always comes in straight, and at most one other note
+  // in the motif slides or bends, only "sometimes"; each click either removes a bend or, rarely, adds one
+  const art=clone(st.art),bent=x=>x&&(x.entry!=='straight'||x.end!=='straight'),used=[0,1,2,3].flatMap(j=>every(j).filter(c=>NOTE_KEYS.includes(c.k)&&c.k!=='root').map(c=>[j,c.k]));
+  [0,1,2,3].forEach(j=>{if(art[j]&&bent(art[j].root))art[j].root={...ART_DEFAULT}});
+  const bentNow=used.filter(([j,k])=>bent(art[j][k])).sort(()=>r()-0.5);
+  bentNow.slice(1).forEach(([j,k])=>{art[j][k]={...ART_DEFAULT}});
+  if(bentNow.length&&r()<0.5){const [j,k]=bentNow[0];art[j][k]={...ART_DEFAULT}}
+  else if(!bentNow.length&&used.length&&r()<0.3){const [j,k]=pick(used);art[j][k]=pick([{...ART_DEFAULT,end:'up',freq:'sometimes'},{...ART_DEFAULT,entry:'below',freq:'sometimes'},{...ART_DEFAULT,entry:'above',freq:'sometimes'}])}
   // turnaround: at most one change, on beat 3 or 4
   if(r()<0.4){const j=pick([2,3]),t=ch[j].filter(c=>c.v===1);
     if(t.length&&r()<0.4)ch[j]=ch[j].filter(c=>c!==pick(t));
