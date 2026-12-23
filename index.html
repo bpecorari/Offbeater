@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#141317;--dev:#1f1d23;--well:#17161a;--line:#34313a;--ink:#f1ede6;--mute:#a49ea6;--acc:#ff6b4a;--dive:#3fc1b5;--body:#9b8cff;--note:#d9d3cb}
+:root{--turn:#ffb347;color-scheme:dark;--bg:#141317;--dev:#1f1d23;--well:#17161a;--line:#34313a;--ink:#f1ede6;--mute:#a49ea6;--acc:#ff6b4a;--dive:#3fc1b5;--body:#9b8cff;--note:#d9d3cb}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -33,6 +33,7 @@ button,select,input{font:inherit;color:inherit}
 .ib.play.on{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
+.tb[aria-pressed=true]{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
 .hic{color:#8a8490;cursor:pointer}.hic:hover,.hic.on{color:var(--acc)}.hic.off{opacity:.35;cursor:default}.hic.ph2{color:#b9a7ff}.hic.ph2:hover,.hic.ph2.on{color:var(--acc)}
 .why.pop{position:absolute;z-index:900;width:min(480px,calc(100vw - 24px));box-shadow:0 12px 32px rgba(0,0,0,.55);max-height:70vh;overflow:auto}.why.pop.peek .trc{display:none}
 .topset .ckr{align-self:flex-end;height:36px}
@@ -138,13 +139,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #favs{display:flex;flex-wrap:wrap;gap:6px}
 #favs button{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--well);cursor:pointer;font-size:13px}
 .txt{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--well);cursor:pointer;font-size:14px}
-.phrase{display:flex;flex-direction:column;gap:8px}
 .fh{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.fh b{font-size:15px}
 .f2{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
-.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:4px}
-.strip button{height:30px;border-radius:7px;border:1px solid var(--line);background:var(--well);color:var(--mute);font-size:12px;cursor:pointer;padding:0}
-.strip button.v{background:rgba(255,107,74,.16);border-color:rgba(255,107,74,.45);color:var(--acc);font-weight:600}
-.strip button.sel{outline:2px solid var(--acc);outline-offset:1px}.strip button.lk{box-shadow:inset 0 -3px 0 var(--acc)}
 .row h2{font-size:15px;margin:0 0 8px;font-weight:600}.row h2 small{font-weight:400;font-size:12px;color:var(--mute);margin-left:6px}
 .row.vir .col{border-color:rgba(255,107,74,.35)}
 .chip.on .x{border:0;border-left:1px solid var(--line);background:transparent;color:var(--mute);width:26px;cursor:pointer;font-size:15px}
@@ -177,7 +173,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .area.ta{border:1px dashed rgba(255,107,74,.4);border-radius:10px;padding:6px;margin-top:4px}
 .area.over{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
 .ah2{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.ta .ah2{color:var(--acc)}
-.strip button.v.ve{background:transparent;border-style:dashed;font-weight:400}
 .ckg{display:flex;gap:10px;align-items:center;height:36px}.ckg label{display:flex;gap:5px;align-items:center;font-size:13px;color:var(--ink);cursor:pointer}.ckg input{width:16px;height:16px;accent-color:var(--acc)}
 .rv{display:flex;align-items:center;gap:8px;height:36px}.rv output{font-size:12px;color:var(--mute);min-width:34px}
 .topset .main{position:relative}.rst{order:99;margin-left:auto;align-self:center}
@@ -193,12 +188,13 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
+        <div class="f" data-tip="Which bars use the turnaround chips instead of the motif. Turnaround bars are tinted in the piano roll.">Turnaround<span class="seg" id="turnSeg" role="group" aria-label="Turnaround every"><button type="button" data-v="4">every 4</button><button type="button" data-v="8">every 8</button><button type="button" data-v="loop">end of loop</button><button type="button" data-v="0">never</button></span></div>
     <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
     <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
 </div></div>
 <div class="roll">
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span>click a bar to select · drag to copy (Alt swaps)</span>
-    <span class="rb"><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>T = turnaround bar</span><span>click a bar to select · drag to copy (Alt swaps)</span>
+    <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
 </div>
 <p id="info"></p>
@@ -206,8 +202,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and turnaround">
-      <div class="phrase"><div class="fh"><b>Phrase</b><span class="f2" data-tip="Which bars use the turnaround chips instead of the motif.">Turnaround<span class="seg" id="turnSeg" role="group" aria-label="Turnaround every"><button type="button" data-v="4">every 4</button><button type="button" data-v="8">every 8</button><button type="button" data-v="loop">end of loop</button><button type="button" data-v="0">never</button></span></span></div>
-        <div id="strip" class="strip" aria-label="Bars: T = turnaround"></div></div>
       <div class="row"><h2>Beats <small>the slider is the weight (the % adds up to 100 in each box) · Every bar = the motif · Turnaround = only in T bars · ↓ ↑ (or drag) moves a chip between boxes · ⚙ settings</small></h2><div class="cols" id="cols"></div></div>
     </div>
   </div>
@@ -218,6 +212,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="pane" id="pane-presets" role="tabpanel">
       <div class="f grow">Presets<div id="presets" class="presets"></div></div>
       <div class="f grow">Your saved lines<div id="favs"></div></div>
+      <div class="f grow" data-tip="Copies everything (settings, chips and the line exactly as it is now) as text, to send when something sounds wrong.">Debug<span><button type="button" class="tb" id="dbg">Copy setup</button></span><textarea id="dbgTxt" readonly hidden rows="4" style="width:100%;margin-top:6px;font:11px monospace;background:var(--well);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea></div>
 
     </div>
   </div>
@@ -522,13 +517,14 @@ const svg=$('svg');
 const IC_ROLL='<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M12.5 4.5A5.5 5.5 0 1 0 13 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 4.5h3.5V1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
 const IC_INFO='<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 6.2v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="3.9" r="1" fill="currentColor"/>';
 const IC_LOCK2='<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M4 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1.5" y="6" width="11" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 9.7h5" stroke="currentColor" stroke-width="1.6"/>';
+let compact=false;try{compact=localStorage.getItem('offbeater_compact')==='1'}catch(e){}
 function draw(){
   if(!song)return;
   validSel();
-  const W=svg.clientWidth||700,per=W<560?2:4,G=30,steps=per*16,sw=(W-G)/steps;
+  const W=svg.clientWidth||700,per=W<560?2:compact&&W>=900?8:4,G=30,steps=per*16,sw=(W-G)/steps;
   const ev=events(song),{pl,dv,cp}=ev,R=song.root;evCache={song,ev};
   const hiIv=Math.max(12,...dv.map(n=>n.iv),...pl.map(n=>n.p-R+(n.iv||0)+(n.up||0)));
-  const lo=R-1+Math.min(0,...dv.map(n=>n.rise?n.from:0),...pl.map(n=>n.p-R-(n.sc||0))),hi=R+hiIv+1,ph=Math.max(6,Math.min(9,150/(hi-lo+1))),RH=(hi-lo+1)*ph,gap=26;
+  const lo=R-1+Math.min(0,...dv.map(n=>n.rise?n.from:0),...pl.map(n=>n.p-R-(n.sc||0))),hi=R+hiIv+1,ph=compact?Math.max(3,Math.min(5,70/(hi-lo+1))):Math.max(6,Math.min(9,150/(hi-lo+1))),RH=(hi-lo+1)*ph,gap=26;
   const rows=Math.ceil(song.bars.length/per),H=rows*(RH+gap);
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
   let o='';
@@ -543,11 +539,13 @@ function draw(){
       const b=r*per+bb; if(b>=song.bars.length)break;
       const lk=st.locked[b];
       const bx=G+bb*16*sw,sel=selBar===b,drop=dropBar===b&&dragSrc!==b;
+      const tb=isTurnBar(b,song.bars.length)&&hasTurnChips();
       o+=`<rect data-bar="${b}" x="${bx}" y="-24" width="${16*sw}" height="${RH+24}" fill="${sel?'rgba(255,107,74,.07)':'transparent'}" style="cursor:grab"/>`;
-      o+=`<text x="${bx+4}" y="-8" font-size="12" fill="${lk||sel?'var(--acc)':'var(--mute)'}" pointer-events="none">${b+1}</text>`;
-      o+=`<g data-lock="${b}" transform="translate(${bx+22},-19)" style="cursor:pointer" data-tip="${lk?'Unlock':'Lock'} bar ${b+1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk?'v2':'V3'}" fill="none" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk?'var(--acc)':'none'}" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/></g>`;
-      o+=`<g data-rb="${b}" class="hic${lk?' off':''}" transform="translate(${bx+42},-19)" data-tip="${lk?`Bar ${b+1} is locked`:`Re-roll bar ${b+1}`}">${IC_ROLL}</g>`;
-      o+=`<g data-info="${b}" class="hic${whyBar===b?' on':''}" transform="translate(${bx+62},-19)" aria-label="Why bar ${b+1} came out like this">${IC_INFO}</g>`;
+      if(tb)o+=`<rect x="${bx}" y="0" width="${16*sw}" height="${RH}" fill="var(--turn)" opacity=".13" pointer-events="none"/>`;
+      o+=`<text x="${bx+4}" y="-8" font-size="12" fill="${lk||sel?'var(--acc)':tb?'var(--turn)':'var(--mute)'}" pointer-events="none">${b+1}${tb?'<tspan font-weight="700"> T</tspan>':''}</text>`;
+      o+=`<g data-lock="${b}" transform="translate(${bx+(tb?34:22)},-19)" style="cursor:pointer" data-tip="${lk?'Unlock':'Lock'} bar ${b+1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk?'v2':'V3'}" fill="none" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk?'var(--acc)':'none'}" stroke="${lk?'var(--acc)':'#6d6773'}" stroke-width="1.6"/></g>`;
+      o+=`<g data-rb="${b}" class="hic${lk?' off':''}" transform="translate(${bx+(tb?54:42)},-19)" data-tip="${lk?`Bar ${b+1} is locked`:`Re-roll bar ${b+1}`}">${IC_ROLL}</g>`;
+      o+=`<g data-info="${b}" class="hic${whyBar===b?' on':''}" transform="translate(${bx+(tb?74:62)},-19)" aria-label="Why bar ${b+1} came out like this">${IC_INFO}</g>`;
       if(b%4===3||b===song.bars.length-1){const a=b-b%4,all=[...Array(b-a+1)].every((_,i)=>st.locked[a+i]),ex=bx+16*sw;
         o+=`<g data-rp="${a}" class="hic ph2" transform="translate(${ex-42},-19)" data-tip="Re-roll phrase ${a+1}-${b+1} (locked bars stay)">${IC_ROLL}</g>`;
         o+=`<g data-lp="${a}" class="hic ph2${all?' on':''}" transform="translate(${ex-20},-19)" data-tip="${all?'Unlock':'Lock'} phrase ${a+1}-${b+1}">${IC_LOCK2}</g>`}
@@ -896,9 +894,8 @@ $('turnSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-
 $('variationSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.variation=+b.dataset.v;segSet('variationSeg',st.variation);regen(true);say(['Identical motif in every bar (except turnarounds).','Some variation: now and then one motif beat changes.','Loose: every bar rolled from scratch, like the old generator.'][st.variation])});
 $('rules').addEventListener('change',()=>{pushHist();st.rules=$('rules').checked?1:0;regen(true);say(st.rules?'Musical rules on: bad combinations are left out.':'Musical rules off: the draw follows the weights only.')});
 $('keepLow').addEventListener('change',()=>{pushHist();st.keepLow=$('keepLow').checked?1:0;regen(true);say(st.keepLow?'With roots from A#0 to D#1, the 5th and the 7th play an octave lower.':'The 5th and the 7th always stay above the root.')});
-// phrase strip + bar panel (why each beat came out like this, and change it)
-function renderStrip(){const el=$('strip');if(!el||!song)return;
-  const hv=hasTurnChips();el.innerHTML=song.bars.map((_,b)=>{const v=isTurnBar(b,song.bars.length);return `<button type="button" data-bar="${b}" class="${v?'v'+(hv?'':' ve'):'m'}${selBar===b?' sel':''}${st.locked[b]?' lk':''}" aria-pressed="${selBar===b}" aria-label="Bar ${b+1}${v?', turnaround'+(hv?'':' (no turnaround chips yet: repeats the motif)'):''}">${v?'T':b+1}</button>`}).join('');
+// bar panel (why each beat came out like this, and change it)
+function renderStrip(){if(!song)return;
   renderWhy()}
 // the 'why' popover: hovering the ⓘ of a bar peeks at it (read only); clicking pins it, selects the bar and allows editing
 let whyBar=null,whyPinned=false,whyT=0;
@@ -1085,7 +1082,12 @@ function mildChaos(){
 $('mild').onclick=()=>{pushHist();const b=mildChaos();toUI();regen(true);say(`Mild chaos: changed beat ${b.map(j=>j+1).join(' and ')} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`)};
 $('chaos').onclick=()=>{pushHist();chaos();toUI();regen(true);say('Chaos! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
 $('gen').onclick=()=>{pushHist();st.seed=Math.floor(Math.random()*99999)+1;$('seedIn').value=st.seed;regen(true);say('New line, seed '+st.seed+'.')};
+$('dbg').onclick=async()=>{const txt=JSON.stringify({app:'offbeater',at:new Date().toISOString(),state:st,song});const ta=$('dbgTxt');
+  try{await navigator.clipboard.writeText(txt);ta.hidden=true;say('Setup copied. Paste it in the chat.')}
+  catch(e){ta.hidden=false;ta.value=txt;ta.focus();ta.select();say('The browser blocked the clipboard: the setup is selected in the box below, copy it with Ctrl/Cmd+C.')}};
 $('undo').onclick=undo;
+$('compact').setAttribute('aria-pressed',compact);
+$('compact').onclick=()=>{compact=!compact;$('compact').setAttribute('aria-pressed',compact);try{localStorage.setItem('offbeater_compact',compact?'1':'0')}catch(e){}draw()};
 $('reset').onclick=()=>{pushHist();st={...clone(DEF),mOct:st.mOct,key:st.key,bpm:st.bpm,scale:st.scale,seed:st.seed};selBar=null;edOpen=null;addOpen=null;toUI();regen(true);say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.')};
 $('dl').onclick=download;
 $('fav').onclick=()=>{const {mOct,...f}=clone(st);favs=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),st:f,song:clone(song)},...favs].slice(0,12);

@@ -107,7 +107,7 @@ function run(){
     return ok||`edit kept: ${JSON.stringify(O.song.bars[2])===edited}, lock kept: ${O.state.locked[2]}, favorites +${after-before}`});
 
   check('Going from 32 to 8 bars with bar 21 selected clears the selection; paste makes no holes',()=>{
-    O.setState({bars:32});click('#strip button[data-bar="20"]');click('#cpy');
+    O.setState({bars:32});w.eval('void 0');D.querySelector('[data-bar="20"]').dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerId:1,clientX:0,clientY:0}));D.getElementById('svg').dispatchEvent(new w.PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:0,clientY:0}));click('#cpy');
     click('#barsSeg button[data-v="8"]');click('#pst');
     const s=O.song;return (s.bars.length===8&&s.bars.every(Boolean)&&D.getElementById('why').hidden)||`bars ${s.bars.length}, holes ${s.bars.some(b=>!b)}`});
 
