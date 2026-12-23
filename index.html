@@ -341,11 +341,14 @@ input {
 .mac .adv span {
   color: var(--acc);
 }
-.simple .snote {
-  grid-column: 1/-1;
+/* the note sits outside the grid: inside it, it kept a 6th empty column open and squeezed the five cards */
+.snote {
   font-size: 12px;
   color: var(--mute);
-  margin: 0;
+  margin: 8px 0 0;
+}
+.snote[hidden] {
+  display: none;
 }
 #modeSeg {
   vertical-align: middle;
@@ -1433,7 +1436,7 @@ input[type="range"] {
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Endings <small>what closes each phrase: a gesture on the last beat, and now and then a fill</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
@@ -4013,17 +4016,19 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     $('beatsHelp').textContent = simple
       ? 'five controls build the chips; Advanced shows and edits them'
       : 'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
+    $('simpleNote').hidden = true;
     if (!simple) return;
     const m = macroOf(),
       custom = !macrosMatch();
-    el.innerHTML =
-      MACROS.map(
-        ([k, n, d, lv, a]) =>
-          `<label class="mac"><b>${n}</b><output>${lv[m[k]]}</output><p>${d}</p><p class="adv"><span>In Advanced:</span> ${a}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`
-      ).join('') +
-      (custom
-        ? '<p class="snote">The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these four.</p>'
-        : '');
+    el.innerHTML = MACROS.map(
+      ([k, n, d, lv, a]) =>
+        `<label class="mac"><b>${n}</b><output>${lv[m[k]]}</output><p>${d}</p><p class="adv"><span>In Advanced:</span> ${a}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`
+    ).join('');
+    const note = $('simpleNote');
+    note.hidden = !custom;
+    note.textContent = custom
+      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these five.'
+      : '';
   }
   $('modeSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
