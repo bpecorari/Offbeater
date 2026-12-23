@@ -40,6 +40,10 @@ Everything lives in a single file, `index.html` (no build step, no dependencies 
 
 `window.offbeater` exposes a small API (state, generate, MIDI…) used by the tests and handy in the browser console.
 
+## Development
+
+The app needs no build. For checks while editing: `npm install`, then `npm run lint` (ESLint on the script inside `index.html`) and `npm run format` (Prettier on the script and the CSS; the HTML markup is left as it is).
+
 ## Tests
 
 `tests/test.html` checks the engine: musical rules, fixed positions, endings and fills, lead scales, accents, keyboard access, MIDI export, determinism and migration of old saves. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request.

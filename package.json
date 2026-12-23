@@ -1,0 +1,14 @@
+{
+  "name": "offbeater",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "node tools/lint.mjs",
+    "format": "node tools/format.mjs index.html"
+  },
+  "devDependencies": {
+    "eslint": "^9",
+    "globals": "^15",
+    "prettier": "^3"
+  }
+}
