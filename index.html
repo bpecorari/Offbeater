@@ -254,7 +254,7 @@ const PRESETS={
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,shaker:0,clap:0},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:1,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
+const DEF={perc:{kick:1,hat:1,shaker:0,clap:0},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],turnEvery:'4',variation:0,rules:1,art:mkArt([])};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -591,7 +591,7 @@ let lastW=0;const ro=new ResizeObserver(()=>{const w=svg.clientWidth;if(w!==last
 
 // ---------- audio ----------
 // Schedules bar by bar (~1 s lookahead): changes apply from the next bar, without restarting the preview.
-let bodyBus=null;const bodyGain=()=>{const v=st.bodyLvl??1;return v*v};
+let bodyBus=null;const bodyGain=()=>{const v=st.bodyLvl??DEF.bodyLvl;return v*v};
 let ctx=null,playing=false,timer=null,master=null,raf=0,nextBar=0,nextT=0,barLog=[];
 const hz=m=>440*Math.pow(2,(m-69)/12);
 const sixteenth=()=>60/st.bpm/4;
@@ -845,7 +845,7 @@ function renderWhy(){const el=$('why');if(!el)return;
 $('why').addEventListener('click',e=>{const t=e.target.closest('[data-ed]');if(t){edOpen=edOpen===+t.dataset.ed?null:+t.dataset.ed;renderWhy();return}if(e.target.closest('[data-close]')){selBar=null;edOpen=null;draw()}});
 $('presets').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<button type="button" data-p="${k}">${v.name}<small>${v.desc}</small></button>`).join('');
 $('bodySeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;pushHist();st.body=+b.dataset.v;segSet('bodySeg',st.body);draw();snap();say(st.body?'Body layer on (preview, MIDI and WAV).':'Body layer off.')});
-const showBodyLvl=()=>{$('bodyLvlOut').textContent=Math.round((st.bodyLvl??1)*100)+'%'};
+const showBodyLvl=()=>{$('bodyLvlOut').textContent=Math.round((st.bodyLvl??DEF.bodyLvl)*100)+'%'};
 $('bodyLvl').addEventListener('input',()=>{st.bodyLvl=+$('bodyLvl').value;showBodyLvl();if(bodyBus&&ctx)bodyBus.gain.setTargetAtTime(bodyGain(),ctx.currentTime,0.03)});
 $('bodyLvl').addEventListener('change',()=>{snap();say('Body volume: '+Math.round(st.bodyLvl*100)+'%'+(st.bodyLvl?'':' (silent)')+'.')});
 document.querySelectorAll('[data-perc]').forEach(c=>c.addEventListener('change',()=>{st.perc={...(st.perc||DEF.perc),[c.dataset.perc]:c.checked?1:0};snap();say(`${c.parentElement.textContent.trim()} ${c.checked?'on':'off'} in the preview.`)}));
@@ -902,7 +902,7 @@ TABS.forEach(([t])=>$('t-'+t).addEventListener('click',()=>showTab(tab===t?null:
 
 function segSet(id,v){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v)===String(v)))}
 function moctInfo(){return `The root comes out as ${abletonName(rootOf(st.key)+12*(st.mOct||0))} in Ableton.`}
-function syncSettings(){segSet('bodySeg',st.body?1:0);$('bodyLvl').value=st.bodyLvl??1;showBodyLvl();document.querySelectorAll('[data-perc]').forEach(c=>c.checked=!!(st.perc||DEF.perc)[c.dataset.perc]);renderRows();document.querySelectorAll('.cfg').forEach(syncCfg)}
+function syncSettings(){segSet('bodySeg',st.body?1:0);$('bodyLvl').value=st.bodyLvl??DEF.bodyLvl;showBodyLvl();document.querySelectorAll('[data-perc]').forEach(c=>c.checked=!!(st.perc||DEF.perc)[c.dataset.perc]);renderRows();document.querySelectorAll('.cfg').forEach(syncCfg)}
 function toUI(){
   $('key').value=st.key;$('scale').value=st.scale||'phr';applyScale();$('bpm').value=st.bpm;$('seedIn').value=st.seed;
   segSet('barsSeg',st.bars);segSet('moct',st.mOct||0);
@@ -1070,7 +1070,7 @@ function sanitize(s){
   o.key=Number.isFinite(+s.key)&&+s.key>=26&&+s.key<=39?+s.key|0:Number.isFinite(+s.key)&&+s.key>=0&&+s.key<=11?rootOf(+s.key|0):DEF.key;o.scale=['phr','phrdom','hm','nm'].includes(s.scale)?s.scale:'phr';o.bpm=num(s.bpm,90,200,DEF.bpm);o.bars=[8,16,32].includes(+s.bars)?+s.bars:DEF.bars;
   o.seed=Math.floor(num(s.seed,1,2147483647,DEF.seed));o.mOct=num(s.mOct,0,3,0)|0;
   o.keepLow=s.keepLow!==undefined?(s.keepLow?1:0):s.reg==='acima'?0:1;
-  o.body=s.body===undefined?1:(s.body?1:0);o.bodyLvl=num(s.bodyLvl,0,1.5,1);o.perc=Object.fromEntries(Object.keys(DEF.perc).map(k=>[k,s.perc&&s.perc[k]!==undefined?(s.perc[k]?1:0):DEF.perc[k]]));
+  o.body=s.body===undefined?1:(s.body?1:0);o.bodyLvl=num(s.bodyLvl,0,1.5,DEF.bodyLvl);o.perc=Object.fromEntries(Object.keys(DEF.perc).map(k=>[k,s.perc&&s.perc[k]!==undefined?(s.perc[k]?1:0):DEF.perc[k]]));
   const okCh=(l,j)=>{if(!Array.isArray(l))return null;const seen=new Set(),out=[];for(const c of l){if(!c||typeof c!=='object')continue;const k=c.k,v=c.v?1:0,w=Math.round(num(c.w,0,100,0));if(!w||!(k==='motif'?v===1:COLS[j].includes(k))||seen.has(k+v))continue;seen.add(k+v);out.push({k,v,w})}return out};
   const fromRank=(l,v)=>l.map((k,i)=>({k,v,w:Math.round((l.length-i)/l.length*100)}));
   if(Array.isArray(s.ch)&&s.ch.length===4)o.ch=s.ch.map((l,j)=>okCh(l,j)||[]);
