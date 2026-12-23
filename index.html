@@ -37,6 +37,7 @@ button,select,input{font:inherit;color:inherit}
 .ib.play.on{background:var(--acc);color:#1a0d08;border-color:var(--acc)}
 .ib.go{width:auto;height:48px;padding:0 18px 0 14px;border-radius:24px;background:var(--acc);border-color:var(--acc);color:#1a0d08;font-weight:700;gap:8px;display:flex;align-items:center}
 .ib.go:hover{filter:brightness(1.08)}
+.ib.chaos{color:#ff4040;border-color:rgba(255,64,64,.55);background:rgba(255,64,64,.08)}.ib.chaos:hover{background:rgba(255,64,64,.18)}
 .seed{display:flex;flex-direction:column;font-size:11px;color:var(--mute);line-height:1.1}
 .seed input{width:84px;height:30px;font-size:16px;font-variant-numeric:tabular-nums;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:var(--well)}
 .exp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -57,7 +58,7 @@ button,select,input{font:inherit;color:inherit}
   <div class="chipsIn">
     <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
-    <button class="ib" id="chaos" aria-label="Surprise" data-tip="Surprise: shuffles chips, weights and settings to discover new ideas (Shift+G). Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></button>
+    <button class="ib chaos" id="chaos" aria-label="Chaos generate" data-tip="Chaos generate: like Generate, but it also shuffles the chips, weights and settings, to discover new ideas (Shift+G). Keeps key, scale, BPM, bars, motif variation and the musical rules. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="ib" id="more" aria-label="More like this" data-tip="Shows 4 close variations of this line to pick by ear (M)"><svg viewBox="0 0 24 24"><path d="M4 7h11l-3-3M20 17H9l3 3"/></svg></button>
     <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
@@ -191,6 +192,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
+    <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
+    <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
 </div></div>
 <div class="roll">
   <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span>click a bar to select · drag to copy (Alt swaps) · padlock locks</span>
@@ -205,9 +208,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <div class="phrase"><div class="fh"><b>Phrase</b><span class="f2" data-tip="Which bars use the turnaround chips instead of the motif.">Turnaround<span class="seg" id="turnSeg" role="group" aria-label="Turnaround every"><button type="button" data-v="4">every 4</button><button type="button" data-v="8">every 8</button><button type="button" data-v="loop">end of loop</button><button type="button" data-v="0">never</button></span></span></div>
         <div id="strip" class="strip" aria-label="Bars: T = turnaround"></div></div>
       <div class="row"><h2>Beats <small>the slider is the weight (the % adds up to 100 in each box) · Every bar = the motif · Turnaround = only in T bars · ↓ ↑ (or drag) moves a chip between boxes · ⚙ settings</small></h2><div class="cols" id="cols"></div></div>
-      <div class="ctl">
-        <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
-        <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label></div>
       <div id="why" class="why" hidden></div>
     </div>
   </div>
@@ -947,10 +947,10 @@ function chaos(){
   st.art=[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,{entry:pick(ENT),dist:pick(['1','2','both']),end:pick(FIM),freq:pick(['sometimes','always'])}])));
   st.art.forEach(a=>Object.values(a).forEach(x=>{if(x.entry==='above')x.end='straight'}));
   st.cc=[0,1,2,3].map(()=>({...CC_DEFAULT,dive:pick(['6','7','8','12','0']),dshape:pick(['linear','fast','hold','random']),rise_from:pick(['random','4','5','7','octave']),rise_start:pick(['random','kick','off']),third_reg:pick(['random','low','high']),dh_first:pick(['root','note']),dh_second:pick(['octave','fifth','third','seventh','random']),dh_end:pick(['straight','up'])}));
-  st.turnEvery=pick(['4','4','8','loop']);st.variation=pick([0,1,1,2]);
+  st.turnEvery=pick(['4','4','8','loop']);
   st.seed=Math.floor(r()*99999)+1;
 }
-$('chaos').onclick=()=>{closeCands();pushHist();chaos();toUI();regen(true);say('Surprise! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
+$('chaos').onclick=()=>{closeCands();pushHist();chaos();toUI();regen(true);say('Chaos! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
 $('gen').onclick=()=>{closeCands();pushHist();st.seed=Math.floor(Math.random()*99999)+1;$('seedIn').value=st.seed;regen(true);say('New line, seed '+st.seed+'.')};
 // 'More like this': 4 close variations; click to listen, then Use this or Original
 let cands=null,candOrig=null;
