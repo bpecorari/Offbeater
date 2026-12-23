@@ -66,7 +66,82 @@ function run(){
   check('Same seed and settings give the same line',()=>{O.setState({ch:[[root(60),{k:'octave',v:0,w:40}],[root(100)],[root(100)],[root(100)]],variation:2});
     return JSON.stringify(O.generate({seed:9}).bars)===JSON.stringify(O.generate({seed:9}).bars)||'not deterministic'});
 
-  O.setState({ch:empty});
+  // ---- lead scales: 3rd and 7th chips and the Double hit follow the scale ----
+  check('3rd, 7th and Double hit notes follow each lead scale',()=>{const bad=[];
+    for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){
+      O.setState({scale:sc,key:30,variation:2,rules:0,ch:[[{k:'third',v:0,w:100}],[{k:'seventh',v:0,w:100}],[{k:'double',v:0,w:100}],[{k:'double',v:0,w:100}]],cc:[{third_reg:'random'},{},{dh_second:'random'},{dh_second:'third'}]});
+      for(let i=1;i<=20;i++){const g=O.generate({seed:i});g.bars.forEach(b=>{
+        if(b[0]!==t&&b[0]!==t+12&&!(b[0]&&b[0].s))bad.push(sc+' 3rd='+JSON.stringify(b[0]));
+        if(b[1]!==s7&&!(b[1]&&b[1].s))bad.push(sc+' 7th='+JSON.stringify(b[1]));
+        if(b[2]&&b[2].dh&&![12,t,s7,0].includes(b[2].dh.b))bad.push(sc+' dh random b='+b[2].dh.b);
+        if(b[3]&&b[3].dh&&b[3].dh.b!==t)bad.push(sc+' dh third b='+b[3].dh.b)})}}
+    O.setState({scale:'phr',rules:1});return !bad.length||bad.slice(0,4).join('; ')});
+
+  // ---- musical rules in every key, judged on the pitch that sounds (5th/7th drop an octave in high keys with Keep low on) ----
+  check('Musical rules hold in every key, Keep low on and off',()=>{let bad=[];
+    for(const keepLow of [1,0])for(let key=26;key<=39;key++){
+      O.setState({key,keepLow,rules:1,scale:'phr',variation:2,ch:[0,1,2,3].map(()=>[root(40),{k:'leading',v:0,w:40},{k:'fifth',v:0,w:30},{k:'seventh',v:0,w:30},{k:'third',v:0,w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'}))});
+      const sound=v=>keepLow&&key>=34&&v>=7&&v<12?v-12:v;
+      const high=y=>(typeof y==='number'&&sound(y)>=7)||(y&&(y.drop||(y.dh&&Math.max(sound(y.dh.a),sound(y.dh.b))>=7)||(y.s!==undefined&&sound(y.n||0)>=7)||y.fill))||y==='skip';
+      for(let s=1;s<=15;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
+        for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length],t=y=>y===-1||y===3;
+          if(x===-1&&!high(nx))bad.push(`key ${key} keepLow ${keepLow}: leading tone not followed by a higher note`);
+          if(x===3&&pv===0)bad.push(`key ${key}: low 3rd after the root`);
+          if(t(x)&&t(pv))bad.push(`key ${key}: two tensions in a row`)}}}
+    return !bad.length||bad.length+' violations, e.g. '+bad[0]});
+
+  // ---- UI flows inside the app frame ----
+  const D=w.document,click=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.click()};
+  const choose=(sel,v)=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}))};
+  let savedFavs=null;try{savedFavs=w.localStorage.getItem('offbeater_favs')}catch(e){}
+
+  check('A favorite keeps manual edits and locks; two favorites of the same seed both stay',()=>{
+    O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100)]],bars:16,key:32});
+    click('#strip button[data-bar="2"]');click('[data-ed="0"]');choose('select[data-j="0"]','n:12');
+    const edited=JSON.stringify(O.song.bars[2]),before=JSON.parse(w.localStorage.getItem('offbeater_favs')||'[]').length;
+    click('#fav');click('#fav');
+    const after=JSON.parse(w.localStorage.getItem('offbeater_favs')||'[]').length;
+    click('#gen');
+    D.querySelector('#favs button').click();
+    const ok=JSON.stringify(O.song.bars[2])===edited&&O.state.locked[2]===true&&after===before+2;
+    return ok||`edit kept: ${JSON.stringify(O.song.bars[2])===edited}, lock kept: ${O.state.locked[2]}, favorites +${after-before}`});
+
+  check('Going from 32 to 8 bars with bar 21 selected clears the selection; paste makes no holes',()=>{
+    O.setState({bars:32});click('#strip button[data-bar="20"]');click('#cpy');
+    click('#barsSeg button[data-v="8"]');click('#pst');
+    const s=O.song;return (s.bars.length===8&&s.bars.every(Boolean)&&D.getElementById('why').hidden)||`bars ${s.bars.length}, holes ${s.bars.some(b=>!b)}`});
+
+  check('Variations are dropped when the key changes',()=>{click('#more');const open=!D.getElementById('cands').hidden;choose('#key','33');
+    return (open&&D.getElementById('cands').hidden)||'variations still offered after a key change'});
+
+  try{if(savedFavs==null)w.localStorage.removeItem('offbeater_favs');else w.localStorage.setItem('offbeater_favs',savedFavs)}catch(e){}
+
+  // ---- MIDI file ----
+  check('MIDI: header, pitch bend range ±12, event order and length',()=>{
+    O.setState({bars:16,ch:[[root(60),{k:'dive',v:0,w:40}],[root(100)],[root(100)],[root(60),{k:'octave',v:0,w:40}]],art:O.state.art.map(a=>({...a,root:{entry:'below',dist:'1',end:'up',freq:'always'}})),body:1});
+    const m=O.midi(false),u32=i=>(m[i]<<24|m[i+1]<<16|m[i+2]<<8|m[i+3])>>>0,str=i=>String.fromCharCode(m[i],m[i+1],m[i+2],m[i+3]);
+    if(str(0)!=='MThd'||u32(4)!==6)return 'bad header';
+    const fmt=m[8]<<8|m[9],ntr=m[10]<<8|m[11],tpb=m[12]<<8|m[13];if(fmt!==1||tpb!==480)return `format ${fmt}, ticks ${tpb}`;
+    let i=14,tracks=[];for(let t=0;t<ntr;t++){if(str(i)!=='MTrk')return 'missing MTrk '+t;const len=u32(i+4);tracks.push(m.slice(i+8,i+8+len));i+=8+len}
+    if(i!==m.length)return 'trailing bytes';
+    const endTicks=16*16*120,problems=[];
+    tracks.slice(1).forEach((tr,ti)=>{let k=0,t=0,run=0,rpn=[],ends=0;const vlq=()=>{let v=0,b;do{b=tr[k++];v=(v<<7)|(b&127)}while(b&128);return v};
+      while(k<tr.length){const d=vlq();if(d<0)problems.push('negative delta');t+=d;let st=tr[k];
+        if(st===0xFF){const ty=tr[k+1];k+=2;const l=vlq();if(ty===0x2F){ends++;if(t!==endTicks)problems.push(`track ${ti+1} ends at ${t}, expected ${endTicks}`)}k+=l;continue}
+        if(st&0x80){run=st;k++}else st=run;
+        const c=st&0xF0;if(c===0xB0){rpn.push([tr[k],tr[k+1]]);k+=2}else if(c===0x90||c===0x80||c===0xE0)k+=2;else{problems.push('unknown status '+st);break}}
+      const r=JSON.stringify(rpn.slice(0,4));if(r!=='[[101,0],[100,0],[6,12],[38,0]]')problems.push(`track ${ti+1} bend range ${r}`);if(ends!==1)problems.push('end of track count '+ends)});
+    return !problems.length||problems.slice(0,3).join('; ')});
+
+  // ---- saved data ----
+  check('Corrupted saved songs are rejected, generated ones accepted',()=>{
+    const g=O.song;const bad=JSON.parse(JSON.stringify(g));bad.bars[0][1]=null;const bad2=JSON.parse(JSON.stringify(g));bad2.bars[1][2]={weird:1};const bad3=JSON.parse(JSON.stringify(g));bad3.bars[0][4]=['zz','','',''];
+    return (O.validSong(g)&&!O.validSong(bad)&&!O.validSong(bad2)&&!O.validSong(bad3))||'validation wrong'});
+
+  check('Old saved rise setting (3 semitones below) migrates to the minor 6th',()=>{const s=O.sanitize({cc:[{em:'3'},{rise_from:'3'},{},{}]});
+    return (s.cc[0].rise_from==='4'&&s.cc[1].rise_from==='4')||JSON.stringify(s.cc.map(c=>c.rise_from))});
+
+  O.setState({ch:empty,bars:16});
   report();
 }
 </script>
