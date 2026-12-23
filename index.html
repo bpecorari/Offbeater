@@ -275,7 +275,7 @@ const COLS=[ALL,ALL,ALL,[...ALL,'fill']];
 const NOTE_KEYS=['root',...NOTES.map(n=>n[0])];
 const HAS_SETTINGS={dive:1,rise:1,double:1,fill:1,...Object.fromEntries(NOTE_KEYS.map(k=>[k,1]))};
 const ART_DEFAULT={entry:'straight',dist:'1',end:'straight',freq:'always'};
-const ART_OPTIONS={entry:[['straight','Straight'],['below','From below'],['above','From above']],dist:[['1','½ step'],['2','1 step'],['both','Both']],end:[['straight','Straight'],['up','Rises at the end']],freq:[['sometimes','Sometimes'],['always','Always']]};
+const ART_OPTIONS={entry:[['straight','Straight'],['below','From below'],['above','From above']],dist:[['1','½ step'],['2','1 step'],['both','Both']],end:[['straight','Straight'],['up','Rises at the end']],freq:[['rare','Rarely'],['sometimes','Sometimes'],['always','Always']]};
 const mkArt=o=>[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,{...ART_DEFAULT,...((o[j]||{})[k]||{})}])));
 const IV_TO_KEY={...Object.fromEntries(NOTES.map(n=>[n[1],n[0]])),4:'third',15:'third',16:'third',11:'seventh'};
 // presets: chips per beat as [key, weight]; first list = every bar (motif), second = turnaround
@@ -342,7 +342,7 @@ function makeDouble(R,j){
   return {dh:{a,b:b===a?0:b,up:cc(j,'dh_end')==='up'?1:0}};
 }
 function drawArt(R,j,x){if(typeof x!=='number')return '';const k=x===0?'root':IV_TO_KEY[x];const a=(st.art&&st.art[j]&&st.art[j][k])||ART_DEFAULT;
-  if(a.entry==='straight'&&a.end==='straight')return '';if(a.freq!=='always'&&R()>=0.5)return '';
+  if(a.entry==='straight'&&a.end==='straight')return '';if(a.freq!=='always'&&R()>=(a.freq==='rare'?0.2:0.5))return '';
   const d=a.dist==='both'?(R()<0.7?'1':'2'):a.dist;
   if(a.entry==='above')return d==='1'?'s1':'s2';
   return [a.entry==='below'?(d==='1'?'sc':'sc2'):'',a.end==='up'?'up':''].filter(Boolean).join('+');
@@ -923,7 +923,7 @@ function artSum(j,k){
   if(!NOTE_KEYS.includes(k))return '';
   const a=(st.art[j]||{})[k]||ART_DEFAULT,dl={'1':'½','2':'1 step','both':'½/1'}[a.dist];
   const t=[k==='third'?{low:'low',high:'high',random:'low/high'}[cc(j,'third_reg')]:'',a.entry==='below'?'↗ from below '+dl:a.entry==='above'?'↘ from above '+dl:'',a.end==='up'?'⤴ rises':''].filter(Boolean);
-  return t.join(' · ')+(t.length&&a.freq==='sometimes'&&(a.entry!=='straight'||a.end!=='straight')?' (sometimes)':'');
+  return t.join(' · ')+(t.length&&a.freq!=='always'&&(a.entry!=='straight'||a.end!=='straight')?` (${a.freq==='rare'?'rarely':'sometimes'})`:'');
 }
 const chipsIn=(j,v)=>(st.ch[j]||[]).filter(c=>c.v===v).sort((a,b)=>b.w-a.w);
 function chipHTML(j,c,list){const {k,v,w}=c,id=j+':'+k,nm=CHIPS[k][0],nt=NOTES.find(n=>n[0]===k),sum=artSum(j,k),key=`${j}:${k}:${v}`;
@@ -963,11 +963,13 @@ function buildMacros(m){
   if(m.col>=1){add(2,'seventh',25);add(1,'third',10)}
   if(m.col>=2){add(2,'seventh',20);add(1,'third',20);add(3,'leading',10)}
   if(m.col>=3){add(1,'seventh',25);add(2,'seventh',25);add(0,'third',25);add(2,'third',25);add(3,'leading',20)}
-  // slides: only "sometimes", and the root stays straight until the top level
-  const art=mkArt([]),set=(j,k,o)=>{art[j][k]={...ART_DEFAULT,freq:'sometimes',...o}};
-  if(m.sl>=1)['octave','fifth'].forEach(k=>set(1,k,{entry:'below'}));
-  if(m.sl>=2){[0,1,2,3].forEach(j=>['octave','fifth','seventh','third'].forEach(k=>set(j,k,{entry:j%2?'below':'above'})));set(3,'root',{end:'up'})}
-  if(m.sl>=3){[0,1,2,3].forEach(j=>set(j,'root',{entry:'above',dist:'both'}));set(3,'root',{entry:'below',end:'up'})}
+  // bends: every level mixes all the kinds (slide from above, scoop from below, rise at the end), each beat its own kind;
+  // the level only sets how often they happen (rare 20% -> sometimes 50% -> always) and which notes get them
+  const art=mkArt([]),set=(j,k,o,f)=>{art[j][k]={...ART_DEFAULT,...o,freq:f}};
+  const KIND=[{entry:'above',dist:'both'},{entry:'below',dist:'1'},{entry:'below',dist:'both'},{end:'up'}],OTHER=['octave','fifth','seventh','third','leading'];
+  if(m.sl===1)[0,1,2,3].forEach(j=>set(j,'root',KIND[j],'rare'));
+  if(m.sl===2)[0,1,2,3].forEach(j=>{set(j,'root',KIND[j],j%2?'sometimes':'rare');OTHER.forEach(k=>set(j,k,KIND[(j+1)%4],'rare'))});
+  if(m.sl===3)[0,1,2,3].forEach(j=>{set(j,'root',KIND[j],j%2?'always':'sometimes');OTHER.forEach(k=>set(j,k,KIND[(j+1)%4],'sometimes'))});
   // dives: the teal gestures. They use fixed positions (gear 'Where'), so they come now and then instead of
   // every bar (with Identical variation a chip drawn into the motif would repeat in all bars)
   const cc=[0,1,2,3].map(()=>({...CC_DEFAULT}));
@@ -1399,7 +1401,7 @@ function sanitize(s){
   const old={pos_dive:(s.pos||{}).dive,pos_rise:(s.pos||{}).rise,dive:s.dive,dshape:s.dshape,rise_from:s.rise_from,rise_start:s.rise_start};
   // rise_from '3' (3 semitones below the root) is outside all four lead scales: older saves move to '4' (the minor 6th)
   o.cc=[0,1,2,3].map(j=>Object.fromEntries(Object.keys(CC_DEFAULT).map(k=>{let v=String(Array.isArray(s.cc)?((s.cc[j]||{})[k]):old[k]);if(k==='rise_from'&&v==='3')v='4';return [k,ccOK[k].includes(v)?v:CC_DEFAULT[k]]})));
-  const conv=a=>{a=a||{};return {entry:['straight','below','above'].includes(a.entry)?a.entry:'straight',dist:['1','2','both'].includes(String(a.dist))?String(a.dist):'1',end:a.end==='up'?'up':'straight',freq:a.freq==='sometimes'?'sometimes':'always'}};
+  const conv=a=>{a=a||{};return {entry:['straight','below','above'].includes(a.entry)?a.entry:'straight',dist:['1','2','both'].includes(String(a.dist))?String(a.dist):'1',end:a.end==='up'?'up':'straight',freq:a.freq==='sometimes'||a.freq==='rare'?a.freq:'always'}};
   if(Array.isArray(s.art)&&s.art.length===4)o.art=[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,conv((s.art[j]||{})[k])])));
   if(Array.isArray(s.pool)){const p=s.pool.filter(v=>FILL_RAND.includes(v));if(p.length)o.pool=p}
   if(Array.isArray(s.locked))o.locked=s.locked.slice(0,o.bars).map(Boolean);
