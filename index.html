@@ -887,7 +887,7 @@ function setPlayUI(on){$('play').classList.toggle('on',on);$('play').setAttribut
 // history (undo)
 const hist=[];
 function pushHist(){if(!song)return;hist.push({st:clone(st),song:clone(song)});if(hist.length>40)hist.shift()}
-function undo(){const h=hist.pop();if(!h){say('Nothing to undo.');return}const m=st.mOct;st={...h.st,mOct:m};song=h.song;toUI();draw();snap();say('Previous line restored.')}
+function undo(){const h=hist.pop();if(!h){say('Nothing to undo.');return}closeCands();const m=st.mOct;st={...h.st,mOct:m};song=h.song;toUI();draw();snap();say('Previous line restored.')}
 
 // ---------- favorites, state ----------
 let favs=[];try{favs=JSON.parse(localStorage.getItem('offbeater_favs')||localStorage.getItem('gbfo_favs')||'[]')}catch(e){}
@@ -895,7 +895,7 @@ function drawFavs(){const el=$('favs');if(!favs.length){el.innerHTML='<span clas
   el.innerHTML='';favs.forEach(f=>{const b=document.createElement('button'),t=f.at?new Date(f.at):null;
     b.textContent=`${abletonName(rootOf(f.st.key))} · ${f.st.bpm} · ${f.st.seed}${t?' · '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'):''}`;
     b.dataset.tip=f.song?'Restore this exact line (edits and locks included)':'Restore this line (saved by an older version: regenerated from its seed)';
-    b.onclick=()=>{pushHist();const m=st.mOct;st={...clone(f.st),mOct:m};
+    b.onclick=()=>{closeCands();pushHist();const m=st.mOct;st={...clone(f.st),mOct:m};
       // the saved song is used as-is when it is still valid for these settings; otherwise the line is regenerated
       song=f.song&&validSong(f.song)?clone(f.song):generate(null);toUI();draw();snap();say('Saved line restored.')};el.appendChild(b)})}
 // favorites: {id, at, st, song}. Older versions saved only the settings (a plain state object); those still load.
@@ -904,7 +904,7 @@ function normFav(f){if(!f||typeof f!=='object')return null;
   const s=sanitize(legacy(f));delete s.mOct;s.locked=[];return {id:String(Math.random()).slice(2),at:0,st:s,song:null}}
 let msgT=0;function say(t){$('msg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>{$('msg').textContent=''},5000)}
 function snap(){try{localStorage.setItem('offbeater_state',JSON.stringify(st));if(song)localStorage.setItem('offbeater_song',JSON.stringify({seed:st.seed,key:st.key,song}))}catch(e){}}
-function regen(keepLocks){song=generate(keepLocks?song:null);draw();snap()}
+function regen(keepLocks){closeCands();song=generate(keepLocks?song:null);draw();snap()}
 
 $('play').onclick=play;
 // Surprise: shuffles chips and settings (keeps key, scale, BPM and bars) to discover new ideas
@@ -922,10 +922,12 @@ function chaos(){
   st.turnEvery=pick(['4','4','8','loop']);st.variation=pick([0,1,1,2]);
   st.seed=Math.floor(r()*99999)+1;
 }
-$('chaos').onclick=()=>{if(cands){cands=null;$('cands').hidden=true}pushHist();chaos();toUI();regen(true);say('Surprise! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
-$('gen').onclick=()=>{if(cands){cands=null;$('cands').hidden=true}pushHist();st.seed=Math.floor(Math.random()*99999)+1;$('seedIn').value=st.seed;regen(true);say('New line, seed '+st.seed+'.')};
+$('chaos').onclick=()=>{closeCands();pushHist();chaos();toUI();regen(true);say('Surprise! Chips and settings shuffled (seed '+st.seed+'). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.')};
+$('gen').onclick=()=>{closeCands();pushHist();st.seed=Math.floor(Math.random()*99999)+1;$('seedIn').value=st.seed;regen(true);say('New line, seed '+st.seed+'.')};
 // 'More like this': 4 close variations; click to listen, then Use this or Original
 let cands=null,candOrig=null;
+// variations belong to the line they were made from: drop them when the line or the settings change another way
+function closeCands(){if(!cands)return;cands=null;candOrig=null;$('cands').hidden=true}
 function moreLike(){
   if(!song)return;pushHist();candOrig=clone(song);
   cands=[0,1,2,3].map(()=>variant(candOrig,Math.floor(Math.random()*1e9)));
@@ -940,7 +942,7 @@ $('cands').addEventListener('click',e=>{const b=e.target.closest('button[data-c]
   $('cands').querySelectorAll('button[aria-pressed]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 $('more').onclick=moreLike;
 $('undo').onclick=undo;
-$('reset').onclick=()=>{if(cands){cands=null;$('cands').hidden=true}pushHist();st={...clone(DEF),mOct:st.mOct,key:st.key,bpm:st.bpm,scale:st.scale,seed:st.seed};selBar=null;edOpen=null;addOpen=null;toUI();regen(true);say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.')};
+$('reset').onclick=()=>{closeCands();pushHist();st={...clone(DEF),mOct:st.mOct,key:st.key,bpm:st.bpm,scale:st.scale,seed:st.seed};selBar=null;edOpen=null;addOpen=null;toUI();regen(true);say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.')};
 $('dl').onclick=download;
 $('fav').onclick=()=>{const {mOct,...f}=clone(st);favs=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),st:f,song:clone(song)},...favs].slice(0,12);
   try{localStorage.setItem('offbeater_favs',JSON.stringify(favs))}catch(e){}drawFavs();say('Saved this exact line, edits included (Presets tab).')};
@@ -953,7 +955,7 @@ $('moct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 
 // ---------- bar select / copy / paste / drag ----------
 function barAt(x,y){const el=document.elementFromPoint(x,y);const r=el&&el.closest&&el.closest('[data-bar]');return r?+r.dataset.bar:null}
-function afterEdit(msg){draw();snap();say(msg)}
+function afterEdit(msg){closeCands();draw();snap();say(msg)}
 function copyBar(){validSel();if(selBar==null){say('Click a bar to select it first.');return}clipBar=clone(song.bars[selBar]);say(`Bar ${selBar+1} copied.`)}
 function pasteBar(){validSel();if(clipBar==null){say('Copy a bar first.');return}if(selBar==null){say('Click the target bar.');return}
   pushHist();song.bars[selBar]=clone(clipBar);song.log=song.log||[];song.log[selBar]=null;st.locked[selBar]=true;afterEdit(`Pasted into bar ${selBar+1} (locked, so Generate keeps it).`)}
