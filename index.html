@@ -261,11 +261,11 @@ const presetChips=mot=>mot.map(l=>l.map(([k,w])=>({k,v:0,w})));
 const PRESETS={
   double:{name:'Double hit',desc:'3rd reference: root rising at the end, double hit on beat 4; octave drop to close every 4 bars, a fill every 16',ch:presetChips([[['root',100]],[['root',100]],[['root',100]],[['double',100]]]),end:{small:'4',big:'16',sl:[['drop',70],['none',30]],bl:[['fill',80],['drop',20]]},variation:0,art:mkArt([{root:{end:'up'}},{root:{end:'up'}},{root:{end:'up'}},{}])},
   dive:{name:'Dive',desc:'1st reference: dive, octave jump and slides; double hit every 4 bars, fill at the end of the loop',ch:presetChips([[['root',75],['dive',25]],[['root',70],['octave',30]],[['root',60],['octave',25],['seventh',15]],[['root',100]]]),end:{small:'4',big:'loop',sl:[['double',60],['none',40]],bl:[['fill',100]]},variation:1,art:mkArt([{},{},{},{root:{entry:'above',dist:'both'}}])},
-  groove:{name:'Groove',desc:'2nd reference: minor 3rd, rise at the end and scoop from below; rise every 4 bars, fill every 8',ch:presetChips([[['root',70],['third',30]],[['octave',100]],[['root',100]],[['root',60],['third',40]]]),end:{small:'4',big:'8',sl:[['rise',50],['none',50]],bl:[['fill',60],['none',40]]},variation:1,art:mkArt([{root:{end:'up'}},{},{root:{end:'up'}},{root:{entry:'below',freq:'sometimes'},third:{entry:'below',freq:'sometimes'}}])}
+  groove:{name:'Groove',desc:'2nd reference: minor 3rd, rise at the end and scoop from below; double hit or a rare rise every 4 bars, fill every 8',ch:presetChips([[['root',70],['third',30]],[['octave',100]],[['root',100]],[['root',60],['third',40]]]),end:{small:'4',big:'8',sl:[['none',60],['double',30],['rise',10]],bl:[['fill',60],['none',40]]},variation:1,art:mkArt([{root:{end:'up'}},{},{root:{end:'up'}},{root:{entry:'below',freq:'sometimes'},third:{entry:'below',freq:'sometimes'}}])}
 };
 const CC_DEFAULT={third_reg:'random',dh_first:'root',dh_second:'octave',dh_end:'straight',pos_dive:'chip',dive:'6',dshape:'linear',pos_rise:'chip',rise_from:'random',rise_start:'random'};
 const cc=(j,k)=>(((typeof st!=='undefined'&&st.cc)||[])[j]||{})[k]??CC_DEFAULT[k];
-const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence','stairs','triplets','walk','gap','stutter','callresp','longrise'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],variation:0,rules:1,art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,tn:2},end:{small:'4',big:'16',sl:[['double',60],['rise',20],['none',20]],bl:[['fill',70],['dive',30]]}};
+const DEF={perc:{kick:1,hat:1,clap:1,shaker:0},syn:{pluck:0,acid:0},synLvl:0.6,synMode:'follow',synSeed:{pluck:1,acid:1},cc:[0,1,2,3].map(()=>({...CC_DEFAULT})),body:1,bodyLvl:0.35,key:32,scale:'phr',bpm:160,bars:16,pool:['eighths','roll','octaveup','gallop','longdive','silence','stairs','triplets','walk','gap','stutter','callresp','longrise'],seed:2026,locked:[],keepLow:1,ch:[[],[],[],[]],variation:0,rules:1,art:mkArt([]),mode:'simple',macro:{mv:1,col:1,sl:1,tn:2},end:{small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]}};
 let st={...clone(DEF),mOct:0};
 const SHAPES=['linear','fast','hold'];
 // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
@@ -412,7 +412,7 @@ function fixAll(bars,logs){
 // small ending: only the last beat (double hit, rise, dive, octave drop), e.g. every 4 bars
 // big ending: may take beats 3 and 4 (fills), e.g. every 16 bars; where both fall on the same bar, the big one wins
 const END_SMALL=['double','rise','dive','drop','none'],END_BIG=['fill','double','rise','dive','drop','none'];
-const END_DEF={small:'4',big:'16',sl:[['double',60],['rise',20],['none',20]],bl:[['fill',70],['dive',30]]};
+const END_DEF={small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]};
 const endOf=()=>st.end||END_DEF;
 function endKind(b,n){const E=endOf(),hit=x=>x!=='0'&&(x==='loop'?b===n-1:(b+1)%(+x)===0);
   if(E.bl.length&&hit(E.big))return 'big';if(E.sl.length&&hit(E.small))return 'small';return false}
@@ -918,8 +918,8 @@ function buildMacros(m){
   if(m.sl>=3){[0,1,2,3].forEach(j=>set(j,'root',{entry:'above',dist:'both'}));set(3,'root',{entry:'below',end:'up'});add(0,'dive',20)}
   // endings: small gesture on the last beat, big one (fills) less often
   const end=[{small:'0',big:'0',sl:[],bl:[]},{small:'8',big:'0',sl:[['double',60],['none',40]],bl:[]},
-    {small:'4',big:'16',sl:[['double',60],['rise',20],['none',20]],bl:[['fill',70],['dive',30]]},
-    {small:'4',big:'8',sl:[['double',50],['rise',25],['dive',25]],bl:[['fill',80],['dive',20]]}][m.tn];
+    {small:'4',big:'16',sl:[['double',65],['none',30],['rise',5]],bl:[['fill',90],['dive',10]]},
+    {small:'4',big:'8',sl:[['double',60],['none',25],['rise',8],['dive',7]],bl:[['fill',85],['dive',8],['rise',7]]}][m.tn];
   return {ch,art,end};
 }
 const macroOf=()=>({...MACRO_DEF,...(st.macro||{})});
@@ -1137,7 +1137,8 @@ function chaos(){
   st.art=[0,1,2,3].map(j=>Object.fromEntries(NOTE_KEYS.map(k=>[k,{entry:pick(ENT),dist:pick(['1','2','both']),end:pick(FIM),freq:pick(['sometimes','always'])}])));
   st.art.forEach(a=>Object.values(a).forEach(x=>{if(x.entry==='above')x.end='straight'}));
   st.cc=[0,1,2,3].map(()=>({...CC_DEFAULT,dive:pick(['6','7','8','12','0']),dshape:pick(['linear','fast','hold','random']),rise_from:pick(['random','4','5','7','octave']),rise_start:pick(['random','kick','off']),third_reg:pick(['random','low','high']),dh_first:pick(['root','note']),dh_second:pick(['octave','fifth','third','seventh','random']),dh_end:pick(['straight','up'])}));
-  const some=(keys,n)=>[...keys].sort(()=>r()-0.5).slice(0,n).map(k=>[k,wt()]);
+  // rise and dive close a phrase well only now and then: they enter with low weights
+  const some=(keys,n)=>[...keys].sort(()=>r()-0.5).slice(0,n).map(k=>[k,k==='rise'||k==='dive'?5+5*Math.floor(r()*2):wt()]);
   st.end={small:pick(['4','4','8','2']),big:pick(['8','16','16','loop']),sl:some(END_SMALL,1+Math.floor(r()*3)),bl:[['fill',wt()],...some(END_BIG.filter(k=>k!=='fill'),Math.floor(r()*2))]};
   st.seed=Math.floor(r()*99999)+1;
 }
@@ -1180,8 +1181,8 @@ function mildChaos(){
   // endings: at most one change (a weight nudged, or one gesture added or removed)
   const E=clone(endOf());if(r()<0.4){const f=pick(['sl','bl']),keys=f==='sl'?END_SMALL:END_BIG,l=E[f];
     if(l.length>1&&r()<0.35)l.splice(Math.floor(r()*l.length),1);
-    else if(r()<0.5){const opts=keys.filter(k=>!l.some(([x])=>x===k));if(opts.length)l.push([pick(opts),30+5*Math.floor(r()*7)])}
-    else if(l.length){const x=pick(l);x[1]=Math.max(5,Math.min(100,x[1]+pick([-20,-10,10,20])))}}
+    else if(r()<0.5){const opts=keys.filter(k=>!l.some(([x])=>x===k));if(opts.length){const k=pick(opts);l.push([k,k==='rise'||k==='dive'?5+5*Math.floor(r()*2):30+5*Math.floor(r()*7)])}}
+    else if(l.length){const x=pick(l);x[1]=Math.max(5,Math.min(x[0]==='rise'||x[0]==='dive'?15:100,x[1]+pick([-20,-10,10,20])))}}
   st.end=E;
   st.ch=ch;st.art=art;st.seed=Math.floor(r()*99999)+1;
   return beats;
