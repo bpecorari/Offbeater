@@ -681,6 +681,31 @@ input {
 .ib.chaos:hover {
   background: hsl(var(--eh, 15) 100% 62% / 0.18);
 }
+.bodyctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bodyctl .seg button {
+  height: 28px;
+  font-size: 12px;
+}
+.bodyctl .seg {
+  flex-shrink: 0;
+}
+.bodyctl input {
+  flex: 0 0 90px;
+  width: 90px;
+}
+.bodyctl output {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--mute);
+  min-width: 34px;
+}
 .dicebox {
   display: inline-flex;
   align-items: center;
@@ -1721,7 +1746,7 @@ input[type="range"] {
 </div>
 <div class="ing acc" aria-label="Beats and fills">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
-      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Fills <label class="sw" data-tip="Fills on or off"><input type="checkbox" id="fillOn" aria-label="Fills on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
       <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp">how often a fill comes, and which ones</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="endg" id="ends"></div></div>
@@ -1734,9 +1759,7 @@ input[type="range"] {
 </div>
 <p id="info"></p>
 
-<details class="lab" id="soundBox"><summary>Sound <small>body, drums and experimental synths for the preview · <span id="soundSum"></span></small></summary><div class="main">
-    <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
-    <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
+<details class="lab" id="soundBox"><summary>Backing <small>drums and synths that play along · preview only · <span id="soundSum"></span></small></summary><div class="main">
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="brk" aria-hidden="true"></div>
     <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
@@ -4517,10 +4540,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     // the closed accordion says what is set
     if (!simple) {
       const n = st.ch.reduce((t, l) => t + l.length, 0);
-      $('beatsSum').textContent = `Advanced · ${n} chip${n === 1 ? '' : 's'}`;
+      $('beatsSum').textContent = `Advanced · ${n} chip${n === 1 ? '' : 's'} · ${st.body ? 'body on' : 'body off'}`;
       return;
     }
-    $('beatsSum').textContent = 'Simple · ' + MACROS.map(([k, nm, , lv]) => `${nm} ${lv[macroOf()[k]]}`).join(', ');
+    $('beatsSum').textContent =
+      'Simple · ' +
+      MACROS.map(([k, nm, , lv]) => `${nm} ${lv[macroOf()[k]]}`).join(', ') +
+      (st.body ? ' · body on' : ' · body off');
     const m = macroOf(),
       custom = !macrosMatch();
     el.innerHTML = MACROS.map(
@@ -5007,6 +5033,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     pushHist();
     st.body = +b.dataset.v;
     segSet('bodySeg', st.body);
+    renderSimple();
     draw();
     snap();
     say(st.body ? 'Body layer on (preview, MIDI and WAV).' : 'Body layer off.');
@@ -5310,7 +5337,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       drums = Object.keys(P).filter(k => P[k]),
       syn = SYN_KEYS.filter(k => (st.syn || DEF.syn)[k]);
     $('soundSum').textContent = [
-      st.body ? `body ${Math.round((st.bodyLvl ?? DEF.bodyLvl) * 100)}%` : 'body off',
       drums.length ? 'drums: ' + drums.join(', ') : 'no drums',
       syn.length ? 'synths: ' + syn.join(' + ') : 'synths off'
     ].join(' · ');
