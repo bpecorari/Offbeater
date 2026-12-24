@@ -3610,24 +3610,35 @@ input[type="range"] {
     ]
   ];
   // motif shapes: A = the anchor note, N = its neighbour, L = the leap above the anchor (rise, then fall back)
+  // S+ / S- = a scale step up / down from the note before, T = a 3rd above the anchor (lines that walk)
   const LEAD_SHAPE = {
     3: [
       ['A', 'A', 'L'],
       ['A', 'L', 'N'],
       ['N', 'A', 'L'],
-      ['A', 'L', 'A']
+      ['A', 'L', 'A'],
+      ['A', 'S+', 'S+'],
+      ['L', 'S-', 'S-'],
+      ['A', 'T', 'S-'],
+      ['T', 'S-', 'S-']
     ],
     4: [
       ['A', 'A', 'L', 'N'],
       ['A', 'L', 'N', 'A'],
       ['N', 'A', 'A', 'L'],
-      ['A', 'N', 'A', 'L']
+      ['A', 'N', 'A', 'L'],
+      ['L', 'S-', 'S-', 'A'],
+      ['A', 'S+', 'S+', 'S+'],
+      ['A', 'T', 'S+', 'S-'],
+      ['L', 'S-', 'S-', 'S-']
     ],
     5: [
       ['A', 'N', 'A', 'A', 'L'],
       ['A', 'A', 'N', 'A', 'L'],
       ['N', 'A', 'N', 'A', 'L'],
-      ['A', 'L', 'N', 'A', 'A']
+      ['A', 'L', 'N', 'A', 'A'],
+      ['A', 'S+', 'S+', 'S-', 'A'],
+      ['L', 'S-', 'S-', 'S-', 'A']
     ]
   };
   // the melody's own scale (Lead and Acid), on the root of the main key; the bass keeps the Mood's scale
@@ -3824,6 +3835,8 @@ input[type="range"] {
               const pv = o[k - 1];
               if (Math.abs(x - pv) > 12) x += x > pv ? -12 : 12;
               if (k > 1 && Math.abs(pv - o[k - 2]) >= 12 && Math.abs(x - pv) > 7) x = x > pv ? up1(pv) : dn1(pv);
+              // after a leap of a 4th or more the line steps back the other way (the leap is recovered)
+              if (k > 1 && Math.abs(pv - o[k - 2]) >= 5 && Math.abs(x - pv) >= 3) x = pv > o[k - 2] ? dn1(pv) : up1(pv);
               if (!inRange(x)) x = x > pv ? dn1(pv) : up1(pv);
             }
             o.push(x);
@@ -3836,7 +3849,23 @@ input[type="range"] {
         shape = pick(r, LEAD_SHAPE[rh.length]),
         nb = pick(r, nbs),
         lp = a ? 12 : pick(r, lps),
-        mot0 = shape.map(c => (c === 'A' ? a : c === 'N' ? nb : lp)),
+        mot0 = shape.reduce((o, c) => {
+          const pv = o.length ? o[o.length - 1] : a,
+            x =
+              c === 'A'
+                ? a
+                : c === 'N'
+                  ? nb
+                  : c === 'L'
+                    ? lp
+                    : c === 'T'
+                      ? lsIv(lsIndex(a) + 2)
+                      : c === 'S+'
+                        ? up1(pv)
+                        : dn1(pv);
+          o.push(inRange(x) ? x : c === 'S+' ? dn1(pv) : c === 'S-' ? up1(pv) : a);
+          return o;
+        }, []),
         // a real melody, not a bass riff: a motif on root, 5th and octave only gets the colour note (or the 3rd)
         // in its neighbour slot
         bare = mot0.every(d => [0, 7].includes(pc(d))),
@@ -3924,20 +3953,25 @@ input[type="range"] {
         },
         // per phrase: bar 2 and bar 3 lines. A sequence states the motif again a step or two away on the new chord;
         // with seq2 a stepwise progression gets a third statement, and the cadence breaks the pattern
-        hbars = prog => {
+        // sh: the whole phrase moved up along the scale (the B phrase of the 16 bars carries the climax)
+        hbars = (prog, sh = 0) => {
           const [, X, Y] = prog,
+            up = line => (sh ? line.map(d => lsIv(lsIndex(d) + sh)) : line),
             sX = seqOn ? seqOf(X) : null,
             sY = sX && seq2On ? seqOf(Y) : null;
           return {
             chords: prog.map(chordOf),
-            b2: sX ? fit(sX, chordOf(X)) : fit(open, chordOf(X)),
-            b3a: sY ? fit(sY, chordOf(Y)) : fit(varA, chordOf(Y)),
-            b3b: sY ? fit(sY, chordOf(Y)) : fit(varB, chordOf(Y)),
+            b1: sh ? fit(up(mot), chordOf(0)) : mot,
+            b2: fit(up(sX || open), chordOf(X)),
+            b3a: fit(up(sY || varA), chordOf(Y)),
+            b3b: fit(up(sY || varB), chordOf(Y)),
             seq: !!sX
           };
         },
         HA = hbars(progA),
-        HB = hbars(progB),
+        // the B phrase climbs 1 or 2 scale steps (as far as the range allows): the high point of the 16 bars
+        bSh = [2, 1].find(k => [mot, open, varA, varB].every(l => l.every(d => lsIv(lsIndex(d) + k) <= 14))) || 0,
+        HB = hbars(progB, bSh),
         // the cadence: the start of the motif, then (in the full cadence) a long root from beat 3
         head = rh.filter(([st]) => st < 8).slice(0, 2),
         closeIv = a && lp === 12 ? 12 : 0,
@@ -3963,6 +3997,8 @@ input[type="range"] {
       for (let c = 0; c < P; c += N >= 16 ? 4 : 2) pick(six, forms).forEach((t, i) => (ptype[c + i] = t));
       // the last phrase always plays its cadence; never two silent phrases in a row
       ptype[P - 1] = 'F';
+      // the B phrase (bars 9-12 of 16) always plays: it carries the climax
+      if (N >= 16) ptype.forEach((t, i) => (i % 4 === 2 ? (ptype[i] = 'F') : 0));
       ptype.forEach((t, i) => (i && t === 'O' && ptype[i - 1] !== 'F' ? (ptype[i] = 'F') : 0));
       const plan = [...Array(P)].map((_, i) => {
           const f = pick(life, space),
@@ -3975,18 +4011,23 @@ input[type="range"] {
             run: life() < 0.5,
             orn: life(),
             form: i ? f : [f[0] === 'full' ? f[1] : f[0], 'full'],
-            // cadence kinds: the full one closes the 16 bars; before a silence it stays open on the 5th
+            // cadence plan over 16 bars (A A' B A''): open, closed, open (deceptive), closed; before a silence it
+            // stays open on the 5th; a closed cadence may be anticipated or reached by a turn
             cad: last16
               ? 'full'
               : nextOff
                 ? 'half'
-                : k < 0.4
-                  ? 'full'
-                  : k < 0.65
-                    ? 'antic'
-                    : k < 0.85
-                      ? 'turn'
-                      : 'decep',
+                : N >= 16 && i % 4 === 0
+                  ? 'half'
+                  : N >= 16 && i % 4 === 2
+                    ? 'decep'
+                    : k < 0.5
+                      ? 'full'
+                      : k < 0.75
+                        ? 'antic'
+                        : 'turn',
+            // tension on a strong beat in bar 2 and/or 3: a scale note above the chord, resolving a step down
+            tens: [life() < 0.5, life() < 0.5],
             back: life() < 0.7
           };
         }),
@@ -4033,7 +4074,7 @@ input[type="range"] {
             ? cadence(plan[ph].cad)
             : rh.map(([st, len], k) => {
                 const H = ph % 4 === 2 ? HB : HA;
-                return [st, len, (q === 0 ? mot : q === 1 ? H.b2 : alt ? H.b3b : H.b3a)[k]];
+                return [st, len, (q === 0 ? H.b1 : q === 1 ? H.b2 : alt ? H.b3b : H.b3a)[k]];
               });
         // the hook's 16th signature, in the bars that carry the rhythm
         if (sig && q < 3) {
@@ -4055,6 +4096,23 @@ input[type="range"] {
                 1,
                 [st, Math.floor(len / 2), c],
                 [st + Math.floor(len / 2), len - Math.floor(len / 2), to]
+              );
+          }
+        }
+        // tension on a strong beat (bars 2 and 3, not where the colour note already sings): a scale note above the
+        // bar's chord takes the first half of a strong note and resolves a step down onto it
+        if ((q === 1 || q === 2) && plan[ph].tens[q - 1] && plan[ph].color !== q) {
+          const ch = (ph % 4 === 2 ? HB : HA).chords[q],
+            k = notes.findIndex(([st, len, d]) => st % 4 === 0 && len >= 2 && isCT(d, ch));
+          if (k >= 0) {
+            const [st, len, d] = notes[k],
+              t = up1(d);
+            if (inRange(t) && !isCT(t, ch) && t - d <= 2)
+              notes.splice(
+                k,
+                1,
+                [st, Math.max(1, Math.floor(len / 2)), t],
+                [st + Math.max(1, Math.floor(len / 2)), len - Math.max(1, Math.floor(len / 2)), d]
               );
           }
         }
@@ -4206,7 +4264,22 @@ input[type="range"] {
         // dynamics: the repeat softer, the variation stronger, the cadence in between; the first note leads, short notes
         // on the 'e' and 'a' 16ths are lighter (ghosts); a small seeded wobble
         const q = b % 4,
-          role = [0.9, 0.8, 1, 0.85][q];
+          role = [0.9, 0.8, 1, 0.85][q],
+          // the filter opens over the 16 bars (most open at bar 12) and closes back
+          c16 = b % 16,
+          cut = c16 <= 12 ? c16 / 12 : (16 - c16) / 4,
+          // one glide per bar at most (6 bars in 10): a step up into a held note bends up from the note before
+          gk =
+            life() < 0.6
+              ? notes.findIndex(
+                  (n, k) =>
+                    k &&
+                    n[1] >= 3 &&
+                    n[0] - notes[k - 1][0] <= 4 &&
+                    n[2] - notes[k - 1][2] >= 1 &&
+                    n[2] - notes[k - 1][2] <= 3
+                )
+              : -1;
         notes.forEach(([st, len, d, chroma], k) => {
           const e = k + 1 < notes.length ? notes[k + 1][0] : 16,
             acc = role * (k === 0 ? 1.1 : 1) * (st % 2 && len < 3 ? 0.72 : 1) * (0.94 + 0.12 * life());
@@ -4216,7 +4289,9 @@ input[type="range"] {
             p: R + 24 + d,
             acc: Math.max(0.4, Math.min(1.1, acc)),
             ...(chroma ? { chroma: 1 } : {}),
-            ...(silentNext && k === notes.length - 1 ? { thr: 1 } : {})
+            ...(silentNext && k === notes.length - 1 ? { thr: 1 } : {}),
+            ...(k === gk ? { gl: R + 24 + notes[k - 1][2] } : {}),
+            cut
           });
         });
       }
@@ -4291,7 +4366,10 @@ input[type="range"] {
     wet.connect(to); // through the lead's bus: the synth volume applies
     return inp;
   }
-  function leadSyn(t, dur, p, acc, out, thr) {
+  // n: the lead note (p pitch, acc accent, thr throw, gl glide from this pitch, cut filter opening 0-1)
+  function leadSyn(t, dur, n, out) {
+    const { p, acc, thr, gl } = n,
+      cut = n.cut ?? 0.5;
     const o = ctx.createOscillator(),
       o2 = ctx.createOscillator(),
       f = ctx.createBiquadFilter(),
@@ -4302,12 +4380,18 @@ input[type="range"] {
     o.type = 'sawtooth';
     o2.type = 'square';
     o2.detune.value = 7;
-    o.frequency.value = o2.frequency.value = hz(p);
+    if (gl) {
+      // the glide: the note starts on the pitch before it and bends up (about 60 ms)
+      for (const x of [o, o2]) {
+        x.frequency.setValueAtTime(hz(gl), t);
+        x.frequency.exponentialRampToValueAtTime(hz(p), t + 0.06);
+      }
+    } else o.frequency.value = o2.frequency.value = hz(p);
     f.type = 'lowpass';
     f.Q.value = 2;
     // the accent opens the filter too, so dynamics change the tone and not only the level
-    f.frequency.setValueAtTime(1600 + 2600 * acc, t);
-    f.frequency.exponentialRampToValueAtTime(700 + 300 * acc, t + 0.25);
+    f.frequency.setValueAtTime((1600 + 2600 * acc) * (0.7 + 0.6 * cut), t);
+    f.frequency.exponentialRampToValueAtTime((700 + 300 * acc) * (0.8 + 0.4 * cut), t + 0.25);
     hp.type = 'highpass';
     hp.frequency.value = 160;
     g.gain.setValueAtTime(0.0001, t);
@@ -4380,7 +4464,7 @@ input[type="range"] {
       const L = ev.lead.filter(inBar);
       // a throw: the last note before silence also goes into its own longer echo (about a bar and a half)
       if (L.some(n => n.thr)) out.t = throwOf(sx, out.l);
-      L.forEach(n => leadSyn(O + n.s * sx, (n.e - n.s) * sx, n.p, n.acc, out, n.thr));
+      L.forEach(n => leadSyn(O + n.s * sx, (n.e - n.s) * sx, n, out));
     }
     if (S.acid) ev.acid.filter(inBar).forEach(n => acidSyn(O + n.s * sx, (n.e - n.s) * sx, n, sx, out));
   }
