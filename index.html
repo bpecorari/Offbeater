@@ -1533,7 +1533,7 @@ input[type="range"] {
   <div class="brand"><h1>Offbeater</h1><span>full on bassline generator · offbeat · slides into the kick</span></div>
   <div class="exp" role="group" aria-label="Export"><span class="xl">Export</span>
     <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
-    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI: one file with pitch bend ±12 and one legato, each with a Line and a Glide track (and Reese when it is on)"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
+    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI: one file with pitch bend ±12 and one legato, each with a Line track, a Glide track when the line has glides and a Reese track when it is on"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
     <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Glide</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Reese</span></span>
   </div>
 </header>
@@ -3908,14 +3908,9 @@ input[type="range"] {
   function trackBytes(name, ev, endTick) {
     ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const nb = [...new TextEncoder().encode(name)];
-    let out = [0, 0xff, 0x03, ...vlq(nb.length), ...nb];
-    for (const [c, v] of [
-      [101, 0],
-      [100, 0],
-      [6, 12],
-      [38, 0]
-    ])
-      out.push(0, 0xb0, c, v);
+    // no bend-range (RPN) messages: Ableton shows them as 4 clip envelopes and most synths (Serum, Live's own) take
+    // the range from their own setting, so the README asks for ±12 on the synth
+    const out = [0, 0xff, 0x03, ...vlq(nb.length), ...nb];
     let last = 0;
     for (const [t, , bytes] of ev) {
       out.push(...vlq(Math.max(0, t - last)), ...bytes);
@@ -3937,9 +3932,25 @@ input[type="range"] {
     const O = 12 * (st.mOct || 0);
     const on = (t, p, v) => [tk(t), 1, [0x90, p + O, Math.max(1, Math.min(127, v || 100))]],
       off = (t, p) => [tk(t), 0, [0x80, p + O, 0]];
-    const pb = (t, semi) => {
-      const v = Math.max(0, Math.min(16383, Math.round(8192 + (semi / 12) * 8191)));
-      return [tk(t), 0.5, [0xe0, v & 127, v >> 7]];
+    const pbv = semi => Math.max(0, Math.min(16383, Math.round(8192 + (semi / 12) * 8191))),
+      pbAt = (tick, v) => [tick, 0.5, [0xe0, v & 127, v >> 7]];
+    // Ableton turns pitch bend into a clip envelope and draws straight lines between its points. So a flat stretch
+    // keeps both its ends (no slow ramp across it), repeated values in between are left out, and a note that starts
+    // bent gets a 0 one tick before it (a step, not a ramp from the previous reset)
+    const bendPoints = n => {
+      const pts = [];
+      for (let x = n.s; x < n.e; x += 1 / 16) pts.push([tk(x), pbv(bendAt(n, x))]);
+      const keep = pts.filter(
+        (p, i) => i === 0 || i === pts.length - 1 || p[1] !== pts[i - 1][1] || p[1] !== pts[i + 1][1]
+      );
+      const out = [];
+      if (keep.length && keep[0][1] !== 8192 && keep[0][0] > 0) out.push(pbAt(keep[0][0] - 1, 8192));
+      keep.forEach(([t, v], i) => {
+        if (i > 0 && t === keep[i - 1][0]) return;
+        out.push(pbAt(t, v));
+      });
+      out.push(pbAt(tk(n.e + 0.01), 8192));
+      return out;
     };
     const build = list => {
       const ev = [];
@@ -3958,10 +3969,7 @@ input[type="range"] {
           );
         } else {
           ev.push(on(n.s, n.p, n.v), off(n.e, n.p));
-          if (bent) {
-            for (let x = n.s; x < n.e; x += 1 / 16) ev.push(pb(x, bendAt(n, x)));
-            ev.push(pb(n.e + 0.01, 0));
-          }
+          if (bent) ev.push(...bendPoints(n));
         }
       });
       return ev;
@@ -3993,7 +4001,7 @@ input[type="range"] {
     const tr = [];
     const tname = part => `${LAYERS[part].name} (${legato ? 'legato' : 'bend +-12'})`;
     if (!only || only === 'pl') tr.push(trackBytes(tname('pl'), build(pl), END));
-    if (!only || only === 'dv') tr.push(trackBytes(tname('dv'), build(dv), END));
+    if (only === 'dv' || (!only && dv.length)) tr.push(trackBytes(tname('dv'), build(dv), END));
     if (st.reese && (!only || only === 'cp')) tr.push(trackBytes(tname('cp'), build(cp), END));
     const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, tr.length + 1, TPB >> 8, TPB & 255];
     return new Uint8Array([...head, ...t0, ...tr.flat()]);
@@ -4100,16 +4108,41 @@ input[type="range"] {
       $('dl').disabled = false;
     }
   }
+  // file names carry the root as Ableton shows it (MIDI octave included), like the README
+  const fileBase = (part = '') =>
+    `Offbeater_${part ? part + '_' : ''}${noteLabel(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}`;
   async function doDownload() {
-    const base = `Offbeater_${abletonName(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}`;
-    const sixteen = (60 / st.bpm / 4) * 1000;
-    const txt = `Offbeater - full on bassline generator\nRoot ${noteLabel(song.root)} (Ableton name) | ${st.bpm} BPM | ${song.bars.length} bars | seed ${st.seed}\n\n${base}_bend.mid: notes + pitch bend. Set the synth pitch bend range to +-12.\n${base}_legato.mid: glides and slides from above as overlapping notes. Synth in Mono + Legato, linear glide with constant time:\n  ${glideInfo(events(song).dv, sixteen)}\n  (in legato, the upper note is released when the glide starts; set the synth glide for each shape)\n${
-      slidesIn(song).length
-        ? slidesIn(song)
-            .map(d => `  slide from ${SLIDE_NAMES[d]} above: glide time ${glideMs(d)} ms`)
-            .join('\n')
-        : '  (no slides from above in this line)'
-    }\nScoops from below, ups at the end and octave drops come out as pitch bend in both files.\n\nMIDI octave: ${st.mOct ? '+' + st.mOct : '0'} (the root shows as ${abletonName(song.root + 12 * (st.mOct || 0))} in Ableton).\n${st.reese ? `\nThe Reese track in the MIDI files: the reese layer. One note per beat, kick to kick, always on the root. To play it: synth with light unison (2 saws about 7 cents apart), 130 Hz high-pass, 24 dB low-pass around 750 Hz and kick sidechain (or ~150 ms attack).\n` : ''}`;
+    const base = fileBase(),
+      sixteen = (60 / st.bpm / 4) * 1000,
+      dv = events(song).dv,
+      slides = slidesIn(song),
+      lines = [
+        'Offbeater - full on bassline generator',
+        `Root ${noteLabel(song.root)} (Ableton name) | ${st.bpm} BPM | ${song.bars.length} bars | seed ${st.seed}`,
+        '',
+        `Tracks: Line${dv.length ? ', Glide' : ''}${st.reese ? ', Reese' : ''}.`,
+        '',
+        `${base}_bend.mid: notes + pitch bend. Set the pitch bend range of the synth to +-12 (up and down).`
+      ];
+    if (dv.length || slides.length) {
+      lines.push(
+        `${base}_legato.mid: glides and slides from above as overlapping notes. Synth in Mono + Legato, linear glide with constant time:`
+      );
+      if (dv.length) lines.push('  ' + glideInfo(dv, sixteen));
+      slides.forEach(d => lines.push(`  slide from ${SLIDE_NAMES[d]} above: glide time ${glideMs(d)} ms`));
+      lines.push('  (in legato, the upper note is released when the glide starts; set the synth glide for each shape)');
+    } else lines.push(`${base}_legato.mid: the same notes (this line has no glides and no slides from above).`);
+    lines.push(
+      'Scoops from below, ups at the end and octave drops come out as pitch bend in both files.',
+      '',
+      `MIDI octave: ${st.mOct ? '+' + st.mOct : '0'} (the root shows as ${noteLabel(song.root)} in Ableton).`
+    );
+    if (st.reese)
+      lines.push(
+        '',
+        'The Reese track: one note per beat, kick to kick, always on the root. To play it: synth with light unison (2 saws about 7 cents apart), 130 Hz high-pass, 24 dB low-pass around 750 Hz and kick sidechain (or ~150 ms attack).'
+      );
+    const txt = lines.join('\n') + '\n';
     const midB = midiFile(false),
       midL = midiFile(true);
     const data = zip([
@@ -4165,7 +4198,7 @@ input[type="range"] {
       say('This line has no glides.');
       return;
     }
-    const name = `Offbeater_${LAYERS[part].file}_${abletonName(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}.mid`;
+    const name = `${fileBase(LAYERS[part].file)}.mid`;
     const chromium = !!(navigator.userAgentData && navigator.userAgentData.brands.some(x => /Chromium/.test(x.brand)));
     e.dataTransfer.setData('DownloadURL', `audio/midi:${name}:data:audio/midi;base64,${b64(midiFile(false, part))}`);
     e.dataTransfer.effectAllowed = 'copy';

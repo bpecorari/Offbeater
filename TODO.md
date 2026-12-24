@@ -10,7 +10,7 @@
   - loop the selected bar or phrase;
   - mute/solo per layer; A/B with the previous line;
   - share link (the whole line in the URL, about 1.4 KB);
-  - cleaner MIDI for Ableton (only changed bend values; the pitch-bend range CCs may show up as clip envelopes), legato and "All" drag, unique file names for edited lines;
+  - legato and "All" drag, unique file names for edited lines;
   - note length (tight / normal / long), turnaround strength from Energy.
   - (the user passed on these for now, Dec 24.)
 - **Root change per phrase (AABC / ABAB)**: investigated, not now. Easy way: notes are stored relative to the root and glides stay inside the bar, so a per-bar shift added in events() / synths / reese / labels / playsLower would do it (all A = today, seeds kept).
@@ -41,6 +41,7 @@
 - Slides and ups land on the root or the 5th; whole-step scoops start on Mood notes; the octave drop falls to the 5th.
 - One random stream per bar and stage: turning turnarounds off (or any change in one bar) leaves the other bars as they were.
 - Bars: 8 or 16 (32 removed).
+- MIDI for Ableton (Dec 24): no empty Glide track, no bend-range CCs (±12 is set on the synth), bend points only where the value changes (40% fewer) with flat runs kept and a 0 one tick before a note that starts bent, file names with the MIDI octave, README without empty glide lines.
 - WAV export removed: the zip has only the MIDI (Dec 24).
 - Phone layout removed: desktop browser only (Dec 24).
 - Preview: a change is heard from the next bar (the bars scheduled ahead are taken back and scheduled again; was 1-2.5 s late).

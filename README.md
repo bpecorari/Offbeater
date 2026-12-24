@@ -23,7 +23,7 @@ You choose what can happen on each beat (root, octave jumps, glides, slides, dou
 - **Undo and Redo** (the Backing and the MIDI octave stay as they are); saved lines in Presets and saved lines (delete with ×, the same line is never saved twice, the 24 newest are kept); the seed lives there too
 - **Backing** (preview only): drums (kick, hat, clap, shaker) and two experimental synths (pluck and acid) that follow the key and the Mood and either follow the bass or play their own patterns
 - **Desktop only**: made for a computer browser (no phone layout); the page never gets narrower than 900 px.
-- **Export**: a .zip with MIDI (pitch bend ±12, or legato), or drag one part (Line, Glide, Reese) straight into Ableton as a MIDI file with one part (Chrome and Edge)
+- **Export**: a .zip with MIDI (pitch bend: set the synth's range to ±12; or legato), or drag one part (Line, Glide, Reese) straight into Ableton as a MIDI file with one part (Chrome and Edge)
 - Starts in Simple mode; Beats, Turnaround, Backing and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
 
 ## Honest note
