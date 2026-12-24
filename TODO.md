@@ -2,7 +2,8 @@
 
 ## Ideas
 - **Open decisions**, talked through but not built:
-  - **The name** of the app.
+  - **The name** of the app (Dec 24: going for a tool / builder name with a beginner's irony; "for Dummies" is a Wiley trademark, "guide" does not fit because it builds, it does not guide).
+- **Teaching mode** (later): build a bassline step by step with the user (root pulse, then movement, colour, slides, glides, turnaround), explaining each step, instead of only generating it whole.
   - **Turnaround strength from the Energy slider?** (low energy -> soft turnarounds); turnarounds are independent of the controls today.
   - **Tension rule exception** for the Phrygian cadence 2nd -> Leading tone -> root (blocked today; it would come up about once in 4000 beats).
   - **Octave twice in a row**: today "Stay close to the root" counts octave-octave as the same note on top twice and "Don't repeat a note" blocks three; full on uses octave runs. A musical change, to try by ear.
