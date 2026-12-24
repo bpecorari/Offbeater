@@ -6,7 +6,7 @@
 <style>
 body{font:14px/1.5 system-ui,sans-serif;background:#141317;color:#f1ede6;margin:24px}
 h1{font-size:20px}li{margin:4px 0}.ok{color:#3fc1b5}.bad{color:#ff6b4a}
-iframe{width:1px;height:1px;opacity:0;position:absolute}
+iframe{width:1280px;height:900px;opacity:0;position:absolute;left:-10000px;top:0;border:0}
 code{background:#1f1d23;padding:1px 5px;border-radius:4px}
 </style>
 </head>
@@ -36,29 +36,49 @@ let GOLD=null;
 const goldP=fetch('golden.json').then(r=>r.json()).then(j=>{GOLD=j}).catch(()=>{});
 document.getElementById('app').addEventListener('load',()=>goldP.then(()=>setTimeout(run,300)));
 document.getElementById('app').src='../index.html';
-function run(){
-  let w;try{w=document.getElementById('app').contentWindow;if(!w.offbeater)throw new Error('offbeater API not found')}catch(e){document.getElementById('sum').textContent='Could not reach the app: '+e.message+' (serve the folder over http).';return}
+// the run always gives the user's saved setup back and reports, even if something outside a check throws
+function run(){let reached=false;try{reached=runChecks()}catch(e){results.push(['the run stopped: '+e.message,false,''])}finally{restoreStorage();if(reached!==false||results.length)report()}}
+function runChecks(){
+  let w;try{w=document.getElementById('app').contentWindow;if(!w.offbeater)throw new Error('offbeater API not found')}catch(e){document.getElementById('sum').textContent='Could not reach the app: '+e.message+' (serve the folder over http).';return false}
   const O=w.offbeater,root=c=>({k:'root',w:c});
   const empty=[[],[],[],[]];
-  // ---- golden snapshot: the exact lines for fixed seeds and settings (MIDI events hashed, so a refactor that
-  // changes the internal beat format still has to give the same music). After an intended musical change, open
-  // test.html?golden to print the new tests/golden.json.
-  const DEFS=O.sanitize({}),hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
-  const GOLD_CFG=[];
-  for(const seed of [1,7,42,1234,99999])for(const [mode,mac] of [['simple',null],['simple',{mv:3,dn:2,dh:3,col:3,sl:3,dv:3}],['simple',{mv:0,dn:0,dh:0,col:0,sl:0,dv:0}],['advanced',null]])
-    for(const riff of ['free','tight','locked'])GOLD_CFG.push({seed,mode,mac,riff,bars:seed%2?16:8,phrase:seed%3?4:8,mood:['psy','morning','dark'][seed%3]});
-  const goldOf=c=>{O.setState({...DEFS,mode:c.mode,riff:c.riff,bars:c.bars,phrase:c.phrase,mood:c.mood,seed:c.seed,locked:[]});
-    // Advanced starts from the chips that the busiest Simple setting builds, plus one edit (so it is no longer Simple's line)
-    // (the slider is looked up after setState, which redraws the Simple panel)
-    O.setState({mode:'simple'});const mac=c.mac||(c.mode==='advanced'?{mv:3,dn:2,dh:3,col:3,sl:3,dv:3}:{mv:1,dn:1,dh:1,col:1,sl:1,dv:1});
-    O.setState({macro:{...mac}});const el=w.document.querySelector('[data-mac=mv]');el.value=mac.mv;el.dispatchEvent(new w.Event('change',{bubbles:true}));if(c.mode==='advanced'){O.setState({mode:'advanced'});const ch=O.state.ch;ch[2].push({k:'third',w:30});O.setState({ch})}
-    const sg=O.generate({seed:c.seed});return hash(JSON.stringify(O.events(sg)))};
+  // ---- golden snapshot: the exact music for 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars,
+  // key, ending period/strength, accents and Gravity rotated) plus 8 MIDI files. Only what you hear is hashed (note
+  // times, pitches, velocities and bend curves; no internal names or tags), so a rename or a refactor of the beat format
+  // must still give the same music. After an intended musical change, open test.html?golden (or run tools/golden.py).
+  const DEFS=O.sanitize({}),hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16).padStart(8,'0')};
+  const F=['s','e','p','v','iv','up','dn','sc','upLen','t0','land','from','to','hold','len','sh'];
+  const musicOf=ev=>JSON.stringify([ev.pl,ev.dv,ev.cp].map(L=>(L||[]).map(n=>F.map(f=>n[f]===undefined?null:typeof n[f]==='number'?Math.round(n[f]*1e6)/1e6:n[f]))));
+  // MIDI bytes without track names (meta FF 03), so renaming a layer keeps the hash
+  const midiKey=m=>{const out=[];let i=14;const u32=k=>(m[k]<<24|m[k+1]<<16|m[k+2]<<8|m[k+3])>>>0;
+    while(i<m.length){const len=u32(i+4),tr=m.slice(i+8,i+8+len);let k=0;const vlq=()=>{let v=0,b;do{b=tr[k++];v=(v<<7)|(b&127)}while(b&128);return v};let run=0;
+      while(k<tr.length){const d=vlq();let s=tr[k];if(s===0xFF){const ty=tr[k+1];k+=2;const l=vlq();if(ty!==0x03)out.push([d,'m',ty,...tr.slice(k,k+l)]);k+=l;continue}
+        if(s&0x80){run=s;k++}else s=run;const n=(s&0xF0)===0xC0||(s&0xF0)===0xD0?1:2;out.push([d,s,...tr.slice(k,k+n)]);k+=n}
+      out.push('|');i+=8+len}return JSON.stringify(out)};
+  const MOODS=['morning','psy','dark'],PROFILES=['default','busy','mid','advanced'],SEEDS=[1,7,42,1234,99999];
+  const MACS={default:{mv:1,dn:1,dh:1,col:1,sl:1,dv:1},busy:{mv:3,dn:2,dh:3,col:3,sl:3,dv:3},mid:{mv:2,dn:1,dh:2,col:2,sl:2,dv:2},advanced:{mv:3,dn:2,dh:3,col:3,sl:3,dv:3}};
+  const GOLD_CFG=[];let gi=0;
+  for(const mood of MOODS)for(const profile of PROFILES)for(const seed of SEEDS){const i=gi++;
+    GOLD_CFG.push({mood,profile,seed,phrase:[2,4,8][i%3],riff:['free','loose','tight','locked'][i%4],bars:[16,8][(i>>1)%2],key:[32,36][(i>>2)%2],
+      every:['8','4','2','loop','16'][i%5],strength:['mixed','soft','strong'][(i>>1)%3],accent:['groove','strong','off'][(i>>3)%3],gravity:[2,1,3][i%3]})}
+  const setupOf=c=>{O.setState({...DEFS,mode:'simple',mood:c.mood,riff:c.riff,bars:c.bars,phrase:c.phrase,key:c.key,seed:c.seed,locked:[],end:{fill:c.every},fillEnergy:c.strength,accent:c.accent});
+    // the slider is looked up after setState, which redraws the Simple panel
+    const mac=MACS[c.profile];O.setState({macro:{...mac}});const el=w.document.querySelector('[data-mac=mv]');el.value=mac.mv;el.dispatchEvent(new w.Event('change',{bubbles:true}));
+    // Advanced: the busiest Simple chips plus edits (a high 3rd, a dive at phrase starts, slides from above on the root
+    // of beat 3, a fixed double-hit shape), so it is no longer Simple's line
+    if(c.profile==='advanced'){O.setState({mode:'advanced',gravity:c.gravity});const s=O.state;s.ch[2].push({k:'third',w:30});s.ch[0].push({k:'dive',w:20});
+      s.cc[0].pos_dive='start';s.cc[3].dh_shape=['up','down','step'][c.seed%3];s.art[2].root={entry:'above',dist:'both',end:'straight',freq:'always'};O.setState({ch:s.ch,cc:s.cc,art:s.art})}};
+  const goldOf=c=>{setupOf(c);return hash(musicOf(O.events(O.generate({seed:c.seed}))))};
   const goldNow=GOLD_CFG.map(goldOf);
+  // 8 MIDI files: bend and legato for four of the setups
+  [0,17,38,59].forEach(i=>{setupOf(GOLD_CFG[i]);O.setState({seed:GOLD_CFG[i].seed});goldNow.push(hash(midiKey(O.midi(false))),hash(midiKey(O.midi(true))))});
   O.setState({...DEFS,locked:[]});
   if(/[?&]golden\b/.test(location.search)){const pre=document.createElement('pre');pre.textContent=JSON.stringify(goldNow);document.body.prepend(pre)}
-  check('Golden lines: '+GOLD_CFG.length+' fixed seeds and settings give the exact same MIDI as tests/golden.json',()=>{
+  check('Golden: '+GOLD_CFG.length+' fixed lines and 8 MIDI files give exactly the music in tests/golden.json',()=>{
     if(!GOLD)return 'tests/golden.json not loaded';const diff=goldNow.map((h,i)=>h===GOLD[i]?null:i).filter(i=>i!==null);
-    return !diff.length||`${diff.length} differ, e.g. ${JSON.stringify(GOLD_CFG[diff[0]])} (if the change is intended, open test.html?golden)`});
+    return !diff.length||`${diff.length} differ (indices ${diff.slice(0,12).join(', ')}), e.g. ${JSON.stringify(GOLD_CFG[diff[0]]||'MIDI file '+(diff[0]-GOLD_CFG.length))} (if the change is intended, open test.html?golden)`});
+  check('Golden lines are all different from each other and cover every Mood, phrase and Riff',()=>{const lines=goldNow.slice(0,GOLD_CFG.length),u=new Set(lines).size;
+    const cov=k=>new Set(GOLD_CFG.map(c=>c[k])).size;return (u===lines.length&&cov('mood')===3&&cov('phrase')===3&&cov('riff')===4&&cov('key')===2)||`${u} distinct of ${lines.length}`});
   // engine checks run in Advanced from the defaults, Gravity off unless a check turns it on
   const BASE={...DEFS,mode:'advanced',gravity:0,locked:[]};beforeEach=()=>{O.setState(BASE)};
   const higher=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||y.dh||y.fill))||y==='skip';
@@ -66,13 +86,18 @@ function run(){
   check('Empty beats give a plain root line',()=>{O.setState({ch:empty,end:{fill:'0'}});const g=O.generate({seed:1});
     return g.bars.every(b=>b.slice(0,4).every(x=>x===0)&&b[4].every(a=>!a))||'found non-root beats'});
 
-  check('Rules: no forbidden combinations in 150 lines',()=>{
-    O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',w:30},{k:'third',w:30},{k:'octave',w:20}]),cc:[0,1,2,3].map(()=>({})),rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1}});
-    let bad=0;for(let s=1;s<=150;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
-      for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length],t=y=>y===-1||y===3;
-        if((x===-1&&!higher(nx)&&!(nx===0||(nx&&nx.s!==undefined&&!nx.n)))||(x===3&&pv===0)||(t(x)&&t(pv)))bad++}}
-    return bad===0||bad+' violations'});
-
+  // the app's own idea of a tension and of "resolved": the 2nd (of the Mood), the 3rd (always an octave up), the
+  // tritone and the Leading tone; a Leading tone goes to the root, a higher note (5th and up), a fill or a glide
+  const ivOf=x=>typeof x==='number'?x:(x&&x.s!==undefined&&x.d===undefined?(x.n||0):null);
+  const tensionOf=sec=>y=>{const v=ivOf(y);return v!==null&&(v===-1||v===sec||v%12===3||v===6)};
+  const resolves=y=>{const v=ivOf(y);return v===0||(v!==null&&v>=7)||y==='skip'||!!(y&&(y.drop||y.fill||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)))};
+  const ruleBreaks=(q,sec)=>{const T=tensionOf(sec);let lt=0,tens=0;for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length];
+    if(ivOf(x)===-1&&!resolves(nx))lt++;if(T(x)&&T(pv)&&!(ivOf(x)===sec&&ivOf(pv)===sec))tens++}return {lt,tens}};
+  const TENSE=[0,1,2,3].map(()=>[root(40),{k:'leading',w:30},{k:'second',w:30},{k:'third',w:25},{k:'tritone',w:25},{k:'octave',w:15}]);
+  check('Rules: no unresolved Leading tone and no two tensions in a row (2nd, 3rd, tritone, Leading tone), in every Mood',()=>{const bad=[];
+    for(const mood of ['psy','morning','dark']){O.setState({mood,ch:TENSE,cc:[0,1,2,3].map(()=>({})),rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},end:{fill:'0'}});const sec=O.scale().second;
+      for(let s=1;s<=60;s++){const r=ruleBreaks(O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4)),sec);if(r.lt||r.tens)bad.push(`${mood} seed ${s}: ${r.lt} unresolved, ${r.tens} tension pairs`)}}
+    return !bad.length||bad.length+' lines, e.g. '+bad[0]});
   check('Turning the fills off only changes the fill bars (and at most the bar right after, where the rules look across), at every setting',()=>{const bad=[];let tot=0;
     const D0=w.document;
     for(const [mac,phrase,every] of [[null,4,'8'],[{mv:3,dn:2,dh:3,col:3,sl:3,dv:3},4,'8'],[{mv:3,dn:2,dh:3,col:3,sl:3,dv:3},2,'2'],[{mv:2,dn:1,dh:2,col:2,sl:2,dv:3},8,'4']]){
@@ -83,9 +108,9 @@ function run(){
     return !bad.length||`${bad.length} other bars changed, e.g. ${bad[0]} (${tot} in all)`});
   check('Fills every 16 bars with 8 bars: one fill at the end of the loop',()=>{O.setState({bars:8,end:{fill:'16'}});const g=O.generate({seed:3});const f=g.bars.map((b,i)=>b[2]&&b[2].fill?i:-1).filter(i=>i>=0);
     return JSON.stringify(f)==='[7]'||'fill bars: '+JSON.stringify(f)});
-  check('Rules off lets those combinations through (a Leading tone that does not resolve)',()=>{O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',w:30},{k:'third',w:30},{k:'octave',w:20}]),rr:{lead:0,tens:0,dhvar:0,rep:0,slide:0}});let n=0;
-    for(let s=1;s<=50;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length-1;i++)if(q[i]===-1&&q[i+1]!==0&&q[i+1]!==12&&q[i+1]!==15)n++}
-    return n>0||'expected some unresolved Leading tones'});
+  check('Rules off lets those combinations through',()=>{O.setState({mood:'psy',ch:TENSE,cc:[0,1,2,3].map(()=>({})),rr:{lead:0,tens:0,dhvar:1,rep:1,slide:1},end:{fill:'0'}});const sec=O.scale().second;
+    let lt=0,tens=0;for(let s=1;s<=40;s++){const r=ruleBreaks(O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4)),sec);lt+=r.lt;tens+=r.tens}
+    return (lt>0&&tens>0)||`unresolved ${lt}, tension pairs ${tens}`});
   check('The 3rd always plays an octave up',()=>{O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'third',w:50}])});let low=0,hi=0;
     for(let s=1;s<=20;s++)O.generate({seed:s}).bars.forEach(b=>b.slice(0,4).forEach(x=>{const v=typeof x==='number'?x:(x&&x.s!==undefined&&x.d===undefined?(x.n||0):null);if(v===3)low++;if(v===15)hi++}));
     return (low===0&&hi>0)||`low ${low}, high ${hi}`});
@@ -130,10 +155,17 @@ function run(){
     const sn=x=>typeof x==='number'?x:x&&x.dh?x.dh.a:null;let bad=0,two=0;
     for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const a=sn(q[i]),b=sn(q[(i-1+q.length)%q.length]),c=sn(q[(i-2+q.length)%q.length]);if(a&&a===b){two++;if(a===c)bad++}}}
     O.setState({ch:null});return (bad===0&&two>0)||`${bad} runs of 3 (${two} of 2)`});
-  check('Each musical rule can be turned off on its own',()=>{const base={gravity:0,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},mood:'psy',ch:[0,1,2,3].map(()=>[{k:'second',w:90},{k:'root',w:10}]),end:{fill:'0'},locked:[]};
-    const runs=rr=>{O.setState({...base,rr});let n=0;for(let sd=1;sd<=30;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=2;i<q.length;i++)if(q[i]===1&&q[i-1]===1&&q[i-2]===1)n++}return n};
-    const on=runs({lead:1,tens:1,rep:1,slide:1}),off=runs({lead:1,tens:1,rep:0,slide:1});O.setState({rr:{lead:1,tens:1,rep:1,slide:1}});
-    return (on===0&&off>0)||`runs of three 2nds: rule on ${on}, off ${off}`});
+  check('Each musical rule can be turned off on its own',()=>{const out={};const ON={lead:1,tens:1,dhvar:1,rep:1,slide:1};
+    const scan=(cfg,count)=>{let n=0;O.setState({mood:'psy',gravity:0,end:{fill:'0'},locked:[],cc:[0,1,2,3].map(()=>({})),...cfg});for(let sd=1;sd<=30;sd++)n+=count(O.generate({seed:sd}));return n};
+    const flat=g=>g.bars.flatMap(b=>b.slice(0,4));
+    const tests={
+      rep:[{ch:[0,1,2,3].map(()=>[{k:'second',w:90},{k:'root',w:10}])},g=>{const q=flat(g);let n=0;for(let i=2;i<q.length;i++)if(q[i]===1&&q[i-1]===1&&q[i-2]===1)n++;return n}],
+      lead:[{ch:[0,1,2,3].map(()=>[{k:'leading',w:40},{k:'rest',w:40},{k:'root',w:20}])},g=>ruleBreaks(flat(g),1).lt],
+      tens:[{ch:TENSE},g=>ruleBreaks(flat(g),1).tens],
+      dhvar:[{ch:[0,1,2,3].map(()=>[{k:'double',w:90},{k:'root',w:10}]),cc:[0,1,2,3].map(()=>({dh_shape:'up',dh_second:'octave'}))},g=>{const q=flat(g);let n=0,last=null,li=-9;q.forEach((x,i)=>{if(x&&x.dh){if(last&&last.a===x.dh.a&&last.b===x.dh.b&&i-li<=2)n++;last=x.dh;li=i}});return n}],
+      slide:[{ch:[0,1,2,3].map(()=>[{k:'second',w:60},{k:'root',w:40}]),art:[0,1,2,3].map(()=>({second:{entry:'above',dist:'1',end:'straight',freq:'always'}}))},g=>{const ev=O.events(g),R=g.root,sc=O.scaleSet();return ev.pl.filter(x=>(x.iv&&!sc.includes(((x.p-R+x.iv)%12+12)%12))||(x.sc===2&&!sc.includes(((x.p-R-2)%12+12)%12))).length}]};
+    for(const [k,[cfg,count]] of Object.entries(tests)){const on=scan({...cfg,rr:{...ON}},count),off=scan({...cfg,rr:{...ON,[k]:0}},count);if(!(on===0&&off>0))out[k]=`on ${on}, off ${off}`}
+    return !Object.keys(out).length||JSON.stringify(out)});
   check('Notes on top stay limited even when the redraw lands on a high 3rd',()=>{O.setState({gravity:2,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},keepLow:0,key:28,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'third',w:80},{k:'root',w:5}]),cc:[0,1,2,3].map(()=>({})),end:{fill:'0'},locked:[]});
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let bad=0;
     for(let sd=1;sd<=60;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const t=n=>top(q[(i-n+q.length)%q.length]);if(t(0)&&t(1)&&t(2))bad++}}
@@ -187,10 +219,9 @@ function run(){
       const sound=v=>keepLow&&key>=34&&v>=7&&v<12?v-12:v;
       const high=y=>(typeof y==='number'&&sound(y)>=7)||(y&&(y.drop||(y.dh&&Math.max(sound(y.dh.a),sound(y.dh.b))>=7)||(y.s!==undefined&&sound(y.n||0)>=7)||y.fill))||y==='skip';
       for(let s=1;s<=15;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
-        for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length],t=y=>y===-1||y===3;
-          if(x===-1&&!high(nx)&&!(nx===0||(nx&&nx.s!==undefined&&!nx.n)))bad.push(`key ${key} keepLow ${keepLow}: leading tone does not resolve up`);
-          if(x===3&&pv===0)bad.push(`key ${key}: low 3rd after the root`);
-          if(t(x)&&t(pv))bad.push(`key ${key}: two tensions in a row`)}}}
+        for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length],T=tensionOf(1);
+          if(ivOf(x)===-1&&!high(nx)&&!resolves(nx))bad.push(`key ${key} keepLow ${keepLow}: leading tone does not resolve up`);
+          if(T(x)&&T(pv)&&!(ivOf(x)===1&&ivOf(pv)===1))bad.push(`key ${key}: two tensions in a row`)}}}
     return !bad.length||bad.length+' violations, e.g. '+bad[0]});
 
   // ---- UI flows inside the app frame ----
@@ -297,6 +328,36 @@ function run(){
     return (s>0&&a===s)||`simple ${s}, advanced ${a}`});
   check('The short status line keeps what follows a colon',()=>{D.querySelector('#moodSeg [data-v=dark]').click();const m=D.getElementById('msg').textContent;
     return m.startsWith('Mood: Dark')||JSON.stringify(m)});
+  check('Note names show over the notes, and not in Compact',()=>{const comp=D.getElementById('compact');const was=comp.getAttribute('aria-pressed')==='true';if(was)comp.click();O.setState({seed:5});
+    const a=D.querySelectorAll('#svg text.nn').length;comp.click();const b=D.querySelectorAll('#svg text.nn').length;comp.click();return (a>0&&b===0)||`normal ${a}, compact ${b}`});
+  check('Rules sit in a closed accordion whose title counts the rules that are on',()=>{O.setState({mode:'advanced',gravity:2});const r=D.getElementById('advRules');if(!r||r.tagName!=='DETAILS')return 'not an accordion';
+    const n0=D.getElementById('rulesSum').textContent;D.querySelector('[data-rule="tens"]').click();const n1=D.getElementById('rulesSum').textContent;
+    return (!r.open&&/^7 of 7 on/.test(n0)&&/^6 of 7 on/.test(n1))||`open ${r.open}, "${n0}" → "${n1}"`});
+  check('Piano roll: one tab stop, arrows move it, Home and End jump',()=>{O.setState({seed:3});const stops=()=>[...D.querySelectorAll('#svg [tabindex="0"]')];if(stops().length!==1)return stops().length+' tab stops';
+    const all=[...D.querySelectorAll('#svg [tabindex]')];all[0].focus();const key=k=>D.activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true}));
+    key('ArrowRight');const a=all.indexOf(D.activeElement);key('End');const b=[...D.querySelectorAll('#svg [tabindex]')].indexOf(D.activeElement);key('Home');const c=[...D.querySelectorAll('#svg [tabindex]')].indexOf(D.activeElement);
+    return (a===1&&b===all.length-1&&c===0&&stops().length===1)||`right ${a}, end ${b} of ${all.length-1}, home ${c}`});
+  check('Bar editor: the 3rd is offered an octave up',()=>{O.setState({mode:'advanced',seed:4});D.querySelector('[data-info="1"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));const ed=D.querySelector('[data-ed="0"]');if(!ed)return 'no editor';ed.click();
+    const vals=[...D.querySelectorAll('select[data-j="0"] option')].map(o=>o.value);D.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return (vals.includes('n:15')&&!vals.includes('n:3'))||vals.filter(v=>v.startsWith('n:')).join(' ')});
+  check('Fill menu: a type sets the bar, No fill takes it out',()=>{O.setState({mode:'simple',seed:6,bars:16,end:{fill:'8'}});const fp=D.querySelector('[data-fillpick="7"]');if(!fp)return 'no F on bar 8';fp.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
+    const pick=D.querySelector('#fillMenu [data-fk="gallop"]');if(!pick)return 'menu did not open';pick.click();const a=O.song.bars[7][2]&&O.song.bars[7][2].fill;
+    D.querySelector('[data-fillpick="7"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));D.querySelector('#fillMenu [data-fk="none"]').click();const b=O.song.bars[7];
+    return (a==='gallop'&&!(b[2]&&b[2].fill)&&b[3]!=='skip')||`after the pick ${a}, after No fill ${JSON.stringify(b.slice(0,4))}`});
+  check('Saved lines: delete removes exactly one, and the list keeps the 24 newest',()=>{w.localStorage.setItem('offbeater_favs','[]');O.setState({seed:100});
+    for(let i=0;i<26;i++){O.setState({seed:100+i});click('#fav')}const n=JSON.parse(w.localStorage.getItem('offbeater_favs')).length;
+    D.querySelector('#favs .fx').click();const m=JSON.parse(w.localStorage.getItem('offbeater_favs')).length;w.localStorage.setItem('offbeater_favs','[]');
+    return (n===24&&m===23)||`after 26 saves ${n}, after a delete ${m}`});
+  check('Legato MIDI parses, and glides become overlapping notes',()=>{O.setState({mode:'advanced',ch:[[root(30),{k:'dive',w:70}],[root(100)],[root(100)],[root(100)]],cc:[{dive:'12'},{},{},{}],seed:2});
+    const m=O.midi(true),u32=i=>(m[i]<<24|m[i+1]<<16|m[i+2]<<8|m[i+3])>>>0;if(String.fromCharCode(...m.slice(0,4))!=='MThd')return 'bad header';
+    let i=14,over=0,notes=0;while(i<m.length){const len=u32(i+4),tr=m.slice(i+8,i+8+len);let k=0,run=0,on=0;const vlq=()=>{let v=0,b;do{b=tr[k++];v=(v<<7)|(b&127)}while(b&128);return v};
+      while(k<tr.length){vlq();let s=tr[k];if(s===0xFF){k+=2;const l=vlq();k+=l;continue}if(s&0x80){run=s;k++}else s=run;const c=s&0xF0;
+        if(c===0x90&&tr[k+1]>0){notes++;on++;if(on>1)over++}else if(c===0x80||(c===0x90&&tr[k+1]===0))on--;k+=c===0xC0||c===0xD0?1:2}i+=8+len}
+    return (notes>0&&over>0)||`${notes} notes, ${over} overlaps`});
+  check('Drag-out parts are one part each (tempo track + the part)',()=>{O.setState({seed:2,body:1});const bad=[];
+    for(const p of ['pl','dv','cp']){const m=O.midiPart(p),ntr=m[10]<<8|m[11];if(ntr!==2)bad.push(p+' '+ntr+' tracks')}return !bad.length||bad.join(', ')});
+  check('Saved settings are cleaned: unknown values fall back to the defaults',()=>{const s=O.sanitize({bars:32,mood:'x',phrase:3,riff:'?',end:{fill:'3'},accent:'loud'});
+    const want={bars:16,mood:'psy',phrase:4,riff:'tight',fill:'8',accent:'groove'},got={bars:s.bars,mood:s.mood,phrase:s.phrase,riff:s.riff,fill:s.end.fill,accent:s.accent};
+    return JSON.stringify(got)===JSON.stringify(want)||JSON.stringify(got)});
   check('Phrase icons follow the phrase length',()=>{const n=ph=>{O.setState({phrase:ph,bars:16});return D.querySelectorAll('#svg [data-rp]').length};const a=n(8),b=n(2),c=n(4);return (a===2&&b===8&&c===4)||[a,b,c].join(',')});
 
   try{if(savedFavs==null)w.localStorage.removeItem('offbeater_favs');else w.localStorage.setItem('offbeater_favs',savedFavs)}catch(e){}
@@ -325,8 +386,7 @@ function run(){
 
 
   O.setState({ch:empty,bars:16});
-  restoreStorage();
-  report();
+  return true;
 }
 </script>
 </body>
