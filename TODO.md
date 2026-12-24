@@ -34,6 +34,8 @@
 ## Refactoring
 Done (Dec 2026): one output chain for live and offline audio (`buildOut`, `withContext`); the 3rd and 7th follow the scale through getters (no more `applyScale()` mutation); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); dead code removed.
 
+Done (Dec 24): golden test (60 fixed lines, MIDI events hashed; `tools/golden.py` rewrites it) and a CLI runner (`tools/test.py`); checks independent of their order; old-save migration and the variation layer removed (chips are `{k, w}`); bare `'dive'`/`'fill'` beats and long dive/rise fills removed; `slideOf`/`ivOf` beat helpers; unused and repeated CSS cleaned (screenshots pixel-identical).
+
 Still open:
 - A pure generator `generate(config, seed)` that does not read the global state (today it reads `st` in the rules and draw functions).
 - **Approved (Dec 23):** one beat format, e.g. `{type, interval, articulation}`, instead of numbers, strings and objects. Decision: no backward compatibility needed — old saved lines and seeds may change or be dropped.
