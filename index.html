@@ -2249,23 +2249,25 @@ input[type="range"] {
     if (k === 'third') return forceHigh || highThird(R, j) ? thirdIv() + 12 : thirdIv();
     return NOTE_KEYS.includes(k) ? noteIv(k) : 0;
   }
-  const isRoot = x => x === 0 || (x && x.s !== undefined && !x.n);
+  // beat shapes: a number is a plain note (interval above the root), {s, n} a note slid into (s = 1 or 2 sixteenths,
+  // n = interval, absent = root). slideOf: the slide object or null; ivOf: the interval of a plain or slid note, or
+  // null for anything else (dive, rise, drop, double hit, rest, fill)
+  const slideOf = x => (x && typeof x === 'object' && x.s !== undefined && x.d === undefined ? x : null);
+  const ivOf = x => (typeof x === 'number' ? x : slideOf(x) ? x.n || 0 : null);
+  const isRoot = x => ivOf(x) === 0;
   // the Leading tone as it sounds: the chip, or a major 7th that Keep low moved an octave down (harmonic minor, A#0+)
   const isLT = v => typeof v === 'number' && soundIv(v) === -1;
   const isLeadKey = k => k === 'leading' || (k === 'seventh' && soundIv(seventhIv()) === -1);
   // tensions: the leading tone, the 3rd and the 2nd (they want to move on, two in a row sound unresolved)
   const isTension = x => {
     const t = v => isLT(v) || v === thirdIv() || v === secondIv();
-    return t(x) || (x && x.s !== undefined && t(x.n));
+    return ivOf(x) !== null && t(ivOf(x));
   };
   // judged on the pitch that really sounds (after effIv), not on the chip's nominal interval
   const soundIv = v => effIv(v, rootOf(st.key));
   const isHigher = x =>
-    (typeof x === 'number' && soundIv(x) >= 7) ||
-    (x &&
-      (x.drop ||
-        (x.dh && Math.max(soundIv(x.dh.a), soundIv(x.dh.b)) >= 7) ||
-        (x.s !== undefined && soundIv(x.n || 0) >= 7)));
+    (ivOf(x) !== null && soundIv(ivOf(x)) >= 7) ||
+    !!(x && (x.drop || (x.dh && Math.max(soundIv(x.dh.a), soundIv(x.dh.b)) >= 7)));
   // gravity ('Stay close to the root'): the bigger the leap from the note before, the less a note is drawn.
   // Leaps of 1-2 semitones keep their weight, a leap of 10+ keeps 1 - strength. The octave counts as the same note
   // (root <-> octave is the psy move), so it is never held back; the limit of notes on top keeps it in check.
@@ -2291,16 +2293,7 @@ input[type="range"] {
     return null;
   }
   // the pitch a beat ends on, as it sounds (dives, rests and fills count as the root)
-  const endPitch = x =>
-    typeof x === 'number'
-      ? soundIv(x)
-      : x && x.dh
-        ? soundIv(x.dh.b)
-        : x && x.drop
-          ? 12
-          : x && x.s !== undefined && x.d === undefined
-            ? soundIv(x.n || 0)
-            : 0;
+  const endPitch = x => (ivOf(x) !== null ? soundIv(ivOf(x)) : x && x.dh ? soundIv(x.dh.b) : x && x.drop ? 12 : 0);
   const gravW = (k, j, w, prev) => {
     const d = chipDist(k, j);
     return d === null ? w : w * gravF(d - endPitch(prev));
@@ -2409,7 +2402,7 @@ input[type="range"] {
   function addSpace(bars, logs, R, keep) {
     const p = [0, 0.25, 0.5, 0.9][densityLevel()];
     if (!p) return;
-    const plain = x => typeof x === 'number' || (x && x.s !== undefined && x.d === undefined),
+    const plain = x => ivOf(x) !== null,
       PL = phraseLen(),
       half = Math.max(1, PL / 2),
       at = [];
@@ -2492,8 +2485,7 @@ input[type="range"] {
   const gravLevel = () => (st.mode === 'simple' ? 2 : +st.gravity || 0);
   const topLimit = () => [0, 3, 2, 2][gravLevel()];
   // the note a beat starts on (a double hit counts as its first note); null = not a plain note
-  const startNote = x =>
-    typeof x === 'number' ? x : x && x.dh ? x.dh.a : x && x.s !== undefined && !x.d ? x.n || 0 : null;
+  const startNote = x => ivOf(x) ?? (x && x.dh ? x.dh.a : null);
   // keep(b): bars that must not change (locked, or the bars around a re-roll). A rule broken across the border of a
   // kept bar is fixed on the free side instead (fallback), so re-rolls never leave a broken rule behind.
   function fixAll(bars, logs, R, keep = b => st.locked[b]) {
@@ -2791,7 +2783,7 @@ input[type="range"] {
     addSpace(bars, logs, R, keep);
     const sl = bars
       .flatMap(b => b.slice(0, 4))
-      .filter(x => x && x.s !== undefined)
+      .filter(slideOf)
       .map(x => x.s);
     // the most used slide (1 or 2 sixteenths): beat 4 gets it back when a fill is taken out by hand
     const apMain = sl.length ? (sl.filter(v => v === 1).length >= sl.length / 2 ? 1 : 2) : 0;
@@ -2980,7 +2972,7 @@ input[type="range"] {
     if (x === 'skip') return 'skip';
     if (typeof x === 'number') return 'n:' + x;
     if (x && x.d !== undefined) return 'd:' + x.d;
-    if (x && x.s !== undefined) return 'n:' + (x.n || 0);
+    if (slideOf(x)) return 'n:' + ivOf(x);
     if (x && x.fill) return 'f:' + x.fill;
     if (x && x.drop) return 'drop';
     if (x && x.rise) return 'tw:' + (x.rise.to === 12 ? 'o' : x.rise.from);
@@ -3028,7 +3020,7 @@ input[type="range"] {
       x = bars[j],
       c = j === 3 && x === 'skip' ? edCur(bars[2]) : edCur(x),
       op = edOpts(j, c),
-      isS = x && x.s !== undefined,
+      isS = !!slideOf(x),
       a = isS ? 's' + x.s : (bars[4] || [])[j] || '',
       isN = typeof x === 'number' || isS;
     const ao = [
@@ -3052,7 +3044,7 @@ input[type="range"] {
     const bars = song.bars[selBar];
     bars[4] = bars[4] || ['', '', '', ''];
     const x = bars[j],
-      nv = x && x.s !== undefined ? x.n || 0 : x;
+      nv = slideOf(x) ? ivOf(x) : x;
     if (v === 's1' || v === 's2') {
       bars[j] = nv ? { s: v === 's1' ? 1 : 2, n: nv } : { s: v === 's1' ? 1 : 2 };
       bars[4][j] = '';
@@ -3069,7 +3061,7 @@ input[type="range"] {
     if (v === 'r') bars[j] = 'rest';
     else if (v.startsWith('n:')) {
       const nv = +v.slice(2);
-      bars[j] = old && old.s !== undefined ? (nv ? { s: old.s, n: nv } : { s: old.s }) : nv;
+      bars[j] = slideOf(old) ? (nv ? { s: old.s, n: nv } : { s: old.s }) : nv;
     } else if (v.startsWith('d:'))
       bars[j] = {
         d: +v.slice(2),
@@ -3105,11 +3097,8 @@ input[type="range"] {
     if (x && x.rise) return 'rise';
     if (x && x.dh) return 'double';
     if (x && x.drop) return 'drop';
-    if (x && x.s !== undefined) {
-      const nn = x.n || 0;
-      return nn === 0 ? 'root' : IV_TO_KEY[nn] || 'note';
-    }
-    if (typeof x === 'number') return IV_TO_KEY[x] || 'note';
+    const iv = ivOf(x);
+    if (iv !== null) return iv === 0 ? 'root' : IV_TO_KEY[iv] || 'note';
     return null;
   }
   function updateChipInfo(pl, R, dv) {
@@ -3318,7 +3307,7 @@ input[type="range"] {
       ...new Set(
         sg.bars
           .flatMap(b => b.slice(0, 4))
-          .filter(x => x && x.s !== undefined)
+          .filter(slideOf)
           .map(x => x.s)
       )
     ].sort((a, b) => a - b);
