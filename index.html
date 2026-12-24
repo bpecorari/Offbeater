@@ -283,7 +283,7 @@ input {
 }
 .simple {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
   margin-top: 8px;
 }
@@ -311,7 +311,6 @@ input {
   color: var(--mute);
 }
 .mac output {
-  float: right;
   font-size: 12px;
   color: var(--acc);
 }
@@ -324,10 +323,17 @@ input {
   flex-direction: column;
   position: relative;
 }
+.mac .mh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.mac .mh b {
+  flex: 1;
+  min-width: 0;
+}
 .mac output {
-  position: absolute;
-  right: 12px;
-  top: 12px;
+  white-space: nowrap;
 }
 .mac input {
   margin-top: auto;
@@ -1295,6 +1301,15 @@ input[type="range"] {
   width: 18px;
   height: 18px;
 }
+select.lvl {
+  height: 28px;
+  padding: 0 26px 0 8px;
+  font-size: 13px;
+  margin-left: -6px;
+}
+select.lvl[hidden] {
+  display: none;
+}
 .why {
   background: var(--well);
   border: 1px solid var(--line);
@@ -1524,7 +1539,7 @@ input[type="range"] {
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><span class="nt">Rules (always on in Simple)</span><label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label><label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label><label class="ckr" data-tip="The farther a note sounds from the root, the less often it is drawn: the 2nd stays as likely as you set it, the octave about half. In Simple mode Movement sets how strong this pull is."><input type="checkbox" id="gravity"> Stay close to the root</label><label class="ckr" data-tip="At most 2 notes on top (5th and up, as they sound) in a row, and never the same top note twice: the note that breaks it is drawn again from the chips of its beat that are not on top."><input type="checkbox" id="ceiling"> At most 2 notes on top</label></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><span class="nt">Rules (always on in Simple; Stay close to the root has its own card there)</span><label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label><label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label><label class="ckr" data-tip="The farther a note sounds from the root, the less often it is drawn: the 2nd stays as likely as you set it, the octave about half. Light, medium or strong sets how hard it pulls."><input type="checkbox" id="gravity"> Stay close to the root</label><select id="gravLvl" class="lvl" aria-label="Stay close to the root strength"><option value="1">light</option><option value="2">medium</option><option value="3">strong</option></select><label class="ckr" data-tip="At most 2 notes on top (5th and up, as they sound) in a row, and never the same top note twice: the note that breaks it is drawn again from the chips of its beat that are not on top."><input type="checkbox" id="ceiling"> At most 2 notes on top</label></div><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
@@ -1748,12 +1763,12 @@ input[type="range"] {
     ch: [[], [], [], []],
     variation: 0,
     rules: 1,
-    gravity: 1,
+    gravity: 2,
     ceiling: 1,
     accent: 'groove',
     art: mkArt([]),
     mode: 'simple',
-    macro: { mv: 1, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 },
+    macro: { mv: 1, gr: 2, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 },
     phrase: 4,
     end: { fill: '4' }
   };
@@ -2043,7 +2058,10 @@ input[type="range"] {
   // gravity ('Stay close to the root'): the farther a note sounds from the root, the less it is drawn.
   // 1-2 semitones keep their weight; the octave keeps 1 - strength. In Simple, Movement sets the strength
   // (more movement, weaker pull); in Advanced it is medium.
-  const gravityStrength = () => (!ON('gravity') ? 0 : st.mode === 'simple' ? [0.7, 0.7, 0.5, 0.3][macroOf().mv] : 0.5);
+  // 0 off, 1 light, 2 medium, 3 strong: Simple reads its card, Advanced the checkbox and its level
+  const GRAV = [0, 0.4, 0.7, 0.9];
+  let gravLast = 2; // the level the checkbox turns back on
+  const gravityStrength = () => GRAV[st.mode === 'simple' ? macroOf().gr : +st.gravity || 0];
   const gravF = d => {
     const a = Math.abs(d);
     return a <= 2 ? 1 : 1 - gravityStrength() * Math.min(1, (a - 2) / 10);
@@ -3935,6 +3953,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     $('rules').checked = !!st.rules;
     $('keepLow').checked = !!st.keepLow;
     $('gravity').checked = !!st.gravity;
+    $('gravLvl').hidden = !st.gravity;
+    if (st.gravity) $('gravLvl').value = String((gravLast = +st.gravity));
     $('ceiling').checked = !!st.ceiling;
     renderSimple();
     if (song) updateChipInfo(null, song.root, null);
@@ -3949,6 +3969,13 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'How often the line leaves the root',
       ['root only', 'a little', 'moves', 'busy'],
       '2nd (½ or 1 step up), Octave and 5th chips'
+    ],
+    [
+      'gr',
+      'Stay close to the root',
+      'The farther a note sounds from the root, the less it comes',
+      ['off', 'light', 'medium', 'strong'],
+      'The Stay close to the root rule and its strength'
     ],
     [
       'dh',
@@ -3986,7 +4013,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'The Fills section: when and which fill types'
     ]
   ];
-  const MACRO_DEF = { mv: 1, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 };
+  const MACRO_DEF = { mv: 1, gr: 2, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 };
   function buildMacros(m) {
     const ch = [0, 1, 2, 3].map(() => [{ k: 'root', v: 0, w: 100 }]),
       add = (j, k, w, v = 0) => {
@@ -4111,6 +4138,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     st.art = b.art;
     st.end = clone(b.end);
     st.cc = clone(b.cc);
+    st.gravity = macroOf().gr;
   }
   function renderSimple() {
     renderEnds();
@@ -4122,7 +4150,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     $('details').hidden = !simple;
     el.hidden = !simple;
     $('beatsHelp').textContent = simple
-      ? 'six controls build the chips; Advanced shows and edits them'
+      ? 'seven controls build the chips; Advanced shows and edits them'
       : 'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
     $('simpleNote').hidden = true;
     if (!simple) return;
@@ -4130,12 +4158,12 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       custom = !macrosMatch();
     el.innerHTML = MACROS.map(
       ([k, n, d, lv, a]) =>
-        `<label class="mac"><b>${n}</b><output>${lv[m[k]]}</output><p>${d}</p><p class="adv"><span>In Advanced:</span> ${a}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`
+        `<label class="mac"><span class="mh"><b>${n}</b><output>${lv[m[k]]}</output></span><p>${d}</p><p class="adv"><span>In Advanced:</span> ${a}</p><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`
     ).join('');
     const note = $('simpleNote');
     note.hidden = !custom;
     note.textContent = custom
-      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these six.'
+      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these seven.'
       : '';
   }
   let details = false;
@@ -4440,10 +4468,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         : 'The 5th and the 7th always stay above the root.'
     );
   });
-  [
-    ['gravity', 'Stay close to the root: on.', 'Stay close to the root: off, the weights count as they are.'],
-    ['ceiling', 'At most 2 notes on top in a row.', 'No limit on notes on top.']
-  ].forEach(([id, on, off]) =>
+  [['ceiling', 'At most 2 notes on top in a row.', 'No limit on notes on top.']].forEach(([id, on, off]) =>
     $(id).addEventListener('change', () => {
       pushHist();
       st[id] = $(id).checked ? 1 : 0;
@@ -4451,6 +4476,25 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       say(st[id] ? on : off);
     })
   );
+  // 'Stay close to the root': the checkbox turns it on at the level shown next to it
+  $('gravity').addEventListener('change', () => {
+    pushHist();
+    st.gravity = $('gravity').checked ? gravLast : 0;
+    $('gravLvl').hidden = !st.gravity;
+    $('gravLvl').value = String(gravLast);
+    regen(true);
+    say(
+      st.gravity
+        ? `Stay close to the root: ${$('gravLvl').selectedOptions[0].text}.`
+        : 'Stay close to the root: off, the weights count as they are.'
+    );
+  });
+  $('gravLvl').addEventListener('change', () => {
+    pushHist();
+    st.gravity = gravLast = +$('gravLvl').value;
+    regen(true);
+    say(`Stay close to the root: ${$('gravLvl').selectedOptions[0].text}.`);
+  });
   // bar panel (why each beat came out like this, and change it)
   // the 'why' popover: hovering the ⓘ of a bar peeks at it (read only); clicking pins it, selects the bar and allows editing
   let whyBar = null,
@@ -5804,7 +5848,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     delete o.turnEvery;
     if ([0, 1, 2].includes(+s.variation) && s.variation !== undefined) o.variation = +s.variation;
     if (s.rules !== undefined) o.rules = s.rules ? 1 : 0;
-    o.gravity = s.gravity === undefined ? 1 : s.gravity ? 1 : 0;
+    o.gravity = [0, 1, 2, 3].includes(+s.gravity) ? +s.gravity : 2;
     o.ceiling = s.ceiling === undefined ? 1 : s.ceiling ? 1 : 0;
     o.accent = s.accent in ACCENTS ? s.accent : 'groove';
     // a saved setup from before Simple mode keeps its chips, so it opens in Advanced

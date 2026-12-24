@@ -12,13 +12,13 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 - Lead scale (Phrygian, Phrygian dominant, Harmonic minor, Natural minor): the bass adapts its 3rd, 7th and slides to your melody; roots from D0 to D#1 (Ableton names)
 - Preview drums (kick, hat, clap, shaker) and a Reset all button
 - Experimental synths in the preview only (pluck and acid), in the collapsed Sound section (with the body and the drums): they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
-- Beats in two modes: Simple (six controls: Movement, Double hits, Color, Bends, Dives, Endings build the chips; the chaos buttons move them) and Advanced (one box per beat with the motif; ▶ hears a chip; weights in words)
+- Beats in two modes: Simple (seven controls: Movement, Stay close to the root, Double hits, Color, Bends, Dives, Fills build the chips; the chaos buttons move them) and Advanced (one box per beat with the motif; ▶ hears a chip; weights in words)
 - Phrase length (2, 4 or 8 bars) is a general setting; fills land at the end of phrases (every 1, 2 or 4 phrases, end of loop, never). 11 fill types; fills contrast with the motif (busy motif, sparse fill) and never repeat twice in a row
 - Accents (Off / Groove / Strong): velocity per note in the MIDI and the preview
 - Drag a part (Line, Dive, Body) straight into Ableton as a 1-track MIDI (Chrome and Edge)
 - Three generate buttons: Generate (new seed), Mild chaos (changes 1-2 beats with musical rules) and Chaos (shuffles chips and settings)
 - Starts in Simple mode; presets, saved lines and the debug copy are in a collapsed section at the bottom
-- Rules (always on in Simple, checkboxes in Advanced): musical rules, keep the line low in high keys, stay close to the root (farther notes are drawn less; Movement sets how strong), at most 2 notes on top in a row and never the same top note twice
+- Rules (always on in Simple, checkboxes in Advanced): musical rules, keep the line low in high keys, stay close to the root (farther notes are drawn less; light, medium or strong, its own card in Simple), at most 2 notes on top in a row and never the same top note twice
 - An ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock icons per bar and per phrase, all usable from the keyboard
 - Browser preview (bass, dive layer and a soft "body" layer)
 - Export: MIDI (pitch bend or legato) and WAV stems in a .zip
