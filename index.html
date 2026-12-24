@@ -473,6 +473,11 @@ input {
 #svg [tabindex]:focus {
   outline: none;
 }
+#svg .nn {
+  font-size: 9px;
+  fill: #c9c3cf;
+  opacity: 0.8;
+}
 #svg [tabindex]:focus-visible {
   outline: 2px solid var(--acc);
   outline-offset: 1px;
@@ -3284,6 +3289,26 @@ input[type="range"] {
           o += `<rect x="${G + (n.s - s0) * sw}" y="${Y(n.p) + 1}" width="${(n.e - n.s) * sw}" height="${ph - 2}" rx="2" fill="${hit(n) ? '#fff' : 'var(--note)'}"${hl ? dim(n) : ` opacity="${(0.45 + 0.55 * Math.min(1, (n.v || 100) / 115)).toFixed(2)}"`} pointer-events="none"/>`;
       });
       dv.filter(inRow).forEach(n => (o += `<g${dim(n)}>${path(n, 'var(--dive)', ph * 0.85)}</g>`));
+      // note names over every note (not in Compact): where it lands (a dive or rise: where it starts); a name that
+      // would overlap another one is left out (fast rolls of the same note)
+      if (!compact) {
+        const boxes = [];
+        [...pl.filter(inRow).map(n => [n, n.p]), ...dv.filter(inRow).map(n => [n, n.p + bendAt(n, n.s)])]
+          .sort((a, b) => a[0].s - b[0].s)
+          .forEach(([n, p]) => {
+            const t = noteLabel(p),
+              x = G + (n.s - s0) * sw + 1,
+              span = Math.min(n.e, n.s + (t.length * 5.6) / sw);
+            // above the highest point of the line under the name (a slide from above starts higher than it lands)
+            let top = -1e9;
+            for (let q = n.s; q <= span + 1e-6; q += 0.25) top = Math.max(top, n.p + bendAt(n, q));
+            const y = Math.max(-3, Y(top) - 2),
+              bx = [x, x + t.length * 5.6, y - 8, y];
+            if (boxes.some(q => bx[0] < q[1] + 2 && q[0] < bx[1] + 2 && bx[2] < q[3] && q[2] < bx[3])) return;
+            boxes.push(bx);
+            o += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="nn"${dim(n)} pointer-events="none">${t}</text>`;
+          });
+      }
       o += `<line class="ph" data-row="${r}" x1="-10" x2="-10" y1="0" y2="${RH}" stroke="var(--acc)" stroke-width="2"/>`;
       o += '</g>';
     }
