@@ -22,7 +22,8 @@
 - Velocity / accents (Off, Groove, Strong), in the MIDI and in the preview.
 - Drag Line / Dive / Body out as MIDI (Chrome and Edge).
 - Gravity by leap (the octave counts as the same note); the same note at most twice in a row; notes-on-top limit follows Gravity.
-- Fill types in both modes; F menu on fill bars; the musical rules split in five.
+- Fill types in both modes; F menu on fill bars; the musical rules in one group.
+- The 3rd chip is gone (it never fit a full on bassline); Color is the 7th and the Leading tone.
 
 ## Refactoring
 Done (Dec 2026): one output chain for live and offline audio (`buildOut`, `withContext`); the 3rd and 7th follow the scale through getters (no more `applyScale()` mutation); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); dead code removed.
