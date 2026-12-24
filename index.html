@@ -1558,7 +1558,7 @@ input[type="range"] {
     <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
   </div>
   <div id="msg" role="status"></div>
-  <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, Mood, BPM, seed and MIDI octave stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span class="lbl">Reset</span></button>
+  <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, Mood, BPM, seed, MIDI octave and Backing stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span class="lbl">Reset</span></button>
 </div>
 <div class="ing acc" aria-label="Beats and turnarounds">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
@@ -5391,10 +5391,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     histUI();
   }
   // undo and redo bring the line back; preferences (MIDI octave, the Backing, the reese volume) stay as they are
+  // preferences, not part of the line: undo, Reset and restoring a saved line all keep them as they are
   const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'reeseLvl'];
+  const prefs = () => Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]));
   function restore(h) {
-    const keep = Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]));
-    st = { ...h.st, ...keep };
+    st = { ...h.st, ...prefs() };
     song = h.song;
     closeFillMenu();
   }
@@ -5462,8 +5463,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         : 'Restore this line (saved by an older version: regenerated from its seed)';
       b.onclick = () => {
         pushHist();
-        const m = st.mOct;
-        st = { ...clone(f.st), mOct: m };
+        st = { ...clone(f.st), ...prefs() };
         // the saved song is used as-is when it is still valid for these settings; otherwise the line is regenerated
         song = f.song && validSong(f.song) ? clone(f.song) : generate(null);
         toUI();
@@ -5503,6 +5503,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   function snap() {
     labOn();
     requeue();
+    // the reese level follows any change of state while playing (slider, setState)
+    if (playing && reeseBus) reeseBus.gain.setTargetAtTime(reeseGain(), ctx.currentTime, 0.03);
     try {
       localStorage.setItem('offbeater_state', JSON.stringify(st));
       if (song) localStorage.setItem('offbeater_song', JSON.stringify({ seed: st.seed, key: st.key, song }));
@@ -5857,14 +5859,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   };
   $('reset').onclick = () => {
     pushHist();
-    st = { ...clone(DEF), mOct: st.mOct, key: st.key, bpm: st.bpm, mood: st.mood, seed: st.seed };
+    st = { ...clone(DEF), ...prefs(), key: st.key, bpm: st.bpm, mood: st.mood, seed: st.seed };
     applyMacros();
     selBar = null;
     edOpen = null;
     addOpen = null;
     toUI();
     regen(true);
-    say('Everything reset to the clean start (key, Mood, BPM, seed and MIDI octave kept). Ctrl/Cmd+Z undoes.');
+    say('Everything reset to the clean start (key, Mood, BPM, seed, MIDI octave and Backing kept). Ctrl/Cmd+Z undoes.');
   };
   $('dl').onclick = download;
   $('fav').onclick = () => {
