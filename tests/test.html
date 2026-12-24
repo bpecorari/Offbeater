@@ -320,7 +320,7 @@ function runChecks(){
     ic.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerId:1,pointerType:'touch'}));const a=!!O.state.locked[2];D.querySelector('[data-lock="2"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));const b=!!O.state.locked[2];O.setState({locked:[]});
     return (!a&&b)||`after pointerdown ${a}, after click ${b}`});
   check('Space keeps its job on switches and selects, and plays elsewhere',()=>{const sp=el=>{const e=new w.KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented};
-    const a=sp(D.getElementById('bodyOn')),b=sp(D.getElementById('key')),pl=D.getElementById('play').getAttribute('aria-label');
+    const a=sp(D.getElementById('reeseOn')),b=sp(D.getElementById('key')),pl=D.getElementById('play').getAttribute('aria-label');
     return (!a&&!b&&pl==='Play')||`switch blocked ${a}, select blocked ${b}, play ${pl}`});
   check('Simple to Advanced keeps the dives and gaps of the controls until a chip is edited',()=>{O.setState({mode:'simple'});const el=D.querySelector('[data-mac=dv]');O.setState({macro:{mv:1,dn:3,dh:1,col:1,sl:1,dv:3}});
     const e2=D.querySelector('[data-mac=dv]');e2.value=3;e2.dispatchEvent(new w.Event('change',{bubbles:true}));const cnt=sg=>sg.bars.flat().filter(x=>x==='rest'||(x&&x.d!==undefined)).length;
@@ -353,7 +353,7 @@ function runChecks(){
       while(k<tr.length){vlq();let s=tr[k];if(s===0xFF){k+=2;const l=vlq();k+=l;continue}if(s&0x80){run=s;k++}else s=run;const c=s&0xF0;
         if(c===0x90&&tr[k+1]>0){notes++;on++;if(on>1)over++}else if(c===0x80||(c===0x90&&tr[k+1]===0))on--;k+=c===0xC0||c===0xD0?1:2}i+=8+len}
     return (notes>0&&over>0)||`${notes} notes, ${over} overlaps`});
-  check('Drag-out parts are one part each (tempo track + the part)',()=>{O.setState({seed:2,body:1});const bad=[];
+  check('Drag-out parts are one part each (tempo track + the part)',()=>{O.setState({seed:2,reese:1});const bad=[];
     for(const p of ['pl','dv','cp']){const m=O.midiPart(p),ntr=m[10]<<8|m[11];if(ntr!==2)bad.push(p+' '+ntr+' tracks')}return !bad.length||bad.join(', ')});
   check('Saved settings are cleaned: unknown values fall back to the defaults',()=>{const s=O.sanitize({bars:32,mood:'x',phrase:3,riff:'?',end:{fill:'3'},accent:'loud'});
     const want={bars:16,mood:'psy',phrase:4,riff:'tight',fill:'8',accent:'groove'},got={bars:s.bars,mood:s.mood,phrase:s.phrase,riff:s.riff,fill:s.end.fill,accent:s.accent};
@@ -385,7 +385,7 @@ function runChecks(){
 
   // ---- MIDI file ----
   check('MIDI: header, pitch bend range ±12, event order and length',()=>{
-    O.setState({bars:16,ch:[[root(60),{k:'dive',w:40}],[root(100)],[root(100)],[root(60),{k:'octave',w:40}]],art:O.state.art.map(a=>({...a,root:{entry:'below',dist:'1',end:'up',freq:'always'}})),body:1});
+    O.setState({bars:16,ch:[[root(60),{k:'dive',w:40}],[root(100)],[root(100)],[root(60),{k:'octave',w:40}]],art:O.state.art.map(a=>({...a,root:{entry:'below',dist:'1',end:'up',freq:'always'}})),reese:1});
     const m=O.midi(false),u32=i=>(m[i]<<24|m[i+1]<<16|m[i+2]<<8|m[i+3])>>>0,str=i=>String.fromCharCode(m[i],m[i+1],m[i+2],m[i+3]);
     if(str(0)!=='MThd'||u32(4)!==6)return 'bad header';
     const fmt=m[8]<<8|m[9],ntr=m[10]<<8|m[11],tpb=m[12]<<8|m[13];if(fmt!==1||tpb!==480)return `format ${fmt}, ticks ${tpb}`;

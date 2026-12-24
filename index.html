@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offbeater</title>
-<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus fills at the end of phrases, per-beat weighted options, musical rules, a body layer, a looping preview and MIDI/WAV export.">
+<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus fills at the end of phrases, per-beat weighted options, musical rules, a reese layer, a looping preview and MIDI/WAV export.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -19,8 +19,8 @@
   --ink: #f1ede6;
   --mute: #a49ea6;
   --acc: #ff6b4a;
-  --dive: #3fc1b5;
-  --body: #9b8cff;
+  --glide: #3fc1b5;
+  --reese: #9b8cff;
   --note: #d9d3cb;
 }
 * {
@@ -642,7 +642,7 @@ input {
 .ib.chaos:hover {
   background: hsl(var(--eh, 15) 100% 62% / 0.18);
 }
-.bodyctl {
+.reesectl {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -650,18 +650,18 @@ input {
   font-size: 13px;
   font-weight: 600;
 }
-.bodyctl .sw {
+.reesectl .sw {
   flex-shrink: 0;
 }
-.bodyctl:has(#bodyOn:not(:checked)) input[type="range"],
-.bodyctl:has(#bodyOn:not(:checked)) output {
+.reesectl:has(#reeseOn:not(:checked)) input[type="range"],
+.reesectl:has(#reeseOn:not(:checked)) output {
   opacity: 0.4;
 }
-.bodyctl input[type="range"] {
+.reesectl input[type="range"] {
   flex: 0 0 90px;
   width: 90px;
 }
-.bodyctl output {
+.reesectl output {
   font-size: 12px;
   font-weight: 400;
   color: var(--mute);
@@ -1606,17 +1606,17 @@ input[type="range"] {
   <div class="brand"><h1>Offbeater</h1><span>full on bassline generator · offbeat · slides into the kick</span></div>
   <div class="exp" role="group" aria-label="Export"><span class="xl">Export</span>
     <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
-    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, dive and body separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
-    <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
+    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, glide and reese separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
+    <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Glide</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Reese</span></span>
   </div>
 </header>
 <main>
 <div class="dev topset"><div class="sechead"><h2>Settings</h2></div><div class="main" aria-label="Song settings">
-    <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
+    <label class="f tl" data-tip="Root note of the line: the note that dominates and where every glide lands.">Key<select id="key"></select></label>
     <div class="f" data-tip="The colour of the line. A psy bass is a root pedal with a few neighbour notes, so only the note next to the root changes: Morning, a whole step above (softer, brighter); Psy, a half step above (the classic psy colour); Dark, the half step plus the tritone (b5) as a passing note and a dive start. Root, octave, 5th and 7th fit under any lead.">Mood<span class="seg" id="moodSeg" role="group" aria-label="Mood"><button type="button" data-v="morning">Morning</button><button type="button" data-v="psy">Psy</button><button type="button" data-v="dark">Dark</button></span></div>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
-    <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span></div>
+    <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, glides prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span></div>
     <div class="f" data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way.">Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"><button type="button" data-v="free">Free</button><button type="button" data-v="loose">Loose</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="locked">Locked</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
@@ -1624,27 +1624,27 @@ input[type="range"] {
   <div class="chipsIn">
     <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span class="lbl">Generate</span></button>
-    <span class="dicebox" role="group" aria-label="Energy: rolls the Beats controls"><button class="ib chaos" id="chaos" aria-label="Roll the controls" data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" id="faceIco" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"></svg></button><label class="energy" data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips.">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label></span>
+    <span class="dicebox" role="group" aria-label="Energy: rolls the Beats controls"><button class="ib chaos" id="chaos" aria-label="Roll the controls" data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, Mood, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" id="faceIco" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"></svg></button><label class="energy" data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips.">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Energy"></label></span>
     <span class="vsep" aria-hidden="true"></span>
     <button class="ib" id="undo" aria-label="Undo" disabled data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="ib" id="redo" aria-label="Redo" disabled data-tip="Forward again, after going back (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
   </div>
   <div id="msg" role="status"></div>
-  <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span class="lbl">Reset</span></button>
+  <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, Mood, BPM, seed and MIDI octave stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span class="lbl">Reset</span></button>
 </div>
 <div class="ing acc" aria-label="Beats and fills">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
-      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<label class="sw"><input type="checkbox" id="bodyOn" aria-label="Body layer on"><span></span></label><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><details class="advRules" id="advRules"><summary>Rules <small id="rulesSum"></small></summary><div id="rgroups"></div></details><div class="cols" id="cols"></div></div>
+      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="reesectl" data-tip="Reese: a third bass layer, one soft root note per beat (detuned saws + triangle, ducked by the kick). It goes to the MIDI and its own WAV. The slider is its volume.">Reese<label class="sw"><input type="checkbox" id="reeseOn" aria-label="Reese layer on"><span></span></label><input type="range" id="reeseLvl" min="0" max="1.5" step="0.05" aria-label="Reese volume"><output id="reeseLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><details class="advRules" id="advRules"><summary>Rules <small id="rulesSum"></small></summary><div id="rgroups"></div></details><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Fills <label class="sw" data-tip="Fills on or off"><input type="checkbox" id="fillOn" aria-label="Fills on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
       <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp" data-tip="">how often a fill comes, and which ones</small></h2><div class="endg" id="ends"></div></div>
   </div></details>
 </div>
 <div class="roll">
-  <div class="rtools"><span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the dice keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
+  <div class="rtools"><span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the face keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="group" aria-roledescription="piano roll" aria-label="Piano roll of the generated bassline"></svg>
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide</span><span><i style="background:var(--dive)"></i>glide (dive / rise)</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span class="lhint">click a bar to select · drag to copy (Alt swaps)</span></div>
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide</span><span><i style="background:var(--glide)"></i>glide (dive / rise)</span><span><i style="background:var(--reese)"></i>reese</span><span><i style="background:var(--turn)"></i>F = fill</span><span class="lhint">click a bar to select · drag to copy (Alt swaps)</span></div>
 </div>
 <p id="info"></p>
 
@@ -1653,7 +1653,7 @@ input[type="range"] {
     <div class="brk" aria-hidden="true"></div>
     <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
-    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
+    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only at phrase ends.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
 <details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines, the seed and the debug copy</small></summary><div class="main pres">
       <div class="f grow">Presets<div id="presets" class="presets"></div></div>
@@ -1734,7 +1734,7 @@ input[type="range"] {
     ],
     end: [
       ['straight', 'Straight'],
-      ['up', 'Rises at the end']
+      ['up', 'Up at the end']
     ],
     freq: [
       ['rare', 'Rarely'],
@@ -1755,14 +1755,14 @@ input[type="range"] {
   const PRESETS = {
     double: {
       name: 'Double hit',
-      desc: '3rd reference: root rising at the end, double hit on beat 4; a fill every 16 bars',
+      desc: 'Root rising at the end, double hit on beat 4; a fill every 16 bars',
       ch: presetChips([[['root', 100]], [['root', 100]], [['root', 100]], [['double', 100]]]),
       end: { fill: '16' },
       art: mkArt([{ root: { end: 'up' } }, { root: { end: 'up' } }, { root: { end: 'up' } }, {}])
     },
     dive: {
       name: 'Dive',
-      desc: '1st reference: dive, octave jump and slides; fill at the end of the loop',
+      desc: 'Dive, octave jump and slides; fill at the end of the loop',
       ch: presetChips([
         [
           ['root', 75],
@@ -1784,7 +1784,7 @@ input[type="range"] {
     },
     groove: {
       name: 'Groove',
-      desc: '2nd reference: the 2nd, rise at the end and scoop from below; a fill every 8 bars',
+      desc: 'The 2nd, rise at the end and scoop from below; a fill every 8 bars',
       ch: presetChips([
         [
           ['root', 70],
@@ -1827,8 +1827,8 @@ input[type="range"] {
     synMode: 'follow',
     synSeed: { pluck: 1, acid: 1 },
     cc: [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT })),
-    body: 1,
-    bodyLvl: 0.35,
+    reese: 1,
+    reeseLvl: 0.35,
     key: 32,
     mood: 'psy',
     bpm: 160,
@@ -1977,7 +1977,7 @@ input[type="range"] {
       [25, 'sometimes'],
       [0, 'rare']
     ], // weight share -> word
-    vel: { beat: [104, 92, 100, 92], double: [90, 110], fill: [86, 24], bent: 6, ending: 8, dive: 106, body: 90 } // Groove accents
+    vel: { beat: [104, 92, 100, 92], double: [90, 110], fill: [86, 24], bent: 6, ending: 8, glide: 106, reese: 90 } // Groove accents
   };
 
   // ---------- generator ----------
@@ -2763,7 +2763,7 @@ input[type="range"] {
             s: k ? s : s + 2,
             e: s + 3.9,
             p: R,
-            dive: true,
+            glide: true,
             rise: true,
             from: q.from,
             to: q.to,
@@ -2783,7 +2783,7 @@ input[type="range"] {
             e: s + 3.9,
             p: R,
             iv,
-            dive: true,
+            glide: true,
             sh,
             hold: s + DIVE_SHAPES[sh].hold,
             len: DIVE_SHAPES[sh].len,
@@ -2844,10 +2844,10 @@ input[type="range"] {
         pl.push(n);
       });
     });
-    // body layer: one note per beat (kick to kick), always on the root; the sidechain breath is in the envelope
+    // reese layer: one note per beat (kick to kick), always on the root; the sidechain breath is in the envelope
     const cp = [];
     for (let b = 0; b < sg.bars.length; b++)
-      for (let k = 0; k < 4; k++) cp.push({ s: b * 16 + k * 4, e: b * 16 + k * 4 + 3.9, p: R, body: 1 });
+      for (let k = 0; k < 4; k++) cp.push({ s: b * 16 + k * 4, e: b * 16 + k * 4 + 3.9, p: R, reese: 1 });
     accentNotes(sg, pl, dv, cp);
     return { pl, dv, cp };
   }
@@ -2877,10 +2877,10 @@ input[type="range"] {
       n.v = vel(v, n.s);
     });
     dv.forEach(n => {
-      n.v = vel(TUNE.vel.dive, n.s);
+      n.v = vel(TUNE.vel.glide, n.s);
     });
     cp.forEach(n => {
-      n.v = a ? TUNE.vel.body : 100;
+      n.v = a ? TUNE.vel.reese : 100;
     });
   }
   function bendAt(n, x) {
@@ -2890,7 +2890,7 @@ input[type="range"] {
       const u = Math.min(1, (x - n.hold) / n.len);
       return n.from + (n.to - n.from) * u;
     }
-    if (n.dive) {
+    if (n.glide) {
       if (x < n.hold) return n.iv;
       const u = Math.min(1, (x - n.hold) / n.len);
       return n.sh === 'fast' ? n.iv * (1 - u) ** 2 : n.iv * (1 - u);
@@ -2979,11 +2979,11 @@ input[type="range"] {
       ['', 'Straight'],
       ['sc', 'From below ½ step'],
       ['sc2', 'From below 1 step'],
-      ['s1', 'From above ½ step (slide)'],
-      ['s2', 'From above 1 step (slide)'],
-      ['up', 'Rises at the end'],
-      ['sc+up', 'From below ½ step + rises'],
-      ['sc2+up', 'From below 1 step + rises']
+      ['s1', 'From above ½ step'],
+      ['s2', 'From above 1 step'],
+      ['up', 'Up at the end'],
+      ['sc+up', 'From below ½ step + up'],
+      ['sc2+up', 'From below 1 step + up']
     ];
     return (
       `<select data-j="${j}" aria-label="Change beat ${j + 1}">${op.map(([v, l]) => `<option value="${v}"${v === c ? ' selected' : ''}>${l}</option>`).join('')}</select>` +
@@ -3170,7 +3170,7 @@ input[type="range"] {
         if (lk)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="url(#lkHatch)" stroke="var(--lock)" stroke-opacity=".7" stroke-width="1.5" rx="4" pointer-events="none"/>`;
         if (sel || drop)
-          o += `<rect x="${bx + 1}" y="1" width="${16 * sw - 2}" height="${RH - 2}" fill="none" stroke="${drop ? 'var(--dive)' : 'var(--acc)'}" stroke-width="2" stroke-dasharray="5 4" rx="4" pointer-events="none"/>`;
+          o += `<rect x="${bx + 1}" y="1" width="${16 * sw - 2}" height="${RH - 2}" fill="none" stroke="${drop ? 'var(--glide)' : 'var(--acc)'}" stroke-width="2" stroke-dasharray="5 4" rx="4" pointer-events="none"/>`;
       }
       const inRow = n => n.s >= s0 && n.s < s0 + steps;
       const path = (n, col, w) => {
@@ -3184,10 +3184,10 @@ input[type="range"] {
       };
       const hit = n => hl && (n.tag === hl || n.tag2 === hl),
         dim = n => (hl && !hit(n) ? ' opacity=".18"' : '');
-      if (st.body)
+      if (st.reese)
         cp.filter(inRow).forEach(
           n =>
-            (o += `<rect x="${G + (n.s - s0) * sw + 1}" y="${RH - 4}" width="${(n.e - n.s) * sw - 2}" height="3" rx="1.5" fill="var(--body)" opacity="${hl ? 0.15 : 0.6}" pointer-events="none"/>`)
+            (o += `<rect x="${G + (n.s - s0) * sw + 1}" y="${RH - 4}" width="${(n.e - n.s) * sw - 2}" height="3" rx="1.5" fill="var(--reese)" opacity="${hl ? 0.15 : 0.6}" pointer-events="none"/>`)
         );
       pl.filter(inRow).forEach(n => {
         if (hit(n))
@@ -3197,7 +3197,7 @@ input[type="range"] {
         else
           o += `<rect x="${G + (n.s - s0) * sw}" y="${Y(n.p) + 1}" width="${(n.e - n.s) * sw}" height="${ph - 2}" rx="2" fill="${hit(n) ? '#fff' : 'var(--note)'}"${hl ? dim(n) : ` opacity="${(0.45 + 0.55 * Math.min(1, (n.v || 100) / 115)).toFixed(2)}"`} pointer-events="none"/>`;
       });
-      dv.filter(inRow).forEach(n => (o += `<g${dim(n)}>${path(n, 'var(--dive)', ph * 0.85)}</g>`));
+      dv.filter(inRow).forEach(n => (o += `<g${dim(n)}>${path(n, 'var(--glide)', ph * 0.85)}</g>`));
       // note names over every note (not in Compact): where it lands (a dive or rise: where it starts); a name that
       // would overlap another one is left out (fast rolls of the same note)
       if (!compact) {
@@ -3235,13 +3235,13 @@ input[type="range"] {
         .map(i => NAMES[(R0 + i) % 12])
         .join(' ');
     $('info').textContent =
-      `${NAMES[R0 % 12]} · Mood ${MOOD_NAMES[st.mood] || 'Psy'} (${MOOD_SCALE[st.mood] || 'Phrygian'}): ${esc}${R0 >= 34 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${diveInfo(dv, sixteen)}${
+      `${NAMES[R0 % 12]} · Mood ${MOOD_NAMES[st.mood] || 'Psy'} (${MOOD_SCALE[st.mood] || 'Phrygian'}): ${esc}${R0 >= 34 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${glideInfo(dv, sixteen)}${
         slidesIn(song).length
           ? ' · slides from above: ' +
             slidesIn(song)
-              .map(d => `${SLIDE_NAMES[d]} (glide ${glideMs(d)} ms)`)
+              .map(d => `${SLIDE_NAMES[d]} (glide time ${glideMs(d)} ms)`)
               .join(', ')
-          : ' · no slides'
+          : ' · no slides from above'
       }`;
   }
   let layout = null,
@@ -3267,20 +3267,22 @@ input[type="range"] {
       )
     ].sort((a, b) => a - b);
   const SLIDE_NAMES = { 1: '½ step', 2: '1 step' };
-  const SHAPE_NAMES = { linear: 'linear', fast: 'fast fall (exponential glide)', hold: 'hold and fall' };
-  function diveInfo(dv, sixteen) {
-    if (!dv.length) return 'no dive';
+  const SHAPE_NAMES = { linear: 'linear', fast: 'fast fall (exponential)', hold: 'hold and fall' };
+  function glideInfo(dv, sixteen) {
+    if (!dv.length) return 'no glides';
     const seen = [...new Map(dv.filter(n => !n.rise).map(n => [n.iv + n.sh, n])).values()];
     const rises = [...new Map(dv.filter(n => n.rise).map(n => [n.from + '_' + n.to + '_' + n.len, n])).values()];
     return (
-      'dive: ' +
+      'glides: dive from ' +
       seen
-        .map(n => `${noteLabel(n.p + n.iv)} ${SHAPE_NAMES[n.sh]}, glide ${Math.round(n.len * sixteen)} ms`)
+        .map(n => `${noteLabel(n.p + n.iv)} ${SHAPE_NAMES[n.sh]}, glide time ${Math.round(n.len * sixteen)} ms`)
         .join('; ') +
       (rises.length
         ? ' · rise: ' +
           rises
-            .map(n => `${noteLabel(n.p + n.from)} → ${noteLabel(n.p + n.to)}, glide ${Math.round(n.len * sixteen)} ms`)
+            .map(
+              n => `${noteLabel(n.p + n.from)} → ${noteLabel(n.p + n.to)}, glide time ${Math.round(n.len * sixteen)} ms`
+            )
             .join('; ')
         : '')
     );
@@ -3297,9 +3299,9 @@ input[type="range"] {
 
   // ---------- audio ----------
   // Schedules bar by bar (~1 s lookahead): changes apply from the next bar, without restarting the preview.
-  let bodyBus = null;
-  const bodyGain = () => {
-    const v = st.bodyLvl ?? DEF.bodyLvl;
+  let reeseBus = null;
+  const reeseGain = () => {
+    const v = st.reeseLvl ?? DEF.reeseLvl;
     return v * v;
   };
   let ctx = null,
@@ -3312,8 +3314,8 @@ input[type="range"] {
     barLog = [];
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   const sixteenth = () => 60 / st.bpm / 4;
-  function bodyVoice(t, dur, curve) {
-    // soft body: 2 slightly detuned saws spread in stereo + a centered triangle, 24 dB low-pass around 750 Hz
+  function reeseVoice(t, dur, curve) {
+    // soft reese: 2 slightly detuned saws spread in stereo + a centered triangle, 24 dB low-pass around 750 Hz
     const hp = ctx.createBiquadFilter(),
       lp = ctx.createBiquadFilter(),
       lp2 = ctx.createBiquadFilter(),
@@ -3330,7 +3332,7 @@ input[type="range"] {
     hp.connect(lp);
     lp.connect(lp2);
     lp2.connect(g);
-    g.connect(bodyBus || master);
+    g.connect(reeseBus || master);
     [
       ['sawtooth', -7, -0.6, 0.5],
       ['sawtooth', 7, 0.6, 0.5],
@@ -3366,7 +3368,7 @@ input[type="range"] {
   }
   function voice(t, dur, curve, kind, v) {
     const vf = (v || 100) / 100;
-    if (kind === 'body') return bodyVoice(t, dur, curve);
+    if (kind === 'reese') return reeseVoice(t, dur, curve);
     const o = ctx.createOscillator(),
       sub = ctx.createOscillator(),
       f = ctx.createBiquadFilter(),
@@ -3375,7 +3377,7 @@ input[type="range"] {
     o.type = 'sawtooth';
     sub.type = 'sine';
     f.type = 'lowpass';
-    f.Q.value = kind === 'dive' ? 6 : 5;
+    f.Q.value = kind === 'glide' ? 6 : 5;
     o.connect(f);
     sub.connect(sg);
     sg.gain.value = 0.55;
@@ -3388,8 +3390,8 @@ input[type="range"] {
         else x.frequency.exponentialRampToValueAtTime(fr, tt);
       }
     });
-    const lvl = (kind === 'dive' ? 0.42 : 0.5) * (0.8 + 0.2 * vf);
-    if (kind === 'dive') {
+    const lvl = (kind === 'glide' ? 0.42 : 0.5) * (0.8 + 0.2 * vf);
+    if (kind === 'glide') {
       f.frequency.setValueAtTime(220, t);
       f.frequency.exponentialRampToValueAtTime(3200, t + dur);
       g.gain.setValueAtTime(0.0001, t);
@@ -3495,7 +3497,7 @@ input[type="range"] {
   }
   function noteVoice(n, kind, O, sx) {
     const c = [[O + n.s * sx, hz(n.p + bendAt(n, n.s))]];
-    if (n.dive) {
+    if (n.glide) {
       c.push([O + n.hold * sx, hz(n.p + bendAt(n, n.hold))]);
       for (let k = 1; k <= 12; k++) {
         const x = n.hold + (n.len * k) / 12;
@@ -3517,7 +3519,7 @@ input[type="range"] {
     }
     voice(O + n.s * sx, (n.e - n.s) * sx, c, kind, n.v);
   }
-  // Renders one layer (line, dive or body) with the preview synth, no drums or compressor, exact loop length.
+  // Renders one layer (line, glide or reese) with the preview synth, no drums or compressor, exact loop length.
   // ---------- output chain: one place builds master, buses and delay for any context ----------
   // live: compressor at the end; offline renders skip it. synths: adds the synth bus (+ delay when live).
   function buildOut(c, { live = false, synths = false } = {}) {
@@ -3528,9 +3530,9 @@ input[type="range"] {
       m.connect(comp);
       comp.connect(c.destination);
     } else m.connect(c.destination);
-    const body = c.createGain();
-    body.gain.value = bodyGain();
-    body.connect(m);
+    const rb = c.createGain();
+    rb.gain.value = reeseGain();
+    rb.connect(m);
     let sb = null,
       dly = null;
     if (synths) {
@@ -3555,17 +3557,17 @@ input[type="range"] {
         wet.connect(sb);
       }
     }
-    return { master: m, bodyBus: body, synBus: sb, synDelay: dly };
+    return { master: m, reeseBus: rb, synBus: sb, synDelay: dly };
   }
   // runs fn with an offline context as the current one, then puts the live one back
   function withContext(c, out, fn) {
-    const save = [ctx, master, bodyBus, synBus, synDelay];
+    const save = [ctx, master, reeseBus, synBus, synDelay];
     ctx = c;
-    ({ master, bodyBus, synBus, synDelay } = out);
+    ({ master, reeseBus, synBus, synDelay } = out);
     try {
       return fn();
     } finally {
-      [ctx, master, bodyBus, synBus, synDelay] = save;
+      [ctx, master, reeseBus, synBus, synDelay] = save;
     }
   }
   // a layer is set up synchronously from the current line (prepLayer) and rendered later (wavOf), so an export
@@ -3574,11 +3576,11 @@ input[type="range"] {
     const sx = sixteenth(),
       len = song.bars.length * 16 * sx,
       SR = 44100,
-      CH = kind === 'body' ? 2 : 1,
+      CH = kind === 'reese' ? 2 : 1,
       oc = new OfflineAudioContext(CH, Math.round(len * SR), SR);
     withContext(oc, buildOut(oc), () => {
       const ev = events(song);
-      ({ pluck: ev.pl, dive: ev.dv, body: ev.cp })[kind].forEach(n => noteVoice(n, kind, 0, sx));
+      ({ line: ev.pl, glide: ev.dv, reese: ev.cp })[kind].forEach(n => noteVoice(n, kind, 0, sx));
     });
     return { oc, CH, SR };
   }
@@ -3824,7 +3826,7 @@ input[type="range"] {
       inBar = n => n.s >= b * 16 && n.s < b * 16 + 16,
       O = T - b * 16 * sx,
       lv = synGain();
-    // sidechain breath with the kick, like the body layer
+    // sidechain breath with the kick, like the reese layer
     for (let j = 0; j < 4; j++) {
       const t0 = T + j * 4 * sx;
       if (kickOn) {
@@ -3855,9 +3857,9 @@ input[type="range"] {
       if (P.shaker) for (let k = 0; k < 4; k++) shaker(t0 + k * sx, k === 2 ? 1 : k === 0 ? 0.35 : 0.6);
     }
     const inBar = n => n.s >= base && n.s < base + 16;
-    pl.filter(inBar).forEach(n => noteVoice(n, 'pluck', O, sx));
-    dv.filter(inBar).forEach(n => noteVoice(n, 'dive', O, sx));
-    if (st.body) cp.filter(inBar).forEach(n => noteVoice(n, 'body', O, sx));
+    pl.filter(inBar).forEach(n => noteVoice(n, 'line', O, sx));
+    dv.filter(inBar).forEach(n => noteVoice(n, 'glide', O, sx));
+    if (st.reese) cp.filter(inBar).forEach(n => noteVoice(n, 'reese', O, sx));
     scheduleSynths(b, T, sx, !!P.kick);
     barLog.push([T, b, sx]);
     if (barLog.length > 6) barLog.shift();
@@ -3906,7 +3908,7 @@ input[type="range"] {
       starting = false;
     }
     clearInterval(timer);
-    ({ master, bodyBus, synBus, synDelay } = buildOut(ctx, { live: true, synths: true }));
+    ({ master, reeseBus, synBus, synDelay } = buildOut(ctx, { live: true, synths: true }));
     playing = true;
     nextBar = 0;
     nextT = ctx.currentTime + 0.1;
@@ -3976,10 +3978,10 @@ input[type="range"] {
     const build = list => {
       const ev = [];
       list.forEach(n => {
-        const slideB = n.rise || (n.iv && (n.dive || n.t0)),
+        const slideB = n.rise || (n.iv && (n.glide || n.t0)),
           bent = slideB || n.sc || n.up || n.dn;
         if (legato && slideB) {
-          const split = n.dive ? n.hold : n.t0;
+          const split = n.glide ? n.hold : n.t0;
           const up = n.rise ? n.from : n.iv,
             dn = n.rise ? n.to : 0;
           ev.push(
@@ -4023,15 +4025,19 @@ input[type="range"] {
       ];
     const t0 = [0x4d, 0x54, 0x72, 0x6b, ...u32(tb.length), ...tb];
     const tr = [];
-    if (!only || only === 'pl')
-      tr.push(trackBytes(legato ? 'Bass pluck (legato/glide)' : 'Bass pluck (bend +-12)', build(pl), END));
-    if (!only || only === 'dv')
-      tr.push(trackBytes(legato ? 'Dive (legato/glide)' : 'Dive (bend +-12)', build(dv), END));
-    if (st.body && (!only || only === 'cp'))
-      tr.push(trackBytes(legato ? 'Body (legato/glide)' : 'Body (bend +-12)', build(cp), END));
+    const tname = part => `${LAYERS[part].name} (${legato ? 'legato' : 'bend +-12'})`;
+    if (!only || only === 'pl') tr.push(trackBytes(tname('pl'), build(pl), END));
+    if (!only || only === 'dv') tr.push(trackBytes(tname('dv'), build(dv), END));
+    if (st.reese && (!only || only === 'cp')) tr.push(trackBytes(tname('cp'), build(cp), END));
     const head = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, tr.length + 1, TPB >> 8, TPB & 255];
     return new Uint8Array([...head, ...t0, ...tr.flat()]);
   }
+  // the three layers of the export: Line (the bass notes), Glide (dives and rises), Reese (one soft root per beat)
+  const LAYERS = {
+    pl: { name: 'Line', file: 'line' },
+    dv: { name: 'Glide', file: 'glide' },
+    cp: { name: 'Reese', file: 'reese' }
+  };
   const CRC = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -4132,21 +4138,21 @@ input[type="range"] {
     // everything that reads the line happens before the first await (the audio is only rendered after)
     const base = `Offbeater_${abletonName(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}`;
     const sixteen = (60 / st.bpm / 4) * 1000;
-    const txt = `Offbeater - full on bassline generator\nRoot ${noteLabel(song.root)} (Ableton name) | ${st.bpm} BPM | ${song.bars.length} bars | seed ${st.seed}\n\n${base}_bend.mid: notes + pitch bend. Set the synth pitch bend range to +-12.\n${base}_legato.mid: slides as overlapping notes. Synth in Mono + Legato, linear glide with constant time:\n  ${diveInfo(events(song).dv, sixteen)}\n  (in legato, the upper note is released when the glide starts; set the synth glide for each shape)\n${
+    const txt = `Offbeater - full on bassline generator\nRoot ${noteLabel(song.root)} (Ableton name) | ${st.bpm} BPM | ${song.bars.length} bars | seed ${st.seed}\n\n${base}_bend.mid: notes + pitch bend. Set the synth pitch bend range to +-12.\n${base}_legato.mid: glides and slides from above as overlapping notes. Synth in Mono + Legato, linear glide with constant time:\n  ${glideInfo(events(song).dv, sixteen)}\n  (in legato, the upper note is released when the glide starts; set the synth glide for each shape)\n${
       slidesIn(song).length
         ? slidesIn(song)
-            .map(d => `  slide from ${SLIDE_NAMES[d]} above: ${glideMs(d)} ms`)
+            .map(d => `  slide from ${SLIDE_NAMES[d]} above: glide time ${glideMs(d)} ms`)
             .join('\n')
         : '  (no slides from above in this line)'
-    }\nScoops from below, rises at the end and octave drops come out as pitch bend in both files.\n\nMIDI octave: ${st.mOct ? '+' + st.mOct : '0'} (the root shows as ${abletonName(song.root + 12 * (st.mOct || 0))} in Ableton).\n\n${base}_line.wav${events(song).dv.length ? ` and ${base}_dive.wav` : ''}: the exact preview sound (same synth, same octave as the preview, root ${abletonName(song.root)}), no kick, hat or compressor. 44.1 kHz, 16 bit, mono, exact loop length: drag into Ableton with Warp on at the project tempo.\n${st.body ? `\n${base}_body.wav (stereo) and the Body track in the MIDI files: body layer. One note per beat, kick to kick, always on the root. In the preview the sidechain breath is in the envelope: silent during the kick, then a ~150 ms rise. Preview sound: 2 detuned saws (-7 and +7 cents) spread in stereo + a centered triangle, 130 Hz high-pass and 24 dB low-pass around 750 Hz. To play the MIDI: synth with light unison, the same filters and kick sidechain (or ~150 ms attack).\n` : ''}`;
+    }\nScoops from below, ups at the end and octave drops come out as pitch bend in both files.\n\nMIDI octave: ${st.mOct ? '+' + st.mOct : '0'} (the root shows as ${abletonName(song.root + 12 * (st.mOct || 0))} in Ableton).\n\n${base}_line.wav${events(song).dv.length ? ` and ${base}_glide.wav` : ''}: the exact preview sound (same synth, same octave as the preview, root ${abletonName(song.root)}), no kick, hat or compressor. 44.1 kHz, 16 bit, mono, exact loop length: drag into Ableton with Warp on at the project tempo.\n${st.reese ? `\n${base}_reese.wav (stereo) and the Reese track in the MIDI files: the reese layer. One note per beat, kick to kick, always on the root. In the preview the sidechain breath is in the envelope: silent during the kick, then a ~150 ms rise. Preview sound: 2 detuned saws (-7 and +7 cents) spread in stereo + a centered triangle, 130 Hz high-pass and 24 dB low-pass around 750 Hz. To play the MIDI: synth with light unison, the same filters and kick sidechain (or ~150 ms attack).\n` : ''}`;
     const midB = midiFile(false),
       midL = midiFile(true),
-      hasDive = events(song).dv.length > 0;
+      hasGlide = events(song).dv.length > 0;
     let wl, wm, wc;
     try {
-      const pl = prepLayer('pluck'),
-        pd = hasDive ? prepLayer('dive') : null,
-        pb = st.body ? prepLayer('body') : null;
+      const pl = prepLayer('line'),
+        pd = hasGlide ? prepLayer('glide') : null,
+        pb = st.reese ? prepLayer('reese') : null;
       say('Rendering the preview audio…');
       wl = await wavOf(pl);
       if (pd) wm = await wavOf(pd);
@@ -4159,8 +4165,8 @@ input[type="range"] {
       [base + '_bend.mid', midB],
       [base + '_legato.mid', midL],
       [base + '_line.wav', wl],
-      ...(wm ? [[base + '_dive.wav', wm]] : []),
-      ...(wc ? [[base + '_body.wav', wc]] : []),
+      ...(wm ? [[base + '_glide.wav', wm]] : []),
+      ...(wc ? [[base + '_reese.wav', wc]] : []),
       ['README.txt', new TextEncoder().encode(txt)]
     ]);
     let dl = null;
@@ -4192,7 +4198,6 @@ input[type="range"] {
   }
 
   // drag a part out of the browser: Chrome/Edge turn a DownloadURL drag into a real .mid file where it is dropped
-  const PART_NAMES = { pl: 'line', dv: 'dive', cp: 'body' };
   function b64(u8) {
     let s = '';
     for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
@@ -4202,17 +4207,17 @@ input[type="range"] {
     const t = e.target.closest && e.target.closest('[data-drag]');
     if (!t || !song) return;
     const part = t.dataset.drag;
-    if (part === 'cp' && !st.body) {
+    if (part === 'cp' && !st.reese) {
       e.preventDefault();
-      say('The Body layer is off.');
+      say('The Reese layer is off.');
       return;
     }
     if (part === 'dv' && !events(song).dv.length) {
       e.preventDefault();
-      say('This line has no dives or rises.');
+      say('This line has no glides.');
       return;
     }
-    const name = `Offbeater_${PART_NAMES[part]}_${abletonName(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}.mid`;
+    const name = `Offbeater_${LAYERS[part].file}_${abletonName(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}.mid`;
     const chromium = !!(navigator.userAgentData && navigator.userAgentData.brands.some(x => /Chromium/.test(x.brand)));
     e.dataTransfer.setData('DownloadURL', `audio/midi:${name}:data:audio/midi;base64,${b64(midiFile(false, part))}`);
     e.dataTransfer.effectAllowed = 'copy';
@@ -4355,7 +4360,7 @@ input[type="range"] {
       dl = { 1: '½', 2: '1 step', both: '½/1' }[a.dist];
     const t = [
       a.entry === 'below' ? '↗ from below ' + dl : a.entry === 'above' ? '↘ from above ' + dl : '',
-      a.end === 'up' ? '⤴ rises' : ''
+      a.end === 'up' ? '⤴ up' : ''
     ].filter(Boolean);
     return (
       t.join(' · ') +
@@ -4471,7 +4476,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     [
       'sl',
       'Slides',
-      'Short slides into a note (from above or below) or a small bend at its end (orange)',
+      'Short slides into a note (from above or below) or a small flick up at its end (orange)',
       ['straight', 'a few', 'some', 'slippery'],
       '⚙ Entry, Ending and How often of every note chip'
     ],
@@ -4619,13 +4624,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     // the closed accordion says what is set
     if (!simple) {
       const n = st.ch.reduce((t, l) => t + l.length, 0);
-      $('beatsSum').textContent = `Advanced · ${n} chip${n === 1 ? '' : 's'} · ` + (st.body ? 'body on' : 'body off');
+      $('beatsSum').textContent =
+        `Advanced · ${n} chip${n === 1 ? '' : 's'} · ` + (st.reese ? 'reese on' : 'reese off');
       return;
     }
     $('beatsSum').textContent =
       'Simple · ' +
       MACROS.map(([k, nm, , lv]) => `${nm} ${lv[macroOf()[k]]}`).join(', ') +
-      (st.body ? ' · body on' : ' · body off');
+      (st.reese ? ' · reese on' : ' · reese off');
     const m = macroOf(),
       custom = !macrosMatch();
     el.innerHTML = MACROS.map(
@@ -4650,7 +4656,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         ? macrosMatch()
           ? 'Simple mode.'
           : 'Simple mode: your chips stay until you move a control.'
-        : 'Advanced: these are the chips the controls built (their dives and gaps stay until you edit a chip).'
+        : 'Advanced: these are the chips the controls built (their glides and gaps stay until you edit a chip).'
     );
   });
   $('simple').addEventListener('input', e => {
@@ -5097,16 +5103,16 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   $('presets').innerHTML = Object.entries(PRESETS)
     .map(([k, v]) => `<button type="button" data-p="${k}">${v.name}<small>${v.desc}</small></button>`)
     .join('');
-  $('bodyOn').addEventListener('change', () => {
+  $('reeseOn').addEventListener('change', () => {
     pushHist();
-    st.body = $('bodyOn').checked ? 1 : 0;
+    st.reese = $('reeseOn').checked ? 1 : 0;
     renderSimple();
     draw();
     snap();
-    say(st.body ? 'Body layer on (preview, MIDI and WAV).' : 'Body layer off.');
+    say(st.reese ? 'Reese on (preview, MIDI and WAV).' : 'Reese off.');
   });
-  const showBodyLvl = () => {
-    $('bodyLvlOut').textContent = Math.round((st.bodyLvl ?? DEF.bodyLvl) * 100) + '%';
+  const showReeseLvl = () => {
+    $('reeseLvlOut').textContent = Math.round((st.reeseLvl ?? DEF.reeseLvl) * 100) + '%';
   };
   const showSynLvl = () => {
     $('synLvlOut').value = Math.round((st.synLvl ?? DEF.synLvl) * 100) + '%';
@@ -5149,14 +5155,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         : 'Synths follow the note of each bass beat.'
     );
   });
-  $('bodyLvl').addEventListener('input', () => {
-    st.bodyLvl = +$('bodyLvl').value;
-    showBodyLvl();
-    if (bodyBus && ctx) bodyBus.gain.setTargetAtTime(bodyGain(), ctx.currentTime, 0.03);
+  $('reeseLvl').addEventListener('input', () => {
+    st.reeseLvl = +$('reeseLvl').value;
+    showReeseLvl();
+    if (reeseBus && ctx) reeseBus.gain.setTargetAtTime(reeseGain(), ctx.currentTime, 0.03);
   });
-  $('bodyLvl').addEventListener('change', () => {
+  $('reeseLvl').addEventListener('change', () => {
     snap();
-    say('Body volume: ' + Math.round(st.bodyLvl * 100) + '%' + (st.bodyLvl ? '' : ' (silent)') + '.');
+    say('Reese volume: ' + Math.round(st.reeseLvl * 100) + '%' + (st.reeseLvl ? '' : ' (silent)') + '.');
   });
   document.querySelectorAll('[data-perc]').forEach(c =>
     c.addEventListener('change', () => {
@@ -5223,7 +5229,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         seg('dist', 'Distance') +
         seg('end', 'Ending') +
         seg('freq', 'How often') +
-        `<p class="nt">From above = slide: starts above and falls to the note on the next kick (the ending stays straight). Only for this note on this beat.</p>`
+        `<p class="nt">From above: starts above and falls to the note on the next kick (the ending stays straight). Only for this note on this beat.</p>`
       );
     }
     if (k === 'dive')
@@ -5288,7 +5294,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         ]) +
         ccSelect(j, 'dh_end', 'Second note ending', [
           ['straight', 'Straight'],
-          ['up', 'Rises at the end']
+          ['up', 'Up at the end']
         ]) +
         '<p class="nt">Two dry attacks, no glide between them. Settings apply to this beat only.</p>'
       );
@@ -5406,9 +5412,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     $('synLvl').value = st.synLvl ?? DEF.synLvl;
     showSynLvl();
     segSet('synModeSeg', st.synMode || 'follow');
-    $('bodyOn').checked = !!st.body;
-    $('bodyLvl').value = st.bodyLvl ?? DEF.bodyLvl;
-    showBodyLvl();
+    $('reeseOn').checked = !!st.reese;
+    $('reeseLvl').value = st.reeseLvl ?? DEF.reeseLvl;
+    showReeseLvl();
     document.querySelectorAll('[data-perc]').forEach(c => (c.checked = !!(st.perc || DEF.perc)[c.dataset.perc]));
     renderRows();
     document.querySelectorAll('.cfg').forEach(syncCfg);
@@ -5447,7 +5453,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     histUI();
   }
   // undo and redo bring the line back; preferences (MIDI octave, the Backing, the reese volume) stay as they are
-  const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'bodyLvl'];
+  const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'reeseLvl'];
   function restore(h) {
     const keep = Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]));
     st = { ...h.st, ...keep };
@@ -5571,7 +5577,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   }
 
   $('play').onclick = play;
-  // Full shake (the face in Advanced from Mid energy up): shuffles chips and settings (keeps key, scale, BPM and bars)
+  // Full shake (the face in Advanced from Mid energy up): shuffles chips and settings (keeps key, Mood, BPM and bars)
   function chaos() {
     const r = Math.random,
       pick = a => a[Math.floor(r() * a.length)],
@@ -5890,7 +5896,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     try {
       await navigator.clipboard.writeText(txt);
       ta.hidden = true;
-      say('Setup copied. Paste it in the chat.');
+      say('Setup copied. Paste it in a bug report.');
     } catch (e) {
       ta.hidden = false;
       ta.value = txt;
@@ -5919,7 +5925,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     addOpen = null;
     toUI();
     regen(true);
-    say('Everything reset to the clean start (key, scale, BPM and MIDI octave kept). Ctrl/Cmd+Z undoes.');
+    say('Everything reset to the clean start (key, Mood, BPM, seed and MIDI octave kept). Ctrl/Cmd+Z undoes.');
   };
   $('dl').onclick = download;
   $('fav').onclick = () => {
@@ -5928,7 +5934,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       // the MIDI octave do not count)
       lineKey = x => {
         const y = sanitize(x);
-        ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'energy', 'bodyLvl'].forEach(k => delete y[k]);
+        ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'energy', 'reeseLvl'].forEach(k => delete y[k]);
         return JSON.stringify(y);
       },
       fk = lineKey(f),
@@ -6430,8 +6436,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.seed = Math.floor(num(s.seed, 1, 2147483647, DEF.seed));
     o.mOct = num(s.mOct, 0, 3, 0) | 0;
     o.keepLow = s.keepLow === undefined || s.keepLow ? 1 : 0;
-    o.body = s.body === undefined ? 1 : s.body ? 1 : 0;
-    o.bodyLvl = num(s.bodyLvl, 0, 1.5, DEF.bodyLvl);
+    o.reese = s.reese === undefined ? 1 : s.reese ? 1 : 0;
+    o.reeseLvl = num(s.reeseLvl, 0, 1.5, DEF.reeseLvl);
     o.perc = Object.fromEntries(
       Object.keys(DEF.perc).map(k => [k, s.perc && s.perc[k] !== undefined ? (s.perc[k] ? 1 : 0) : DEF.perc[k]])
     );
