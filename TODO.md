@@ -1,45 +1,57 @@
 # To do
 
 ## Ideas
-- **Open decisions (Dec 23)**, talked through but not built:
+- **Open decisions**, talked through but not built:
   - **The name** of the app.
-  - **Fill energy from the Energy slider?** (low energy -> soft fills); fills are independent of the cards today.
-  - **Tension rule exception** for the Phrygian cadence 2nd -> Leading tone -> root (blocked today).
-  - Bigger ideas from the review: root change per phrase (the bass following chords), a rolling KBBB rhythm mode, a pre-drop cut, per-16th velocity.
-- **Smarter chaos** (partly done: chaos in Simple mode, one dice with an Energy slider). Still open:
+  - **Ending strength from the Energy slider?** (low energy -> soft endings); endings are independent of the controls today.
+  - **Tension rule exception** for the Phrygian cadence 2nd -> Leading tone -> root (blocked today; it would come up about once in 4000 beats).
+  - **Octave twice in a row**: today "Stay close to the root" counts octave-octave as the same note on top twice and "Don't repeat a note" blocks three; full on uses octave runs. A musical change, to try by ear.
+- **From the Dec 24 review (improvements, to choose):**
+  - hear a change from the next bar (today 1-2.5 s late, the preview schedules ahead); loop the selected bar or phrase;
+  - mute/solo per layer; A/B with the previous line;
+  - share link (the whole line in the URL, about 1.4 KB);
+  - faster zip (the Reese renders 13 audio nodes per beat: one continuous voice would make the zip ~4x faster) and a usable Reese WAV level (today -27 dBFS);
+  - cleaner MIDI for Ableton (only changed bend values; the pitch-bend range CCs may show up as clip envelopes), legato and "All" drag, unique file names for edited lines;
+  - note length (tight / normal / long), root change per phrase, ending strength from Energy.
+- **Smarter chaos** (partly done: the Energy slider and the face). Still open:
   - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
   - keep the root on top in at least 3 of the 4 beats in full chaos too;
-  - a budget of 1-2 effects per line in full chaos;
-  - ~~a chaos amount slider~~ (done: the Energy slider next to the single dice).
-- **Arrangement export**: intro with body only, bass entry, break and return, instead of one loop.
-- **Line link**: the whole setup in the URL, so whoever opens it hears the same line.
-- **A/B** between the current and the previous line; solo/mute per layer.
+  - a budget of 1-2 effects per line in full chaos.
+- **Arrangement export**: intro with the reese only, bass entry, break and return, instead of one loop.
 - **Learn from 👍/👎**: nudge the weights towards what the user likes.
 - **Subgenre profiles** (Full on, Night, Progressive, Tribal).
-- **Short fill** (one beat: roll or stutter on beat 4, kick on beat 3 kept).
+- **Short ending** (one beat: roll or stutter on beat 4, kick on beat 3 kept).
+- A rolling KBBB rhythm mode (not the user's style; only if asked).
 
 ## Done
 - Velocity / accents (Off, Groove, Strong), in the MIDI and in the preview.
-- Drag Line / Dive / Body out as MIDI (Chrome and Edge).
+- Drag Line / Glide / Reese out as MIDI (Chrome and Edge).
 - Gravity by leap (the octave counts as the same note); the same note at most twice in a row; notes-on-top limit follows Gravity.
-- Fill types in both modes; F menu on fill bars; the musical rules in one group.
+- Ending types in both modes; E menu on ending bars (with No ending).
 - The motif is retired: phrase echo (first half drawn, second half echoes it, TUNE.echoChange); Motif variation removed.
-- Simple dives drawn bar by bar (more at phrase starts, never two bars in a row); fixed positions stay for Advanced.
-- Fills every 2/4/8/16 bars or end of loop, with a fill Strength (soft/mixed/strong); Phrase back in Settings.
-- Density card (Simple): rests on beats 2-4 for air; Energy goes the other way (Calm leaves more gaps).
-- Gravity card removed from Simple (fixed at medium there); Riff setting (Free/Loose/Tight/Locked, in Settings) for the phrase echo and riff; Vary the double hits only looks 2 beats back.
-- The 3rd is an Advanced-only chip (Simple Color and the dice never use it); Color is the 7th and the Leading tone.
-- Simple Movement (Dec 24): beat 1 never gets the 2nd (root, octave or a dive with the kick); levels 2-3 lean on the octave more than the 2nd. Wild: root share 71% -> 74%, runs of 3+ beats away in 39% -> 25% of lines, movement unchanged. A hard "max 2 beats away" rule was considered and left out (too blocking).
-- UI review (Dec 24): short status line with the full text in its tooltip; open/closed phrase lock; Undo/Redo dim when empty; Energy arrow keys apply once; No fill in the F menu; saved lines with delete, no duplicates, 24 max; phones: sticky bar in two rows, press and hold for tooltips; piano roll is one tab stop (arrows move inside, focus survives redraws, popover and fill menu return focus); Body is a switch; h1 and main landmarks.
-
-- Mood replaces Lead scale (Dec 24): Morning (whole-step 2nd), Psy (half-step 2nd, default), Dark (Psy + tritone as passing note and dive start). Research (≈50 sources): a psy bass is a root pedal with neighbours, the scale only picks the 2nd; Phrygian dominant / harmonic minor added nothing useful in the bass. Dives → Glides, Bends → Slides. Colour notes rebalanced (Wild: 2nd ~38%, 5th ~30%, b7 ~26%, LT ~7% of the colour notes; double hits favour the octave flick); a 2nd rarely follows a 2nd; glides lean to phrase starts (same amount). "Gap on beat 4" fill renamed "cut on beat 4" (it is the pre-drop cut).
+- Simple glides drawn bar by bar (more at phrase starts, never two bars in a row, nor across the loop seam); fixed positions stay for Advanced.
+- Endings every 2/4/8/16 bars or end of loop, with a Strength (soft/mixed/strong); Phrase in Settings.
+- Density (Simple): rests on beats 2-4 for air; Energy goes the other way (Calm leaves more gaps).
+- Gravity card removed from Simple (fixed at medium there); Riff (Free/Loose/Tight/Locked, in Settings) for the phrase echo and riff; Vary the double hits only looks 2 beats back.
+- The 3rd is an Advanced-only chip, always an octave up; the "No low 3rd after the root" rule is gone.
+- Simple Movement (Dec 24): beat 1 never gets the 2nd; levels 2-3 lean on the octave more than the 2nd. A hard "max 2 beats away" rule was left out (too blocking).
+- UI review (Dec 24): short status line; open/closed phrase lock; Undo/Redo dim when empty; Energy arrow keys apply once; saved lines with delete, no duplicates, 24 max; phones: sticky bar in two rows, press and hold for tooltips; piano roll is one tab stop; Reese is a switch; h1 and main landmarks; note names over the notes; legend under the grid; chevron accordions with a lighter open band; Rules accordion.
+- Mood replaces Lead scale (Dec 24): Morning (whole-step 2nd), Psy (half-step 2nd, default), Dark (Psy + tritone as passing note and glide start; the tritone is Dark's alone). Research (≈50 sources): a psy bass is a root pedal with neighbours, the scale only picks the 2nd. Colour notes rebalanced (Wild: 2nd ~40%, 5th ~29%, b7 ~25%, LT ~6% of the colour notes; double hits favour the octave flick); a 2nd rarely follows a 2nd; glides lean to phrase starts.
+- Slides and ups land on the root or the 5th; whole-step scoops start on Mood notes; the octave drop falls to the 5th.
+- One random stream per bar and stage: turning endings off (or any change in one bar) leaves the other bars as they were.
+- Bars: 8 or 16 (32 removed).
+- Names (Dec 24): Dives -> Glides, Bends -> Slides, Body -> Reese, export layers Line / Glide / Reese, Fills -> Endings, "Rises at the end" -> "Up at the end".
+- Review fixes (Dec 24): locked bars no longer copy their glides into the echo; Mood keeps preset/edited chips; sanitize rejects built-in names; ending menu safe on undo; slid Leading tones follow the resolve rule; undo keeps the Backing; shortcuts after a slider; saved song root must match the key.
 
 ## Refactoring
-Done (Dec 2026): one output chain for live and offline audio (`buildOut`, `withContext`); the 3rd and 7th follow the scale through getters (no more `applyScale()` mutation); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); dead code removed.
+Done: one output chain for live and offline audio (`buildOut`, `withContext`); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); old-save migration and the variation layer removed (chips are `{k, w}`); `slideOf`/`ivOf` beat helpers; one `LAYERS` table for the export parts; unused and repeated CSS cleaned.
 
-Done (Dec 24): golden test (60 fixed lines, MIDI events hashed; `tools/golden.py` rewrites it) and a CLI runner (`tools/test.py`); checks independent of their order; old-save migration and the variation layer removed (chips are `{k, w}`); bare `'dive'`/`'fill'` beats and long dive/rise fills removed; `slideOf`/`ivOf` beat helpers; unused and repeated CSS cleaned (screenshots pixel-identical).
+Tests: golden of 60 lines + 8 MIDI files hashing only what is heard (`tools/golden.py` rewrites it); CLI runner `tools/test.py` (free port); checks independent of their order; the run always restores the user's saved data.
 
-Still open:
-- A pure generator `generate(config, seed)` that does not read the global state (today it reads `st` in the rules and draw functions).
-- **Approved (Dec 23):** one beat format, e.g. `{type, interval, articulation}`, instead of numbers, strings and objects. Decision: no backward compatibility needed — old saved lines and seeds may change or be dropped.
-- TypeScript and CI.
+Still open (from the Dec 24 code review):
+- One table per option list (dive depth, shapes, rise options... written in 3-4 places) and defaults read only from `DEF`.
+- A `kindOf(x)` dispatcher, then the articulation folded into the beat (today `bar[4]`), then one beat format (approved: no backward compatibility needed).
+- Small helpers: `place()`, `dhAlternatives()`, `redrawBeat()`, `newSeed()`, named RNG stages; a `commit()` for UI actions (push history, change, redraw, save, say).
+- An explicit `fromMacros` flag instead of comparing the chips with the controls (`macrosMatch()`).
+- A pure generator `generate(config, seed)` (cheapest route: an `engine(st)` closure); file reordered by layer first.
+- TypeScript and CI (CI could just run `tools/test.py`).

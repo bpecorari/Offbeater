@@ -2,26 +2,28 @@
 
 A small browser tool for learning how full on psytrance offbeat basslines are built.
 
-You choose what can happen on each beat (root, octave jumps, dives, slides, double hits…) and how often. Offbeater draws each phrase, echoes its first half in the second half, and closes phrases with fills, and explains why each note is there and which options were left out because they usually don't sound good.
+You choose what can happen on each beat (root, octave jumps, glides, slides, double hits…) and how often. Offbeater draws each phrase, echoes its first half in the second half, and closes phrases with endings, and explains why each note is there and which options were left out because they usually don't sound good.
 
 **Try it:** open `index.html` in any browser, or use the GitHub Pages link of this repo.
 
 ## What it does
 
-- Per-beat options with weights; each phrase (2, 4 or 8 bars, in Settings) echoes its first half in its second half, and later phrases can come back to the first phrase's riff: Riff (Free, Loose, Tight, Locked, in Settings) sets how much
-- Mood (Morning, Psy, Dark): a psy bass is a root pedal with a few neighbours, so the Mood only picks the note next to the root: a whole-step 2nd (Morning), the half-step 2nd (Psy, the default), or the half step plus the tritone as a passing note and a dive start (Dark). Roots from D0 to D#1 (Ableton names)
-- Preview drums (kick, hat, clap, shaker) in the Backing section, and a Reset button in the play bar; the Body layer (an on/off switch and its volume) (part of the bass, also exported) sits in the Beats bar
-- Experimental synths in the preview only (pluck and acid), in the collapsed Backing section (with the preview drums; preview only): they follow the key and the Mood, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
-- Beats in two modes: Simple (six controls: Movement, Density (rests for air, never on beat 1), Double hits, Color, Slides (short slides into a note and small bends, orange), Glides (dives and rises, teal: drawn bar by bar, more at phrase starts, never two bars in a row) build the line; the dice moves them around the chosen energy) and Advanced (one box per beat with the motif; weights in words)
-- Fills have their own section with an on/off switch in its title (visible when closed): every 2, 4, 8 or 16 bars or the end of the loop, an Energy (soft, mixed, strong: dots show each type's strength) and which of the 11 types; fills contrast with the bar they close, never repeat twice in a row, and the F of a fill bar picks that bar's fill
-- Accents (Off / Groove / Strong): velocity per note in the MIDI and the preview
-- Drag a part (Line, Dive, Body) straight into Ableton as a 1-track MIDI (Chrome and Edge)
-- Generate (a new line with the same controls) and the Energy slider (Calm to Wild): in Simple, letting go of it rolls the Beats controls around that energy, and the face (happier as the energy goes up) rolls them again at the same energy; in Advanced the slider only sets how hard the face shakes your chips (Calm and Low change 1-2 beats, Mid and up shuffle chips and settings). Undo and Redo; the seed lives in Presets
-- Starts in Simple mode; Beats, Fills, Backing and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
-- Rules (all on in Simple; in Advanced one card per rule, each with its own switch): Melody (resolve the Leading tone, no two tensions in a row, vary the double hits, don't repeat a note), Range (keep the line low in high keys; stay close to the root: big leaps drawn less, the octave counts as the same note, fewer notes on top in a row; light, medium or strong in Advanced; Simple uses medium) and Slides (slides start in the scale)
-- An ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock icons per bar and per phrase, all usable from the keyboard
-- Browser preview (bass, dive layer and a soft "body" layer)
-- Export: MIDI (pitch bend or legato) and WAV stems in a .zip
+- **Settings**: Key (roots from D0 to D#1, Ableton names), Mood, BPM, Bars (8 or 16), Phrase (2, 4 or 8 bars), Riff and Accents
+- **Mood** (Morning, Psy, Dark): a psy bass is a root pedal with a few neighbours, so the Mood only picks the note next to the root: a whole-step 2nd (Morning), the half-step 2nd (Psy, the default), or the half step plus the tritone as a passing note and a glide start (Dark; the tritone is Dark's alone). The 3rd always plays an octave up, the 7th is minor
+- **Phrases and Riff**: each phrase echoes its first half in its second half, and later phrases can come back to the first phrase's riff; Riff (Free, Loose, Tight, Locked) sets how much
+- **Beats** in two modes:
+  - Simple: six controls build the line: Movement, Density (rests for air, never on beat 1), Double hits, Color, Slides (short slides into a note and small flicks up at its end, orange) and Glides (dives and rises, teal: drawn bar by bar, more at phrase starts, never two bars in a row, the loop seam included)
+  - Advanced: one box of weighted chips per beat (weights in words), and the Rules in their own accordion. Simple's glides and gaps stay in Advanced until you edit a chip
+- **Energy** (Calm to Wild) and the face button: in Simple, letting go of the slider rolls the six controls around that energy, and the face rolls them again; in Advanced the slider sets how hard the face shakes your chips (Calm and Low change 1-2 beats, Mid and up shuffle chips and settings). Generate gives a new line with the same controls
+- **Endings** close the phrases (an on/off switch in the title): every 2, 4, 8 or 16 bars or at the end of the loop, a Strength (soft, mixed, strong: dots show each type's strength) and which of the 11 types; they contrast with the bar they close and never repeat twice in a row. The E on an ending bar picks that bar's ending (or No ending). Turning endings on or off leaves the other bars as they were
+- **Reese**: a third bass layer (one soft root note per beat, detuned saws ducked by the kick), with its switch and volume in the Beats bar; it is part of the export
+- **Accents** (Off / Groove / Strong): velocity per note in the MIDI and the preview
+- **Rules** (all on in Simple; in Advanced a closed accordion, one card per rule): Melody (resolve the Leading tone, no two tensions in a row, vary the double hits, don't repeat a note), Range (keep the line low in high keys; stay close to the root: big leaps drawn less, the octave counts as the same note, fewer notes on top in a row; light, medium or strong in Advanced, medium in Simple) and Slides (slides start on Mood notes)
+- **Piano roll**: note names over every note (not in Compact); an ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock per bar and per phrase; Copy, Paste, Lock all; one keyboard tab stop with arrow keys inside; press and hold on touch shows the tooltips
+- **Undo and Redo** (the Backing and the MIDI octave stay as they are); saved lines in Presets and saved lines (delete with ×, the same line is never saved twice, the 24 newest are kept); the seed lives there too
+- **Backing** (preview only): drums (kick, hat, clap, shaker) and two experimental synths (pluck and acid) that follow the key and the Mood and either follow the bass or play their own patterns
+- **Export**: a .zip with MIDI (pitch bend ±12, or legato) and WAV stems (Line, Glide, Reese), or drag one part (Line, Glide, Reese) straight into Ableton as a MIDI file with one part (Chrome and Edge)
+- Starts in Simple mode; Beats, Endings, Backing and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
 
 ## Honest note
 
@@ -31,12 +33,12 @@ This was built with a lot of help from AI by someone who is new to psytrance pro
 
 Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts). Rough map of the script:
 
-- **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`
-- **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds dives (Simple), fills (`endKind()`), the rules (`fixAll()`) and rests (Density); `drawOne()` / `drawBar4()` do the weighted draw per beat.
+- **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`, the Mood (`SCALES`, `scaleOf()`)
+- **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds glides (`addDives()`), endings (`endKind()`), the rules (`fixAll()`) and rests (`addSpace()`); `drawOne()` / `drawBar4()` do the weighted draw per beat. Each bar and stage has its own random stream (`rngAt()`), so a change in one bar does not reshuffle the others
 - **Experimental synths**: `synthEvents()` builds the pluck and acid parts (2-bar cells, phrases twice the bass phrase) from the seed; `scheduleSynths()` plays them with the bass (preview only)
-- **Sound**: `events()` turns bars into notes; `voice()` / `bodyVoice()` and the drum functions are the preview synth; `renderLayer()` renders the WAV stems
-- **Export**: `midiFile()` and a tiny `zip()` writer
-- **UI**: the beats grid (`renderRows()`), the bar panel (`renderWhy()`), state validation (`sanitize()`, `legacy()` for old saves)
+- **Sound**: `events()` turns bars into notes (`pl` line, `dv` glides, `cp` reese); `voice()` / `reeseVoice()` and the drum functions are the preview synth; `prepLayer()` / `wavOf()` render the WAV stems
+- **Export**: `LAYERS` (names of the three parts), `midiFile()` and a tiny `zip()` writer
+- **UI**: the beats grid (`renderRows()`), the bar panel (`renderWhy()`), state validation (`sanitize()`, `validSong()`)
 
 `window.offbeater` exposes a small API (state, generate, MIDI…) used by the tests and handy in the browser console.
 
@@ -46,7 +48,9 @@ The app needs no build. For checks while editing: `npm install`, then `npm run l
 
 ## Tests
 
-`tests/test.html` checks the engine: musical rules, fixed positions, endings and fills, the Mood, accents, keyboard access, MIDI export, determinism and migration of old saves. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright). A golden check compares 60 fixed lines (seeds × modes × Riff levels) with `tests/golden.json`; after an intended musical change, rewrite it with `python3 tools/golden.py`.
+`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, endings, phrases and Riff, accents, keyboard and touch, saved lines, MIDI export (bend and legato, drag parts) and saved-data validation. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright).
+
+A golden check compares 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars, key, endings, accents and Gravity rotated) and 8 MIDI files with `tests/golden.json`. It hashes only what is heard, so renames and refactors must keep it; after an intended musical change, rewrite it with `python3 tools/golden.py`.
 
 ## License
 
