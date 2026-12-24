@@ -216,6 +216,28 @@ input {
   font-size: 12px;
   color: var(--mute);
 }
+.fdet[hidden] {
+  display: none;
+}
+.fdet p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--mute);
+  max-width: 820px;
+}
+.fills .f {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--mute);
+  margin-bottom: 8px;
+}
+.fills .f .seg button {
+  height: 28px;
+  font-size: 12px;
+}
 .fills .pills {
   display: flex;
   flex-wrap: wrap;
@@ -1694,13 +1716,13 @@ input[type="range"] {
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Beats and fills">
       <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><label class="rt"><input type="checkbox" id="rules"><b>Musical rules</b></label><small>off = the draw follows the weights only · always on in Simple, where the Gravity card sets the pull</small></div><div class="rgroups" id="rgroups"><div class="rgrp"><span class="gl">Melody</span><div class="subr" data-g="mel"></div></div><div class="rgrp"><span class="gl">Range</span><div class="subr"><label class="ck" data-tip="With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good."><input type="checkbox" id="keepLow">Keep the line low in high keys</label><span class="ck grav"><label class="ck" data-tip="Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2."><input type="checkbox" id="gravity">Stay close to the root</label><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></span></div></div><div class="rgrp"><span class="gl">Bends</span><div class="subr" data-g="bend"></div></div></div></div><div class="cols" id="cols"></div></div>
-      <div class="row ends" id="endsRow"><h2>Fills <small>beats 3 and 4 without the kick, at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
+      <div class="row ends" id="endsRow"><h2>Fills <small id="fillsHelp">the types a fill can be</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
 </div>
 <div class="roll">
   <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span>click a bar to select · drag to copy (Alt swaps)</span>
-    <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
+    <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the dice keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
 </div>
 <p id="info"></p>
@@ -2975,15 +2997,16 @@ input[type="range"] {
       hi = R + hiIv + 1,
       ph = compact ? Math.max(3, Math.min(5, 70 / (hi - lo + 1))) : Math.max(6, Math.min(9, 150 / (hi - lo + 1))),
       RH = (hi - lo + 1) * ph,
-      gap = 26;
+      gap = 26,
+      FH = 24; // footer under each row: the phrase label with its re-roll and lock
     const rows = Math.ceil(song.bars.length / per),
-      H = rows * (RH + gap);
+      H = rows * (RH + gap + FH);
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('height', H);
     let o = '';
     const Y = p => (hi - p) * ph;
     for (let r = 0; r < rows; r++) {
-      const y0 = r * (RH + gap) + gap - 6,
+      const y0 = r * (RH + gap + FH) + gap - 6,
         s0 = r * steps;
       o += `<g transform="translate(0,${y0})">`;
       for (let k = 0; k < steps; k += 4)
@@ -3011,13 +3034,22 @@ input[type="range"] {
         o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${bx + (tb ? 48 : 22)},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--acc)' : 'none'}" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/></g>`;
         o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${bx + (tb ? 68 : 42)},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
         o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${bx + (tb ? 88 : 62)},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
+        // the phrase that ends in this bar gets a footer under its bars in this row: a bracket, its name,
+        // re-roll and lock, centred, so they don't read as icons of the last bar
         const PLn = phraseLen();
         if (b % PLn === PLn - 1 || b === song.bars.length - 1) {
           const a = b - (b % PLn),
             all = [...Array(b - a + 1)].every((_, i) => st.locked[a + i]),
-            ex = bx + 16 * sw;
-          o += `<g data-rp="${a}" tabindex="0" role="button" aria-label="Re-roll phrase ${a + 1}-${b + 1}" class="hic ph2" transform="translate(${ex - 42},-19)" data-tip="Re-roll phrase ${a + 1}-${b + 1} (locked bars stay)">${IC_ROLL}</g>`;
-          o += `<g data-lp="${a}" tabindex="0" role="button" aria-label="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}" class="hic ph2${all ? ' on' : ''}" transform="translate(${ex - 20},-19)" data-tip="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}">${IC_LOCK2}</g>`;
+            x1 = G + Math.max(a - r * per, 0) * 16 * sw + 6,
+            x2 = bx + 16 * sw - 6,
+            cx = (x1 + x2) / 2,
+            fy = RH + 14,
+            lbl = `Phrase ${a + 1}-${b + 1}`;
+          if (x2 - x1 > 200)
+            o += `<path d="M${x1} ${fy - 8}v4H${cx - 86}M${cx + 46} ${fy - 4}H${x2}v-4" fill="none" stroke="#fff" stroke-opacity=".18" pointer-events="none"/>`;
+          o += `<text x="${cx - 8}" y="${fy}" font-size="11" text-anchor="end" fill="var(--mute)" pointer-events="none">${lbl}</text>`;
+          o += `<g data-rp="${a}" tabindex="0" role="button" aria-label="Re-roll phrase ${a + 1}-${b + 1}" class="hic ph2" transform="translate(${cx},${fy - 11})" data-tip="Re-roll phrase ${a + 1}-${b + 1} (locked bars stay)">${IC_ROLL}</g>`;
+          o += `<g data-lp="${a}" tabindex="0" role="button" aria-label="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}" class="hic ph2${all ? ' on' : ''}" transform="translate(${cx + 22},${fy - 11})" data-tip="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}">${IC_LOCK2}</g>`;
         }
         if (lk)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="none" stroke="var(--acc)" stroke-width="1.5" rx="4" pointer-events="none"/>`;
@@ -4469,12 +4501,25 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       ['0', 'never']
     ];
     const when = adv
-      ? `<div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span><span>a phrase is ${phraseLen()} bars</span></div>`
-      : `<div class="f">When: ${(opts.find(([v]) => v === E.fill) || [0, 'never'])[1]} (a phrase is ${phraseLen()} bars), set by the Fills card</div>`;
-    el.innerHTML = `<div class="endc big">
-      ${when}
-      <div class="fills"><span class="nt">Types it picks from (${st.pool.length} of ${FILL_RAND.length}) · click F on a bar of the piano roll to choose that bar's fill</span><div class="pills">${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div><p class="nt">Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
+      ? `<div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span></div>`
+      : '';
+    const now = (opts.find(([v]) => v === E.fill) || [0, 'never'])[1];
+    el.innerHTML = `<div class="fills">${when}<div class="pills">${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div>
+      <div class="fdet"${fillDetails ? '' : ' hidden'}><p>A fill takes beats 3 and 4 without the kick, at the end of a phrase (a phrase is ${phraseLen()} bars)${adv ? '' : `: now ${now}, set by the Fills card`}. It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}).</p><p>Click F on a fill bar of the piano roll to choose that bar's fill. Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
   }
+  let fillDetails = false;
+  try {
+    fillDetails = localStorage.getItem('offbeater_fdetails') === '1';
+  } catch (e) {}
+  $('fillDet').setAttribute('aria-pressed', fillDetails);
+  $('fillDet').addEventListener('click', () => {
+    fillDetails = !fillDetails;
+    try {
+      localStorage.setItem('offbeater_fdetails', fillDetails ? '1' : '0');
+    } catch (e) {}
+    $('fillDet').setAttribute('aria-pressed', fillDetails);
+    renderEnds();
+  });
   $('ends').addEventListener('click', e => {
     const per = e.target.closest('[data-endper] button');
     if (!per) return;
@@ -5934,6 +5979,12 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
 
   $('cpy').onclick = copyBar;
   $('pst').onclick = pasteBar;
+  $('lockAll').onclick = () => {
+    st.locked = song.bars.map(() => true);
+    draw();
+    snap();
+    say('All bars locked: Generate keeps them. Unlock all, or a bar or phrase lock, frees them.');
+  };
   $('unl').onclick = () => {
     st.locked = [];
     draw();
