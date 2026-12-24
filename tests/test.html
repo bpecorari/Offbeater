@@ -24,7 +24,9 @@ const KEEP={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.ke
 try{Object.keys(KEEP).forEach(k=>localStorage.removeItem(k))}catch(e){}
 function restoreStorage(){try{Object.keys(localStorage).filter(k=>k.startsWith('offbeater_')).forEach(k=>localStorage.removeItem(k));Object.entries(KEEP).forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}}
 const out=document.getElementById('out'),results=[];
-function check(name,fn){try{const r=fn();results.push([name,r===true,r===true?'':String(r)])}catch(e){results.push([name,false,e.message])}}
+// each check starts from the same state (beforeEach), so the order of the checks does not matter
+let beforeEach=()=>{};
+function check(name,fn){try{beforeEach();const r=fn();results.push([name,r===true,r===true?'':String(r)])}catch(e){results.push([name,false,e.message])}}
 function report(){
   out.innerHTML=results.map(([n,ok,msg])=>`<li class="${ok?'ok':'bad'}">${ok?'✓':'✗'} ${n}${msg?' · '+msg:''}</li>`).join('');
   const bad=results.filter(r=>!r[1]).length;
@@ -57,7 +59,8 @@ function run(){
   check('Golden lines: '+GOLD_CFG.length+' fixed seeds and settings give the exact same MIDI as tests/golden.json',()=>{
     if(!GOLD)return 'tests/golden.json not loaded';const diff=goldNow.map((h,i)=>h===GOLD[i]?null:i).filter(i=>i!==null);
     return !diff.length||`${diff.length} differ, e.g. ${JSON.stringify(GOLD_CFG[diff[0]])} (if the change is intended, open test.html?golden)`});
-  O.setState({mode:'advanced',gravity:0}); // engine checks run in Advanced, the new rules off unless a check turns them on
+  // engine checks run in Advanced from the defaults, Gravity off unless a check turns it on
+  const BASE={...DEFS,mode:'advanced',gravity:0,locked:[]};beforeEach=()=>{O.setState(BASE)};
   const higher=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||y.dh||y.fill))||y==='skip';
 
   check('Empty beats give a plain root line',()=>{O.setState({ch:empty,end:{fill:'0'}});const g=O.generate({seed:1});
@@ -70,7 +73,7 @@ function run(){
         if((x===-1&&!higher(nx)&&!(nx===0||(nx&&nx.s!==undefined&&!nx.n)))||(x===3&&pv===0)||(t(x)&&t(pv)))bad++}}
     return bad===0||bad+' violations'});
 
-  check('Rules off lets those combinations through',()=>{O.setState({rr:{lead:0,tens:0,third:0,dhvar:0,rep:0,slide:0}});let n=0;
+  check('Rules off lets those combinations through',()=>{O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',w:30},{k:'third',w:30},{k:'octave',w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'})),rr:{lead:0,tens:0,third:0,dhvar:0,rep:0,slide:0}});let n=0;
     for(let s=1;s<=50;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));for(let i=1;i<q.length;i++)if(q[i]===3&&q[i-1]===0)n++}
     O.setState({rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1}});return n>0||'expected some low 3rds after the root'});
 
