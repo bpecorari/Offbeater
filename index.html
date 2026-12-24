@@ -2334,15 +2334,24 @@ input[type="range"] {
         m = second ? got[pb] : null,
         k = m ? (R() < REP().mirror ? m : null) : second ? (R() < 0.5 ? 'draw' : null) : 'draw';
       if (!k) return;
+      // a mirrored glide comes back exactly (same depth, shape and rise) in Tight and Locked; in Free and Loose it is
+      // drawn again only as often as an echo changes (REP().echoChange)
+      const exact = k === m && (st.riff === 'tight' || st.riff === 'locked' || R() >= REP().echoChange),
+        copyOf = (j, is) => {
+          const x = exact && bars[pb] && bars[pb][j];
+          return x && is(x) ? clone(x) : null;
+        },
+        isDive = x => x.d !== undefined,
+        isRise = x => !!x.rise;
       if (k === 'dive' || k === 'pair' || (k === 'draw' && R() < pD * boost)) {
-        bar[0] = beatOf(R, 0, 'dive');
+        bar[0] = copyOf(0, isDive) || beatOf(R, 0, 'dive');
         if (bar[4]) bar[4][0] = '';
         if (logs[b]) logs[b][0] = { src: 'dives', k: 'dive', p: null, veto: [] };
         last = b;
         got[b] = 'dive';
         // the classic pair: dive on beat 1 and a rise on beat 3 of the same bar
         if (canRise && (k === 'pair' || (k === 'draw' && R() < pPair))) {
-          const rise = makeRise(R, 2);
+          const rise = copyOf(2, isRise) || makeRise(R, 2);
           if (!fillHere) {
             bar[2] = rise;
             if (bar[4]) bar[4][2] = '';
@@ -2351,7 +2360,7 @@ input[type="range"] {
           got[b] = 'pair';
         }
       } else if (canRise && (k === 'rise' || (k === 'draw' && R() < pR * boost))) {
-        const rise = makeRise(R, 2);
+        const rise = copyOf(2, isRise) || makeRise(R, 2);
         if (!fillHere) {
           bar[2] = rise;
           if (bar[4]) bar[4][2] = '';
