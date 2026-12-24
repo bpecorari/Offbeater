@@ -3765,14 +3765,14 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'Movement',
       'How often the line leaves the root',
       ['root only', 'a little', 'moves', 'busy'],
-      '2nd (½ or 1 step up), Octave and 5th chips; the shapes of the Double hits (⚙ Shape)'
+      '2nd (½ or 1 step up), Octave and 5th chips'
     ],
     [
       'dh',
       'Double hits',
       'Two quick notes in one beat, on more beats as it goes up',
       ['none', 'rare', 'some', 'lots'],
-      'Double hit chips on beats 2-4 (Movement picks their shapes)'
+      'Double hit chips on beats 2-4, shapes mixed at random (⚙ Shape)'
     ],
     [
       'col',
@@ -3890,8 +3890,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       add(2, 'double', 30);
       add(3, 'double', 70);
     }
-    // ...and Movement sets which shapes they take: classic only, then high->low too, then all four
-    cc.forEach(c => (c.dh_shape = m.mv >= 3 ? 'random' : m.mv === 2 ? 'updown' : 'up'));
+    // ...always a random mix of the four shapes (low->high, high->low, same note, step up)
+    cc.forEach(c => (c.dh_shape = 'random'));
     if (m.dv === 1) {
       add(0, 'dive', 10);
       cc[0].pos_dive = '8';
