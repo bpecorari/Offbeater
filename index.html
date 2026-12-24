@@ -2401,12 +2401,12 @@ input[type="range"] {
           const alt = motifList(j)
             .filter(([k]) => NOTE_KEYS.includes(k) && beatOf(R, j, k) !== sn)
             .map(([k, w]) => [k, gravW(k, j, w, pv)]);
-          const k = alt.length ? pickW(R, alt) : 'root';
-          const v = k === 'root' ? 0 : beatOf(R, j, k);
-          if (v !== sn) {
-            ch = swap(i, v, 'the same note 3 times in a row', k) || ch;
-            continue;
-          }
+          let k = alt.length ? pickW(R, alt) : 'root',
+            v = k === 'root' ? 0 : beatOf(R, j, k);
+          // a chip with a random register (the 3rd) can land on the same note again: then the root
+          if (v === sn) [k, v] = ['root', 0];
+          ch = swap(i, v, 'the same note 3 times in a row', k) || ch;
+          continue;
         }
         // notes on top (5th and up, as they sound): at most 2 in a row and not the same one twice (Gravity medium or
         // strong), or at most 3 (light); the note that breaks it is drawn again from this beat's chips that are not on top
@@ -2421,22 +2421,17 @@ input[type="range"] {
           const low = motifList(j)
             .filter(([k]) => NOTE_KEYS.includes(k) && !isHigher(beatOf(R, j, k)))
             .map(([k, w]) => [k, gravW(k, j, w, pv)]);
-          const k = low.length ? pickW(R, low) : 'root';
-          const v = k === 'root' ? 0 : beatOf(R, j, k);
-          if (!isHigher(v)) {
-            ch =
-              swap(
-                i,
-                v,
-                lim === 3
-                  ? 'a 4th note on top in a row'
-                  : isHigher(at(i - 2))
-                    ? 'a 3rd note on top in a row'
-                    : 'the same top note twice',
-                k
-              ) || ch;
-            continue;
-          }
+          let k = low.length ? pickW(R, low) : 'root',
+            v = k === 'root' ? 0 : beatOf(R, j, k);
+          if (isHigher(v)) [k, v] = ['root', 0]; // the 3rd's random register can land on top: then the root
+          const why =
+            lim === 3
+              ? 'a 4th note on top in a row'
+              : isHigher(at(i - 2))
+                ? 'a 3rd note on top in a row'
+                : 'the same top note twice';
+          ch = swap(i, v, why, k) || ch;
+          continue;
         }
         if (!ON('rules')) continue;
         // two tensions in a row are swapped, but the same 2nd twice is fine
