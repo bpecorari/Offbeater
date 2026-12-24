@@ -3247,61 +3247,42 @@ input[type="range"] {
     barLog = [];
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   const sixteenth = () => 60 / st.bpm / 4;
-  function reeseVoice(t, dur, curve) {
-    // soft reese: 2 slightly detuned saws spread in stereo + a centered triangle, 24 dB low-pass around 750 Hz
-    const hp = ctx.createBiquadFilter(),
-      lp = ctx.createBiquadFilter(),
-      lp2 = ctx.createBiquadFilter(),
-      g = ctx.createGain();
-    hp.type = 'highpass';
-    hp.frequency.value = 130;
-    hp.Q.value = 0.5;
-    lp.type = 'lowpass';
-    lp.frequency.value = 750;
-    lp.Q.value = 0.5;
-    lp2.type = 'lowpass';
-    lp2.frequency.value = 900;
-    lp2.Q.value = 0.5;
-    hp.connect(lp);
-    lp.connect(lp2);
-    lp2.connect(g);
-    g.connect(reeseBus || master);
+  // soft reese: 2 slightly detuned saws spread in stereo + a centered triangle. Each note is 3 oscillators with their
+  // own envelope; the stereo spread is per bar (out.rp) and the filters (130 Hz high-pass, 24 dB low-pass around
+  // 750 Hz) sit once on the reese bus (buildOut)
+  function reeseVoice(t, dur, curve, out) {
+    const lvl = 0.85,
+      att = Math.min(0.15, dur * 0.4),
+      dk = 60 / st.bpm / 8;
     [
-      ['sawtooth', -7, -0.6, 0.5],
-      ['sawtooth', 7, 0.6, 0.5],
-      ['triangle', 0, 0, 0.8]
-    ].forEach(([ty, det, pan, lv]) => {
+      ['sawtooth', -7, 0.5],
+      ['sawtooth', 7, 0.5],
+      ['triangle', 0, 0.8]
+    ].forEach(([ty, det, lv], k) => {
       const o = ctx.createOscillator(),
-        og = ctx.createGain(),
-        pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+        g = ctx.createGain(),
+        top = lv * lvl;
       o.type = ty;
       o.detune.value = det;
-      og.gain.value = lv;
       curve.forEach(([tt, fr], i) => {
         if (i === 0) o.frequency.setValueAtTime(fr, tt);
         else o.frequency.exponentialRampToValueAtTime(fr, tt);
       });
-      o.connect(og);
-      if (pn) {
-        pn.pan.value = pan;
-        og.connect(pn);
-        pn.connect(hp);
-      } else og.connect(hp);
+      // silent during the kick, then a short rise (the sidechain breath)
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.setValueAtTime(0.0001, t + dk);
+      g.gain.linearRampToValueAtTime(top, t + dk + att);
+      g.gain.setValueAtTime(top, t + dur - 0.012);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(out.rp[k]);
       o.start(t);
       o.stop(t + dur + 0.02);
     });
-    const lvl = 0.85,
-      att = Math.min(0.15, dur * 0.4);
-    const dk = 60 / st.bpm / 8;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.setValueAtTime(0.0001, t + dk);
-    g.gain.linearRampToValueAtTime(lvl, t + dk + att);
-    g.gain.setValueAtTime(lvl, t + dur - 0.012);
-    g.gain.linearRampToValueAtTime(0.0001, t + dur);
   }
-  function voice(t, dur, curve, kind, v) {
+  function voice(t, dur, curve, kind, v, out) {
     const vf = (v || 100) / 100;
-    if (kind === 'reese') return reeseVoice(t, dur, curve);
+    if (kind === 'reese') return reeseVoice(t, dur, curve, out);
     const o = ctx.createOscillator(),
       sub = ctx.createOscillator(),
       f = ctx.createBiquadFilter(),
@@ -3316,7 +3297,7 @@ input[type="range"] {
     sg.gain.value = 0.55;
     f.connect(g);
     sg.connect(g);
-    g.connect(master);
+    g.connect(out.m);
     curve.forEach(([tt, fr], i) => {
       for (const x of [o, sub]) {
         if (i === 0) x.frequency.setValueAtTime(fr, tt);
@@ -3349,7 +3330,7 @@ input[type="range"] {
     while (f >= 70) f /= 2;
     return f;
   }
-  function kick(t) {
+  function kick(t, out) {
     const o = ctx.createOscillator(),
       g = ctx.createGain();
     o.frequency.setValueAtTime(160, t);
@@ -3357,24 +3338,25 @@ input[type="range"] {
     g.gain.setValueAtTime(1, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     o.connect(g);
-    g.connect(master);
+    g.connect(out.m);
     o.start(t);
     o.stop(t + 0.22);
   }
-  let noiseBuf = null;
+  // white noise for the hat and shaker (50 ms) and the clap (300 ms), made once
+  let noiseBuf = null,
+    clapBuf = null;
   function noiseOf(sec) {
     const b = ctx.createBuffer(1, Math.round(ctx.sampleRate * sec), ctx.sampleRate),
       d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return b;
   }
-  let clapBuf = null;
-  function shaker(t, acc) {
-    if (!noiseBuf) hat(-1);
+  const noise = () => (noiseBuf = noiseBuf || noiseOf(0.05));
+  function shaker(t, acc, out) {
     const s = ctx.createBufferSource(),
       f = ctx.createBiquadFilter(),
       g = ctx.createGain();
-    s.buffer = noiseBuf;
+    s.buffer = noise();
     f.type = 'bandpass';
     f.frequency.value = 6500;
     f.Q.value = 1.2;
@@ -3383,11 +3365,11 @@ input[type="range"] {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
     s.connect(f);
     f.connect(g);
-    g.connect(master);
+    g.connect(out.m);
     s.start(t);
   }
-  function clap(t) {
-    if (!clapBuf || clapBuf.sampleRate !== ctx.sampleRate) clapBuf = noiseOf(0.3);
+  function clap(t, out) {
+    clapBuf = clapBuf || noiseOf(0.3);
     const s = ctx.createBufferSource(),
       f = ctx.createBiquadFilter(),
       g = ctx.createGain();
@@ -3404,31 +3386,25 @@ input[type="range"] {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     s.connect(f);
     f.connect(g);
-    g.connect(master);
+    g.connect(out.m);
     s.start(t);
     s.stop(t + 0.3);
   }
-  function hat(t) {
-    if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) {
-      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    if (t < 0) return;
+  function hat(t, out) {
     const s = ctx.createBufferSource(),
       f = ctx.createBiquadFilter(),
       g = ctx.createGain();
-    s.buffer = noiseBuf;
+    s.buffer = noise();
     f.type = 'highpass';
     f.frequency.value = 8000;
     g.gain.setValueAtTime(0.12, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
     s.connect(f);
     f.connect(g);
-    g.connect(master);
+    g.connect(out.m);
     s.start(t);
   }
-  function noteVoice(n, kind, O, sx) {
+  function noteVoice(n, kind, O, sx, out) {
     const c = [[O + n.s * sx, hz(n.p + bendAt(n, n.s))]];
     if (n.glide) {
       c.push([O + n.hold * sx, hz(n.p + bendAt(n, n.hold))]);
@@ -3450,58 +3426,56 @@ input[type="range"] {
         c.push([O + n.e * sx, hz(n.p + n.up)]);
       }
     }
-    voice(O + n.s * sx, (n.e - n.s) * sx, c, kind, n.v);
+    voice(O + n.s * sx, (n.e - n.s) * sx, c, kind, n.v, out);
   }
-  // Renders one layer (line, glide or reese) with the preview synth, no drums or compressor, exact loop length.
-  // ---------- output chain: one place builds master, buses and delay for any context ----------
-  // live: compressor at the end; offline renders skip it. synths: adds the synth bus (+ delay when live).
-  function buildOut(c, { live = false, synths = false } = {}) {
-    const m = c.createGain();
+  // ---------- output chain ----------
+  // master (with a compressor), the reese bus (its filters and level) and the synth bus with the pluck's echo.
+  // Each scheduled bar gets its own small buses into these (scheduleBar), so it can be taken back.
+  let reeseIn = null;
+  function buildOut(c) {
+    const m = c.createGain(),
+      comp = c.createDynamicsCompressor();
     m.gain.value = 0.55;
-    if (live) {
-      const comp = c.createDynamicsCompressor();
-      m.connect(comp);
-      comp.connect(c.destination);
-    } else m.connect(c.destination);
-    const rb = c.createGain();
+    m.connect(comp);
+    comp.connect(c.destination);
+    // reese: 130 Hz high-pass and a 24 dB low-pass around 750 Hz, then its level
+    const hp = c.createBiquadFilter(),
+      lp = c.createBiquadFilter(),
+      lp2 = c.createBiquadFilter(),
+      rb = c.createGain();
+    hp.type = 'highpass';
+    hp.frequency.value = 130;
+    hp.Q.value = 0.5;
+    lp.type = 'lowpass';
+    lp.frequency.value = 750;
+    lp.Q.value = 0.5;
+    lp2.type = 'lowpass';
+    lp2.frequency.value = 900;
+    lp2.Q.value = 0.5;
     rb.gain.value = reeseGain();
+    hp.connect(lp);
+    lp.connect(lp2);
+    lp2.connect(rb);
     rb.connect(m);
-    let sb = null,
-      dly = null;
-    if (synths) {
-      sb = c.createGain();
-      sb.gain.value = 1; // the level and the kick breath are on each bar's own bus (scheduleSynths)
-      sb.connect(m);
-      if (live) {
-        // dotted-8th delay for the pluck, darkened so the repeats stay behind
-        dly = c.createDelay(1);
-        dly.delayTime.value = 3 * sixteenth();
-        const fb = c.createGain(),
-          dl = c.createBiquadFilter(),
-          wet = c.createGain();
-        fb.gain.value = 0.32;
-        dl.type = 'lowpass';
-        dl.frequency.value = 2500;
-        wet.gain.value = 0.35;
-        dly.connect(dl);
-        dl.connect(fb);
-        fb.connect(dly);
-        dl.connect(wet);
-        wet.connect(sb);
-      }
-    }
-    return { master: m, reeseBus: rb, synBus: sb, synDelay: dly };
-  }
-  // runs fn with an offline context as the current one, then puts the live one back
-  function withContext(c, out, fn) {
-    const save = [ctx, master, reeseBus, synBus, synDelay];
-    ctx = c;
-    ({ master, reeseBus, synBus, synDelay } = out);
-    try {
-      return fn();
-    } finally {
-      [ctx, master, reeseBus, synBus, synDelay] = save;
-    }
+    // synths: the level and the kick breath are on each bar's own bus (scheduleSynths)
+    const sb = c.createGain(),
+      dly = c.createDelay(1),
+      fb = c.createGain(),
+      dl = c.createBiquadFilter(),
+      wet = c.createGain();
+    sb.connect(m);
+    // dotted-8th delay for the pluck, darkened so the repeats stay behind
+    dly.delayTime.value = 3 * sixteenth();
+    fb.gain.value = 0.32;
+    dl.type = 'lowpass';
+    dl.frequency.value = 2500;
+    wet.gain.value = 0.35;
+    dly.connect(dl);
+    dl.connect(fb);
+    fb.connect(dly);
+    dl.connect(wet);
+    wet.connect(sb);
+    return { master: m, reeseIn: hp, reeseBus: rb, synBus: sb, synDelay: dly };
   }
   // ---------- experimental synths (preview only) ----------
   // Pluck and Acid follow the key and the Mood's scale, sit above the bass (high-passed) and come from the seed,
@@ -3651,7 +3625,7 @@ input[type="range"] {
     const v = st.synLvl ?? DEF.synLvl;
     return v * v;
   };
-  function pluckSyn(t, p, acc) {
+  function pluckSyn(t, p, acc, out) {
     const o = ctx.createOscillator(),
       o2 = ctx.createOscillator(),
       f = ctx.createBiquadFilter(),
@@ -3674,14 +3648,14 @@ input[type="range"] {
     o2.connect(f);
     f.connect(hp);
     hp.connect(g);
-    g.connect(synBus);
-    if (synDelay) g.connect(synDelay);
+    g.connect(out.s);
+    g.connect(out.d);
     o.start(t);
     o2.start(t);
     o.stop(t + 0.22);
     o2.stop(t + 0.22);
   }
-  function acidSyn(t, dur, n, sx) {
+  function acidSyn(t, dur, n, sx, out) {
     const o = ctx.createOscillator(),
       f = ctx.createBiquadFilter(),
       hp = ctx.createBiquadFilter(),
@@ -3708,20 +3682,19 @@ input[type="range"] {
     o.connect(f);
     f.connect(hp);
     hp.connect(g);
-    g.connect(synBus);
+    g.connect(out.s);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
-  function scheduleSynths(b, T, sx, kickOn) {
+  function scheduleSynths(b, T, sx, kickOn, out) {
     const S = st.syn || {};
-    if (!synBus || !SYN_KEYS.some(k => S[k])) return;
+    if (!SYN_KEYS.some(k => S[k])) return;
     const ev = synthEvents(song),
       inBar = n => n.s >= b * 16 && n.s < b * 16 + 16,
       O = T - b * 16 * sx,
       lv = synGain();
     // sidechain breath with the kick, like the reese layer: on the dry sound and on what goes into the echo
-    [synBus, synDelay].forEach(g => {
-      if (!g || !g.gain) return;
+    [out.s, out.d].forEach(g => {
       for (let j = 0; j < 4; j++) {
         const t0 = T + j * 4 * sx;
         if (kickOn) {
@@ -3730,8 +3703,8 @@ input[type="range"] {
         } else g.gain.setValueAtTime(lv, t0);
       }
     });
-    if (S.pluck) ev.pluck.filter(inBar).forEach(n => pluckSyn(O + n.s * sx, n.p, n.acc));
-    if (S.acid) ev.acid.filter(inBar).forEach(n => acidSyn(O + n.s * sx, (n.e - n.s) * sx, n, sx));
+    if (S.pluck) ev.pluck.filter(inBar).forEach(n => pluckSyn(O + n.s * sx, n.p, n.acc, out));
+    if (S.acid) ev.acid.filter(inBar).forEach(n => acidSyn(O + n.s * sx, (n.e - n.s) * sx, n, sx, out));
   }
   const isFillBeat = (bar, j) => {
     const f = bar[2];
@@ -3741,23 +3714,26 @@ input[type="range"] {
   // taken back when the line changes (requeue) and the change is heard from the next bar
   let sched = [];
   function scheduleBar(b, T) {
-    const real = [master, reeseBus, synBus, synDelay],
-      bus = to => {
-        if (!to) return null;
+    const bus = to => {
         const g = ctx.createGain();
         g.connect(to);
         return g;
       },
-      outs = real.map(bus);
-    [master, reeseBus, synBus, synDelay] = outs.map((g, i) => g || real[i]);
-    try {
-      scheduleBarNow(b, T);
-    } finally {
-      [master, reeseBus, synBus, synDelay] = real;
+      out = { m: bus(master), s: bus(synBus), d: bus(synDelay), r: null, rp: null };
+    if (st.reese) {
+      // the reese spread: left saw, right saw, centered triangle
+      out.r = bus(reeseIn);
+      out.rp = [-0.6, 0.6, 0].map(pan => {
+        const pn = ctx.createStereoPanner();
+        pn.pan.value = pan;
+        pn.connect(out.r);
+        return pn;
+      });
     }
-    sched.push({ T, b, outs: outs.filter(Boolean) });
+    scheduleBarNow(b, T, out);
+    sched.push({ T, b, outs: [out.m, out.s, out.d, out.r].filter(Boolean) });
   }
-  function scheduleBarNow(b, T) {
+  function scheduleBarNow(b, T, out) {
     // events are cached by draw(), which runs after every change; recompute only if the song object changed
     const sx = sixteenth(),
       base = b * 16,
@@ -3767,16 +3743,16 @@ input[type="range"] {
     for (let j = 0; j < 4; j++) {
       const fb = isFillBeat(song.bars[b], j),
         t0 = T + j * 4 * sx;
-      if (P.kick && !fb) kick(t0);
-      if (P.hat) hat(t0 + 2 * sx);
-      if (P.clap && !fb && j % 2 === 1) clap(t0);
-      if (P.shaker) for (let k = 0; k < 4; k++) shaker(t0 + k * sx, k === 2 ? 1 : k === 0 ? 0.35 : 0.6);
+      if (P.kick && !fb) kick(t0, out);
+      if (P.hat) hat(t0 + 2 * sx, out);
+      if (P.clap && !fb && j % 2 === 1) clap(t0, out);
+      if (P.shaker) for (let k = 0; k < 4; k++) shaker(t0 + k * sx, k === 2 ? 1 : k === 0 ? 0.35 : 0.6, out);
     }
     const inBar = n => n.s >= base && n.s < base + 16;
-    pl.filter(inBar).forEach(n => noteVoice(n, 'line', O, sx));
-    dv.filter(inBar).forEach(n => noteVoice(n, 'glide', O, sx));
-    if (st.reese) cp.filter(inBar).forEach(n => noteVoice(n, 'reese', O, sx));
-    scheduleSynths(b, T, sx, !!P.kick);
+    pl.filter(inBar).forEach(n => noteVoice(n, 'line', O, sx, out));
+    dv.filter(inBar).forEach(n => noteVoice(n, 'glide', O, sx, out));
+    if (out.rp) cp.filter(inBar).forEach(n => noteVoice(n, 'reese', O, sx, out));
+    scheduleSynths(b, T, sx, !!P.kick, out);
     barLog.push([T, b, sx]);
     if (barLog.length > 6) barLog.shift();
   }
@@ -3872,7 +3848,7 @@ input[type="range"] {
       starting = false;
     }
     clearInterval(timer);
-    ({ master, reeseBus, synBus, synDelay } = buildOut(ctx, { live: true, synths: true }));
+    ({ master, reeseIn, reeseBus, synBus, synDelay } = buildOut(ctx));
     playing = true;
     nextBar = 0;
     nextT = ctx.currentTime + 0.1;
@@ -6584,16 +6560,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     isTurnBar: (b, n) => isTurnBar(b, n),
     scale: () => ({ second: secondIv(), third: thirdIv(), seventh: seventhIv() }),
     synths: sg => synthEvents(sg || song),
-    scaleSet: () => [...scaleOf()],
-    // renders the first bars of the experimental synths offline: returns the left channel
-    synthAudio: async (nb = 2) => {
-      const sx = sixteenth(),
-        oc = new OfflineAudioContext(2, Math.round(nb * 16 * sx * 44100), 44100);
-      withContext(oc, buildOut(oc, { synths: true }), () => {
-        for (let b = 0; b < nb; b++) scheduleSynths(b, b * 16 * sx, sx, true);
-      });
-      return (await oc.startRendering()).getChannelData(0);
-    }
+    scaleSet: () => [...scaleOf()]
   };
   window.claude?.hot?.snapshot?.(() => ({ st }));
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
