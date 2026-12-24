@@ -22,7 +22,8 @@ You choose what can happen on each beat (root, octave jumps, glides, slides, dou
 - **Piano roll**: note names over every note (not in Compact); an ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock per bar and per phrase; Copy, Paste, Lock all; one keyboard tab stop with arrow keys inside; press and hold on touch shows the tooltips
 - **Undo and Redo** (the Backing and the MIDI octave stay as they are); saved lines in Presets and saved lines (delete with ×, the same line is never saved twice, the 24 newest are kept); the seed lives there too
 - **Backing** (preview only): drums (kick, hat, clap, shaker) and two experimental synths (pluck and acid) that follow the key and the Mood and either follow the bass or play their own patterns
-- **Export**: a .zip with MIDI (pitch bend ±12, or legato) and WAV stems (Line, Glide, Reese), or drag one part (Line, Glide, Reese) straight into Ableton as a MIDI file with one part (Chrome and Edge)
+- **Desktop only**: made for a computer browser (no phone layout); the page never gets narrower than 900 px.
+- **Export**: a .zip with MIDI (pitch bend ±12, or legato), or drag one part (Line, Glide, Reese) straight into Ableton as a MIDI file with one part (Chrome and Edge)
 - Starts in Simple mode; Beats, Turnover, Backing and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
 
 ## Honest note
@@ -36,7 +37,7 @@ Everything lives in a single file, `index.html` (no build step, no dependencies 
 - **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`, the Mood (`SCALES`, `scaleOf()`)
 - **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds glides (`addDives()`), turnovers (`endKind()`), the rules (`fixAll()`) and rests (`addSpace()`); `drawOne()` / `drawBar4()` do the weighted draw per beat. Each bar and stage has its own random stream (`rngAt()`), so a change in one bar does not reshuffle the others
 - **Experimental synths**: `synthEvents()` builds the pluck and acid parts (2-bar cells, phrases twice the bass phrase) from the seed; `scheduleSynths()` plays them with the bass (preview only)
-- **Sound**: `events()` turns bars into notes (`pl` line, `dv` glides, `cp` reese); `voice()` / `reeseVoice()` and the drum functions are the preview synth; `prepLayer()` / `wavOf()` render the WAV stems
+- **Sound**: `events()` turns bars into notes (`pl` line, `dv` glides, `cp` reese); `voice()` / `reeseVoice()` and the drum functions are the preview synth (preview only: the export is MIDI)
 - **Export**: `LAYERS` (names of the three parts), `midiFile()` and a tiny `zip()` writer
 - **UI**: the beats grid (`renderRows()`), the bar panel (`renderWhy()`), state validation (`sanitize()`, `validSong()`)
 
@@ -48,7 +49,7 @@ The app needs no build. For checks while editing: `npm install`, then `npm run l
 
 ## Tests
 
-`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, turnovers, phrases and Riff, accents, keyboard and touch, saved lines, MIDI export (bend and legato, drag parts) and saved-data validation. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright).
+`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, turnovers, phrases and Riff, accents, keyboard, saved lines, MIDI export (bend and legato, drag parts) and saved-data validation. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright).
 
 A golden check compares 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars, key, turnovers, accents and Gravity rotated) and 8 MIDI files with `tests/golden.json`. It hashes only what is heard, so renames and refactors must keep it; after an intended musical change, rewrite it with `python3 tools/golden.py`.
 
