@@ -1750,11 +1750,7 @@ input[type="range"] {
     fill: ['Ending', 'beats 3 and 4, no kick'],
     ...Object.fromEntries(NOTES.map(([k, , n, t]) => [k, [n, t]]))
   };
-  // the 2nd follows the Mood (½ or 1 step); the 3rd and 7th are minor: getters, so nothing is rewritten on a change
-  Object.defineProperty(CHIPS, 'seventh', {
-    enumerable: true,
-    get: () => (seventhIv() === 11 ? ['Major 7th', 'major 7th'] : ['Minor 7th', 'minor 7th'])
-  });
+  // the 2nd follows the Mood (½ or 1 step): a getter, so nothing is rewritten on a change (the 3rd and 7th are minor)
   // the 2nd is the next scale note above the root: ½ step in Psy and Dark, 1 step in Morning
   const secondIv = () => scaleOf()[1];
   Object.defineProperty(CHIPS, 'second', {
@@ -2074,7 +2070,12 @@ input[type="range"] {
       'A double hit never repeats one just before it (within 2 beats): it takes another shape'
     ],
     ['rep', "Don't repeat a note", 'The same note (other than the root) at most twice in a row, and less likely twice'],
-    ['slide', 'Slides start in the scale', 'A slide from above starts on a note of the Mood', 'bend'],
+    [
+      'slide',
+      'Slides start on Mood notes',
+      'A slide from above (and a scoop from a whole step below) starts on a note of the Mood',
+      'bend'
+    ],
     [
       'keepLow',
       'Keep the line low in high keys',
@@ -2105,6 +2106,7 @@ input[type="range"] {
   const scaleOf = () => SCALES[st.mood] || SCALES.psy;
   const isDark = () => st.mood === 'dark';
   // the 3rd and the 7th are always minor now (the major 3rd and 7th sounded wrong under the bass)
+  // the 3rd and the 7th are always minor (kept as functions: many places ask for them)
   const thirdIv = () => 3,
     seventhIv = () => 10;
   const inScale = iv => scaleOf().includes(((iv % 12) + 12) % 12) || (isDark() && ((iv % 12) + 12) % 12 === 6);
@@ -5294,11 +5296,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   const POS_NOTE = '<p class="nt">In fixed positions it always plays there, on the beats that have the chip.</p>';
   function cfgHTML(k, j) {
     if (NOTE_KEYS.includes(k)) {
-      const alt = '';
       const seg = (f, l) =>
         `<div class="sg" data-f="${f}"><span>${l}</span><div>${ART_OPTIONS[f].map(([v, t]) => `<button type="button" data-artset="${j}:${k}:${f}:${v}">${t}</button>`).join('')}</div></div>`;
       return (
-        alt +
         seg('entry', 'Entry') +
         seg('dist', 'Distance') +
         seg('end', 'Ending') +
