@@ -2245,9 +2245,12 @@ input[type="range"] {
     return NOTE_KEYS.includes(k) ? noteIv(k) : 0;
   }
   const isRoot = x => x === 0 || (x && x.s !== undefined && !x.n);
+  // the Leading tone as it sounds: the chip, or a major 7th that Keep low moved an octave down (harmonic minor, A#0+)
+  const isLT = v => typeof v === 'number' && soundIv(v) === -1;
+  const isLeadKey = k => k === 'leading' || (k === 'seventh' && soundIv(seventhIv()) === -1);
   // tensions: the leading tone, the 3rd and the 2nd (they want to move on, two in a row sound unresolved)
   const isTension = x => {
-    const t = v => v === -1 || v === thirdIv() || v === secondIv();
+    const t = v => isLT(v) || v === thirdIv() || v === secondIv();
     return t(x) || (x && x.s !== undefined && t(x.n));
   };
   // judged on the pitch that really sounds (after effIv), not on the chip's nominal interval
@@ -2318,13 +2321,13 @@ input[type="range"] {
           veto.push([k, 'a Leading tone has to resolve up (to the root or higher)']);
           continue;
         }
-        if (RULE('tens') && k === 'leading' && isTension(prev)) {
+        if (RULE('tens') && isLeadKey(k) && isTension(prev)) {
           veto.push([k, 'two tensions in a row']);
           continue;
         }
         if (
           RULE('lead') &&
-          k === 'leading' &&
+          isLeadKey(k) &&
           nextList &&
           !nextList.some(([x]) => x === 'root' || isHigherKey(x, (j + 1) % 4))
         ) {
@@ -2393,7 +2396,7 @@ input[type="range"] {
         if (r.fb) plain[j] = 1;
         log[j] = { src, k: r.k, p: r.p, veto: r.veto, fb: r.fb };
       }
-      needUp = b[j] === -1 && j < 3;
+      needUp = isLT(b[j]) && j < 3;
       prev = b[j];
     }
     const art = b.map((x, j) =>
@@ -2414,7 +2417,7 @@ input[type="range"] {
       if (keep(b) || R() >= p) return;
       const prevOf = j => (j ? bar[j - 1] : b ? bars[b - 1][3] : null);
       const js = [1, 2, 3].filter(
-        j => plain(bar[j]) && prevOf(j) !== 'rest' && bar[j + 1] !== 'rest' && prevOf(j) !== -1 && bar[3] !== 'skip'
+        j => plain(bar[j]) && prevOf(j) !== 'rest' && bar[j + 1] !== 'rest' && !isLT(prevOf(j)) && bar[3] !== 'skip'
       );
       if (!js.length) return;
       const j = js[Math.floor(R() * js.length)];
@@ -2566,7 +2569,7 @@ input[type="range"] {
           ch = swap(i, 0, 'two tensions in a row', 'root') || ch;
           continue;
         }
-        if (RULE('lead') && x === -1 && !isRoot(nx) && !isHigher(nx) && !ok(nx)) {
+        if (RULE('lead') && isLT(x) && !isRoot(nx) && !isHigher(nx) && !ok(nx)) {
           ch = swap(i, 0, 'the next beat does not resolve up (root or higher)', 'root') || ch;
           continue;
         }

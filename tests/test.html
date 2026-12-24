@@ -178,6 +178,9 @@ function run(){
   check('Fill energy: Soft favours soft fills, Strong the strong ones',()=>{const S={silence:1,gap:1,walk:1,callresp:1,eighths:2,gallop:2,triplets:2,octaveup:2,roll:3,stutter:3,stairs:3};
     const share=fe=>{O.setState({fillEnergy:fe,end:{fill:'2'},pool:Object.keys(S),ch:[0,1,2,3].map(()=>[root(100)])});let st=0,n=0;for(let sd=1;sd<=30;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[2]&&b[2].fill){n++;if(S[b[2].fill]===3)st++}});return st/n};
     const soft=share('soft'),strong=share('strong');O.setState({fillEnergy:'mixed',end:{fill:'8'}});return (strong>soft*3)||`strong share: soft ${soft.toFixed(2)}, strong ${strong.toFixed(2)}`});
+  check('Harmonic minor in high keys: a 7th that sounds as the Leading tone follows its rules',()=>{O.setState({mode:'advanced',scale:'hm',key:36,keepLow:1,gravity:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},ch:[[root(100)],[root(30),{k:'seventh',v:0,w:70}],[{k:'second',v:0,w:60},{k:'third',v:0,w:40}],[root(50),{k:'second',v:0,w:50}]],cc:[{},{},{third_reg:'low'},{}],end:{fill:'0'},locked:[]});
+    let bad=0;for(let sd=1;sd<=30;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));q.forEach((x,i)=>{const nx=q[(i+1)%q.length];if(x===11&&(nx===2||nx===3))bad++})}
+    O.setState({scale:'phr',key:32,cc:[{},{},{},{}]});return bad===0||bad+' 7ths (sounding as the Leading tone) went to the 2nd or a low 3rd'});
   check('Undo and Redo walk back and forth through the lines',()=>{O.setState({mode:'simple'});const seed=()=>O.state.seed;
     click('#gen');const a=seed();click('#gen');const b=seed();click('#undo');const u=seed();click('#redo');const r=seed();click('#gen');click('#redo');const after=seed();
     return (u===a&&r===b&&after!==b)||`gen ${a},${b} undo ${u} redo ${r} after new change ${after}`});
