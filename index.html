@@ -3009,7 +3009,7 @@ input[type="range"] {
     ].forEach(([a, b]) =>
       o.push(['dh:' + a + ':' + b, `Double hit: ${noteLabel(R + effIv(a, R))} + ${noteLabel(R + effIv(b, R))}`])
     );
-    if (j >= 2) Object.entries(FILL_NAMES).forEach(([k, l]) => o.push(['f:' + k, `Fill: ${l} (beats 3 and 4)`]));
+    if (j >= 2) FILL_RAND.forEach(k => o.push(['f:' + k, `Fill: ${FILL_NAMES[k]} (beats 3 and 4)`]));
     o.push(['r', 'Rest']);
     if (!o.some(([v]) => v === cur)) o.unshift([cur, '(current)']);
     return o;
@@ -5863,13 +5863,16 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   });
   $('bpm').addEventListener('change', () => {
     pushHist();
-    st.bpm = Math.min(200, Math.max(90, +$('bpm').value || 160));
+    // whole numbers only; anything below 90 (0 included) becomes 90, a blank or text field goes back to 160
+    const v = Math.round(+$('bpm').value);
+    st.bpm = Number.isFinite(v) && $('bpm').value !== '' ? Math.min(200, Math.max(90, v)) : 160;
     $('bpm').value = st.bpm;
     regen(true);
   });
   $('seedIn').addEventListener('change', () => {
     pushHist();
-    st.seed = Math.abs(parseInt($('seedIn').value) || 1);
+    // 1 to 2147483647: the range a saved setup keeps (bigger numbers used to fall back to another seed on reload)
+    st.seed = Math.min(2147483647, Math.max(1, Math.abs(parseInt($('seedIn').value) || 1)));
     $('seedIn').value = st.seed;
     regen(true);
   });
@@ -6332,7 +6335,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (Array.isArray(s.ch) && s.ch.length === 4) o.ch = s.ch.map((l, j) => okCh(l, j) || []);
     else if (Array.isArray(s.mot) && s.mot.length === 4)
       o.ch = [0, 1, 2, 3].map(
-        j => okCh([...fromRank(s.mot[j] || [], 0), ...fromRank((Array.isArray(s.vir) && s.vir[j]) || [], 1)], j) || []
+        j =>
+          okCh(
+            [
+              ...fromRank(Array.isArray(s.mot[j]) ? s.mot[j] : [], 0),
+              ...fromRank(Array.isArray(s.vir) && Array.isArray(s.vir[j]) ? s.vir[j] : [], 1)
+            ],
+            j
+          ) || []
       );
     else if (Array.isArray(s.cols) && s.cols.length === 4) {
       // migration from the old 3-level chips: highlight weighs 75, spice 25
