@@ -2120,7 +2120,6 @@ input[type="range"] {
   ];
   // long dive / long rise fills were removed (dives and rises already come from the Dives control and the beat chips);
   // they stay readable in old saved lines
-  const FILL_OLD = ['longdive', 'longrise'];
   // fill rule 3 (contrast): sparse fills for busy motifs, dense fills for simple motifs
   const FILL_SPARSE = ['octaveup', 'silence', 'gap', 'stairs'],
     FILL_DENSE = ['eighths', 'roll', 'gallop', 'triplets', 'walk', 'stutter', 'callresp'];
@@ -2896,17 +2895,9 @@ input[type="range"] {
       .flatMap(b => b.slice(0, 4))
       .filter(x => x && x.s !== undefined)
       .map(x => x.s);
-    const apMain = sl.length ? (sl.filter(v => v === 1).length >= sl.length / 2 ? 1 : 2) : 0,
-      apHalf = apMain === 1 ? 2 : 1;
-    return {
-      bars,
-      log: logs,
-      root: rootOf(st.key),
-      diveIv: +cc(0, 'dive') || 12,
-      fill: pool[0],
-      apMain,
-      apHalf
-    };
+    // the most used slide (1 or 2 sixteenths): beat 4 gets it back when a fill is taken out by hand
+    const apMain = sl.length ? (sl.filter(v => v === 1).length >= sl.length / 2 ? 1 : 2) : 0;
+    return { bars, log: logs, root: rootOf(st.key), apMain };
   }
   // events in 16th steps (abs). kinds: pluck {s,e,p,bend:[[step,semis]...]} ; dive layer
   function slideStart(st0, iv) {
@@ -2940,8 +2931,8 @@ input[type="range"] {
           });
           return;
         }
-        if (x === 'dive' || (x && x.d !== undefined)) {
-          const iv = x.d ?? sg.diveIv,
+        if (x && x.d !== undefined) {
+          const iv = x.d,
             sh = DIVE_SHAPES[x.sh] ? x.sh : 'linear';
           dv.push({
             s,
@@ -2956,16 +2947,8 @@ input[type="range"] {
           });
           return;
         }
-        if (x === 'fill' || (x && x.fill)) {
-          const ft = x === 'fill' ? sg.fill : x.fill;
-          if (ft === 'longdive') {
-            pl.push({ s: b * 16 + 8, e: b * 16 + 15.9, p: R, iv: 12, t0: b * 16 + 9, land: b * 16 + 16 });
-            return;
-          }
-          if (ft === 'longrise') {
-            pl.push({ s: b * 16 + 8, e: b * 16 + 15.9, p: R, iv: -7, t0: b * 16 + 9, land: b * 16 + 15.5 });
-            return;
-          }
+        if (x && x.fill) {
+          const ft = x.fill;
           const II = (SCALES[st.scale] || SCALES.phr)[1];
           (FILL_NOTES[ft] || FILL_NOTES.eighths).forEach(([a, e, iv]) =>
             pl.push({ s: b * 16 + a, e: b * 16 + e, p: R + (iv === 'II' ? II : iv) })
@@ -3086,22 +3069,18 @@ input[type="range"] {
     roll: '16th roll',
     octaveup: 'octave up',
     gallop: 'gallop',
-    longdive: 'long dive',
     silence: 'silence',
     stairs: 'octave stairs',
     triplets: 'triplets',
     walk: 'walk on the 2nd',
     gap: 'gap on beat 4',
     stutter: '32nd stutter',
-    callresp: 'call and answer',
-    longrise: 'long rise'
+    callresp: 'call and answer'
   };
   function edCur(x) {
     if (x === 'rest') return 'r';
     if (x === 'skip') return 'skip';
     if (typeof x === 'number') return 'n:' + x;
-    if (x === 'dive') return 'd:' + song.diveIv;
-    if (x === 'fill') return 'f:' + song.fill;
     if (x && x.d !== undefined) return 'd:' + x.d;
     if (x && x.s !== undefined) return 'n:' + (x.n || 0);
     if (x && x.fill) return 'f:' + x.fill;
@@ -3224,7 +3203,7 @@ input[type="range"] {
     if (x === 'skip') return 'fill';
     if (x === 0) return 'root';
     if (x === 'rest') return 'rest';
-    if (x === 'dive' || (x && x.d !== undefined)) return 'dive';
+    if (x && x.d !== undefined) return 'dive';
     if (x && x.rise) return 'rise';
     if (x && x.dh) return 'double';
     if (x && x.drop) return 'drop';
@@ -4016,7 +3995,7 @@ input[type="range"] {
   }
   const isFillBeat = (bar, j) => {
     const f = bar[2];
-    return (f === 'fill' || (f && f.fill)) && j >= 2;
+    return !!(f && f.fill) && j >= 2;
   };
   function scheduleBar(b, T) {
     // events are cached by draw(), which runs after every change; recompute only if the song object changed
@@ -6360,7 +6339,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   function openFillMenu(b, anchor) {
     const m = $('fillMenu'),
       bars = song.bars[b],
-      cur = bars[2] && bars[2].fill ? bars[2].fill : bars[2] === 'fill' ? song.fill : null;
+      cur = bars[2] && bars[2].fill ? bars[2].fill : null;
     m.innerHTML = `<div class="fmh">Fill of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}</button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No fill</button>`;
     m.dataset.bar = b;
     m.hidden = false;
@@ -6642,11 +6621,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   const isNum = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
   function validBeat(x) {
     if (isNum(x, -24, 24)) return true;
-    if (x === 'rest' || x === 'skip' || x === 'dive' || x === 'fill') return true;
+    if (x === 'rest' || x === 'skip') return true;
     if (!x || typeof x !== 'object' || Array.isArray(x)) return false;
     if ('d' in x) return isNum(x.d, 1, 24) && (x.sh === undefined || x.sh in DIVE_SHAPES);
     if ('s' in x) return (x.s === 1 || x.s === 2) && (x.n === undefined || isNum(x.n, -24, 24));
-    if ('fill' in x) return FILL_RAND.includes(x.fill) || FILL_OLD.includes(x.fill);
+    if ('fill' in x) return FILL_RAND.includes(x.fill);
     if ('drop' in x) return x.drop === 1;
     if ('dh' in x) return !!x.dh && isNum(x.dh.a, -24, 24) && isNum(x.dh.b, -24, 24);
     if ('rise' in x)
