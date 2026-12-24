@@ -1019,6 +1019,67 @@ header.top .mini {
     display: none;
   }
 }
+/* phones: the sticky bar keeps to two short rows: the buttons, then the energy */
+@media (max-width: 600px) {
+  .bar#transport {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .bar#transport .chipsIn {
+    display: contents;
+  }
+  .bar#transport .vsep {
+    display: none;
+  }
+  .bar#transport .ib {
+    width: 40px;
+    height: 40px;
+  }
+  .bar#transport .ib.go {
+    width: auto;
+    height: 40px;
+    padding: 0 14px 0 10px;
+    flex: 1;
+    justify-content: center;
+  }
+  .bar#transport .dicebox {
+    padding: 2px 10px 2px 2px;
+  }
+  .bar#transport .dicebox .ib {
+    width: 36px;
+    height: 36px;
+  }
+  .bar#transport .rst {
+    order: 1;
+    width: 40px;
+    padding: 0;
+    margin-left: auto;
+  }
+  .bar#transport .rst .lbl {
+    display: none;
+  }
+  .bar#transport .dicebox {
+    order: 2;
+    gap: 10px;
+    flex: 1 1 100%;
+  }
+  .bar#transport .dicebox .energy {
+    flex: 1;
+    width: auto;
+    grid-template-columns: auto 1fr;
+  }
+  .bar#transport .dicebox input {
+    width: 100%;
+  }
+  .bar#transport #msg {
+    order: 3;
+  }
+}
+@media (max-width: 400px) {
+  .bar#transport .ib.go .lbl {
+    display: none;
+  }
+}
 .bar .seed input {
   width: 74px;
   -moz-appearance: textfield;
@@ -1728,13 +1789,13 @@ input[type="range"] {
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 2nd (½ or 1 step above), the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
-    <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span> bars</div>
+    <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
 <div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
   <div class="chipsIn">
     <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
-    <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
+    <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span class="lbl">Generate</span></button>
     <span class="dicebox" role="group" aria-label="Energy: rolls the Beats controls"><button class="ib chaos" id="chaos" aria-label="Roll the controls" data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" id="faceIco" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"></svg></button><label class="energy" data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips.">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label></span>
     <span class="vsep" aria-hidden="true"></span>
     <button class="ib" id="undo" aria-label="Undo" disabled data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -1742,7 +1803,7 @@ input[type="range"] {
     <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
   </div>
   <div id="msg" role="status"></div>
-  <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>Reset</button>
+  <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span class="lbl">Reset</span></button>
 </div>
 <div class="ing acc" aria-label="Beats and fills">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
@@ -4363,6 +4424,7 @@ input[type="range"] {
     tipFor = el;
     tipBox.textContent = t;
     tipBox.classList.add('on');
+    el.setAttribute('aria-describedby', 'tipbox');
     const r = el.getBoundingClientRect(),
       b = tipBox.getBoundingClientRect(),
       vw = innerWidth,
@@ -4377,6 +4439,7 @@ input[type="range"] {
   }
   function hideTip() {
     clearTimeout(tipT);
+    if (tipFor) tipFor.removeAttribute('aria-describedby');
     tipFor = null;
     tipBox.classList.remove('on');
   }
@@ -4397,7 +4460,43 @@ input[type="range"] {
   });
   document.addEventListener('focusout', hideTip);
   addEventListener('scroll', hideTip, true);
-  document.addEventListener('pointerdown', hideTip);
+  // touch: press and hold shows the tip (the click that ends the hold is dropped)
+  let tipHeld = false,
+    tipX = 0,
+    tipY = 0;
+  document.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' && !tipHeld && Math.hypot(e.clientX - tipX, e.clientY - tipY) > 8) clearTimeout(tipT);
+  });
+  document.addEventListener('pointerdown', e => {
+    hideTip();
+    tipHeld = false;
+    tipX = e.clientX;
+    tipY = e.clientY;
+    const el = e.pointerType === 'touch' && e.target.closest && e.target.closest('[data-tip]');
+    if (el)
+      tipT = setTimeout(() => {
+        tipHeld = true;
+        showTip(el);
+      }, 500);
+  });
+  const tipCancel = () => {
+    if (!tipHeld) clearTimeout(tipT);
+  };
+  document.addEventListener('pointerup', tipCancel);
+  document.addEventListener('pointercancel', tipCancel);
+  document.addEventListener(
+    'click',
+    e => {
+      if (!tipHeld) return;
+      tipHeld = false;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true
+  );
+  document.addEventListener('contextmenu', e => {
+    if (tipHeld || tipFor) e.preventDefault();
+  });
   $('key').innerHTML = Array.from({ length: 14 }, (_, i) => 26 + i)
     .map(m => `<option value="${m}">${abletonName(m)}</option>`)
     .join('');
