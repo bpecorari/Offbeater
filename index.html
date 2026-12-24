@@ -357,18 +357,68 @@ input {
   grid-template-columns: minmax(0, 1fr);
 }
 .advRules {
+  margin: 8px 0 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--well);
+}
+.advRules .rh {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 22px;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.advRules .rh small {
+  font-size: 12px;
+  color: var(--mute);
+}
+.rgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.rule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.rule .rt {
+  display: flex;
   align-items: center;
-  margin: 6px 0 10px;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.rule .rt input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--acc);
+}
+.rule p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mute);
+}
+.seg.sm {
+  align-self: flex-start;
+}
+.seg.sm button {
+  height: 28px;
+  font-size: 13px;
+}
+.seg.off button[aria-pressed="true"] {
+  background: none;
+  color: var(--mute);
+  font-weight: 400;
 }
 .advRules[hidden] {
   display: none;
-}
-.advRules .nt {
-  font-size: 12px;
-  color: var(--mute);
 }
 .snote {
   font-size: 12px;
@@ -1301,15 +1351,6 @@ input[type="range"] {
   width: 18px;
   height: 18px;
 }
-select.lvl {
-  height: 28px;
-  padding: 0 26px 0 8px;
-  font-size: 13px;
-  margin-left: -6px;
-}
-select.lvl[hidden] {
-  display: none;
-}
 .why {
   background: var(--well);
   border: 1px solid var(--line);
@@ -1539,7 +1580,7 @@ select.lvl[hidden] {
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><span class="nt">Rules (always on in Simple; Stay close to the root has its own card there)</span><label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label><label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label><label class="ckr" data-tip="The farther a note sounds from the root, the less often it is drawn: the 2nd stays as likely as you set it, the octave about half. Light, medium or strong sets how hard it pulls."><input type="checkbox" id="gravity"> Stay close to the root</label><select id="gravLvl" class="lvl" aria-label="Stay close to the root strength"><option value="1">light</option><option value="2">medium</option><option value="3">strong</option></select><label class="ckr" data-tip="At most 2 notes on top (5th and up, as they sound) in a row, and never the same top note twice: the note that breaks it is drawn again from the chips of its beat that are not on top."><input type="checkbox" id="ceiling"> At most 2 notes on top</label></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>always on in Simple, where the Gravity card sets the pull</small></div><div class="rgrid"><label class="rule"><span class="rt"><input type="checkbox" id="rules"><b>Follow musical rules</b></span><p>A Leading tone resolves up, no two tensions in a row, no low 3rd right after the root, and the same note (other than the root) at most twice in a row.</p></label><label class="rule"><span class="rt"><input type="checkbox" id="keepLow"><b>Keep the line low in high keys</b></span><p>With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good.</p></label><div class="rule"><label class="rt"><input type="checkbox" id="gravity"><b>Stay close to the root</b></label><p>The farther a note sounds from the root, the less it comes. Light allows 3 notes on top (5th and up) in a row, medium and strong 2.</p><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></div></div></div><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
@@ -1764,7 +1805,6 @@ select.lvl[hidden] {
     variation: 0,
     rules: 1,
     gravity: 2,
-    ceiling: 1,
     accent: 'groove',
     art: mkArt([]),
     mode: 'simple',
@@ -1869,6 +1909,7 @@ select.lvl[hidden] {
   const TUNE = {
     freq: { rare: 0.2, sometimes: 0.5 }, // chance of a bend that is not 'always'
     slideHalfStep: 0.7, // 'both' distances: chance of ½ step (else 1 step)
+    repeatSame: 0.5, // weight of a note (other than the root) right after itself; a 3rd time is never kept
     fillContrast: 0.75, // chance the fill comes from the contrasting group (sparse/dense)
     words: [
       [95, 'always'],
@@ -2122,7 +2163,11 @@ select.lvl[hidden] {
         forceHigh = true;
       cand = keep;
     }
-    cand = cand.map(([k, w]) => [k, gravW(k, j, w)]);
+    const pk = ON('rules') ? keyOf(prev) : null;
+    cand = cand.map(([k, w]) => [
+      k,
+      gravW(k, j, w) * (k === pk && k !== 'root' && NOTE_KEYS.includes(k) ? TUNE.repeatSame : 1)
+    ]);
     const k = cand.length ? pickW(R, cand) : 'root';
     const p = cand.length ? pctOf(cand, k) : 100;
     return { x: beatOf(R, j, k, forceHigh && k === 'third'), k, p, veto, fb: !cand.length && !onlyFixed };
@@ -2175,8 +2220,15 @@ select.lvl[hidden] {
     return { b, log };
   }
   // final rules pass over the whole line (motif repeats and endings change each beat's neighbours)
+  // how many notes on top (5th and up) may follow each other: Gravity off = no limit, light 3, medium and strong 2
+  const gravLevel = () => (st.mode === 'simple' ? macroOf().gr : +st.gravity || 0);
+  const topLimit = () => [0, 3, 2, 2][gravLevel()];
+  // the note a beat starts on (a double hit counts as its first note); null = not a plain note
+  const startNote = x =>
+    typeof x === 'number' ? x : x && x.dh ? x.dh.a : x && x.s !== undefined && !x.d ? x.n || 0 : null;
   function fixAll(bars, logs, R) {
-    if (!ON('rules') && !ON('ceiling')) return;
+    const lim = topLimit();
+    if (!ON('rules') && !lim) return;
     const N = bars.length * 4,
       at = i => bars[Math.floor((((i % N) + N) % N) / 4)][(((i % N) + N) % N) % 4];
     const ok = x => x === 'skip' || (x && x.fill);
@@ -2207,21 +2259,47 @@ select.lvl[hidden] {
           pv = at(i - 1),
           nx = at(i + 1),
           j = i % 4;
-        // ceiling: at most 2 notes on top (5th and up, as they sound) in a row, and not the same top note twice;
-        // the note that breaks it is drawn again from this beat's chips that are not on top
-        if (
-          ON('ceiling') &&
+        // the same note (other than the root) at most twice in a row: the 3rd one is drawn again from this beat's
+        // chips without that note (the root is always there to fall back on)
+        const sn = startNote(x);
+        if (ON('rules') && sn !== null && sn !== 0 && startNote(pv) === sn && startNote(at(i - 2)) === sn) {
+          const alt = motifList(j)
+            .filter(([k]) => NOTE_KEYS.includes(k) && beatOf(R, j, k) !== sn)
+            .map(([k, w]) => [k, gravW(k, j, w)]);
+          const k = alt.length ? pickW(R, alt) : 'root';
+          const v = k === 'root' ? 0 : beatOf(R, j, k);
+          if (v !== sn) {
+            ch = swap(i, v, 'the same note 3 times in a row', k) || ch;
+            continue;
+          }
+        }
+        // notes on top (5th and up, as they sound): at most 2 in a row and not the same one twice (Gravity medium or
+        // strong), or at most 3 (light); the note that breaks it is drawn again from this beat's chips that are not on top
+        const tooHigh =
+          lim &&
           isHigher(x) &&
           isHigher(pv) &&
-          (isHigher(at(i - 2)) || JSON.stringify(x) === JSON.stringify(pv))
-        ) {
+          (lim === 2
+            ? isHigher(at(i - 2)) || JSON.stringify(x) === JSON.stringify(pv)
+            : isHigher(at(i - 2)) && isHigher(at(i - 3)));
+        if (tooHigh) {
           const low = motifList(j)
             .filter(([k]) => NOTE_KEYS.includes(k) && !isHigher(beatOf(R, j, k)))
             .map(([k, w]) => [k, gravW(k, j, w)]);
           const k = low.length ? pickW(R, low) : 'root';
           const v = k === 'root' ? 0 : beatOf(R, j, k);
           if (!isHigher(v)) {
-            ch = swap(i, v, isHigher(at(i - 2)) ? 'a 3rd note on top in a row' : 'the same top note twice', k) || ch;
+            ch =
+              swap(
+                i,
+                v,
+                lim === 3
+                  ? 'a 4th note on top in a row'
+                  : isHigher(at(i - 2))
+                    ? 'a 3rd note on top in a row'
+                    : 'the same top note twice',
+                k
+              ) || ch;
             continue;
           }
         }
@@ -3953,9 +4031,9 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     $('rules').checked = !!st.rules;
     $('keepLow').checked = !!st.keepLow;
     $('gravity').checked = !!st.gravity;
-    $('gravLvl').hidden = !st.gravity;
-    if (st.gravity) $('gravLvl').value = String((gravLast = +st.gravity));
-    $('ceiling').checked = !!st.ceiling;
+    if (st.gravity) gravLast = +st.gravity;
+    segSet('gravSeg', gravLast);
+    $('gravSeg').classList.toggle('off', !st.gravity);
     renderSimple();
     if (song) updateChipInfo(null, song.root, null);
   }
@@ -3972,10 +4050,10 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     ],
     [
       'gr',
-      'Stay close to the root',
-      'The farther a note sounds from the root, the less it comes',
+      'Gravity',
+      'Pulls the line back to the root: far notes come less often, fewer notes on top in a row',
       ['off', 'light', 'medium', 'strong'],
-      'The Stay close to the root rule and its strength'
+      'Stay close to the root, at the same level'
     ],
     [
       'dh',
@@ -4468,32 +4546,24 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         : 'The 5th and the 7th always stay above the root.'
     );
   });
-  [['ceiling', 'At most 2 notes on top in a row.', 'No limit on notes on top.']].forEach(([id, on, off]) =>
-    $(id).addEventListener('change', () => {
-      pushHist();
-      st[id] = $(id).checked ? 1 : 0;
-      regen(true);
-      say(st[id] ? on : off);
-    })
-  );
-  // 'Stay close to the root': the checkbox turns it on at the level shown next to it
-  $('gravity').addEventListener('change', () => {
+  // 'Stay close to the root': the checkbox turns it on at the last level; picking a level also turns it on
+  const GRAV_NAME = ['off', 'light', 'medium', 'strong'];
+  const setGravity = g => {
     pushHist();
-    st.gravity = $('gravity').checked ? gravLast : 0;
-    $('gravLvl').hidden = !st.gravity;
-    $('gravLvl').value = String(gravLast);
+    st.gravity = g;
+    if (g) gravLast = g;
+    toUI();
     regen(true);
     say(
-      st.gravity
-        ? `Stay close to the root: ${$('gravLvl').selectedOptions[0].text}.`
-        : 'Stay close to the root: off, the weights count as they are.'
+      g
+        ? `Stay close to the root: ${GRAV_NAME[g]}, ${g === 1 ? 'up to 3' : 'at most 2'} notes on top in a row.`
+        : 'Stay close to the root: off, the weights count as they are and no limit on notes on top.'
     );
-  });
-  $('gravLvl').addEventListener('change', () => {
-    pushHist();
-    st.gravity = gravLast = +$('gravLvl').value;
-    regen(true);
-    say(`Stay close to the root: ${$('gravLvl').selectedOptions[0].text}.`);
+  };
+  $('gravity').addEventListener('change', () => setGravity($('gravity').checked ? gravLast : 0));
+  $('gravSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (b) setGravity(+b.dataset.v);
   });
   // bar panel (why each beat came out like this, and change it)
   // the 'why' popover: hovering the ⓘ of a bar peeks at it (read only); clicking pins it, selects the bar and allows editing
@@ -5849,7 +5919,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     if ([0, 1, 2].includes(+s.variation) && s.variation !== undefined) o.variation = +s.variation;
     if (s.rules !== undefined) o.rules = s.rules ? 1 : 0;
     o.gravity = [0, 1, 2, 3].includes(+s.gravity) ? +s.gravity : 2;
-    o.ceiling = s.ceiling === undefined ? 1 : s.ceiling ? 1 : 0;
+    delete o.ceiling;
     o.accent = s.accent in ACCENTS ? s.accent : 'groove';
     // a saved setup from before Simple mode keeps its chips, so it opens in Advanced
     o.mode = s.mode === 'simple' || s.mode === 'advanced' ? s.mode : 'advanced';
