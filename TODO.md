@@ -11,7 +11,9 @@
   - mute/solo per layer; A/B with the previous line;
   - share link (the whole line in the URL, about 1.4 KB);
   - cleaner MIDI for Ableton (only changed bend values; the pitch-bend range CCs may show up as clip envelopes), legato and "All" drag, unique file names for edited lines;
-  - note length (tight / normal / long), root change per phrase, turnaround strength from Energy.
+  - note length (tight / normal / long), turnaround strength from Energy.
+  - (the user passed on these for now, Dec 24.)
+- **Root change per phrase (AABC / ABAB)**: investigated, not now. Easy way: notes are stored relative to the root and glides stay inside the bar, so a per-bar shift added in events() / synths / reese / labels / playsLower would do it (all A = today, seeds kept).
 - **Smarter chaos** (partly done: the Energy slider and the face). Still open:
   - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
   - keep the root on top in at least 3 of the 4 beats in full chaos too;
