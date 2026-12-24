@@ -2521,10 +2521,17 @@ input[type="range"] {
       for (let i = z - 1; i > a; i--) {
         const x = at(i);
         if (keep(Math.floor(norm(i) / 4)) || ok(x) || typeof x !== 'number' || norm(i) % 4 === 0) continue;
-        for (let t = 0; t < 8; t++) {
-          const c = makeDouble(R, norm(i) % 4);
-          if (!sameDh(c, d)) return swap(i, c, 'keeps the double hits around it different', 'double');
-        }
+        const tries = [...Array(8)].map(() => makeDouble(R, norm(i) % 4)),
+          { a: da, b: db, up } = d.dh;
+        tries.push(
+          { dh: { a: db, b: da, up } },
+          { dh: { a: da, b: da, up } },
+          { dh: { a: da, b: da + scaleStepUp(da), up } }
+        );
+        // a low one first (root to root, or root to the next step), so the limit of notes on top does not undo it
+        tries.unshift({ dh: { a: 0, b: 0, up } }, { dh: { a: 0, b: scaleStepUp(0), up } });
+        const c = tries.find(c => !sameDh(c, d) && !sameDh(c, at(z)) && !isHigher(c));
+        if (c) return swap(i, c, 'keeps the double hits around it different', 'double');
       }
       return false;
     };
@@ -3599,7 +3606,9 @@ input[type="range"] {
       [ctx, master, bodyBus, synBus, synDelay] = save;
     }
   }
-  async function renderLayer(kind) {
+  // a layer is set up synchronously from the current line (prepLayer) and rendered later (wavOf), so an export
+  // started before the line changes still renders the line it started with
+  function prepLayer(kind) {
     const sx = sixteenth(),
       len = song.bars.length * 16 * sx,
       SR = 44100,
@@ -3609,6 +3618,9 @@ input[type="range"] {
       const ev = events(song);
       ({ pluck: ev.pl, dive: ev.dv, body: ev.cp })[kind].forEach(n => noteVoice(n, kind, 0, sx));
     });
+    return { oc, CH, SR };
+  }
+  async function wavOf({ oc, CH, SR }) {
     const buf = await oc.startRendering(),
       ch = [...Array(CH)].map((_, c) => buf.getChannelData(c)),
       N = ch[0].length,
@@ -4136,7 +4148,20 @@ input[type="range"] {
     }
     return out;
   }
+  let dlBusy = false;
   async function download() {
+    if (dlBusy) return;
+    dlBusy = true;
+    $('dl').disabled = true;
+    try {
+      await doDownload();
+    } finally {
+      dlBusy = false;
+      $('dl').disabled = false;
+    }
+  }
+  async function doDownload() {
+    // everything that reads the line happens before the first await (the audio is only rendered after)
     const base = `Offbeater_${abletonName(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}`;
     const sixteen = (60 / st.bpm / 4) * 1000;
     const txt = `Offbeater - full on bassline generator\nRoot ${noteLabel(song.root)} (Ableton name) | ${st.bpm} BPM | ${song.bars.length} bars | seed ${st.seed}\n\n${base}_bend.mid: notes + pitch bend. Set the synth pitch bend range to +-12.\n${base}_legato.mid: slides as overlapping notes. Synth in Mono + Legato, linear glide with constant time:\n  ${diveInfo(events(song).dv, sixteen)}\n  (in legato, the upper note is released when the glide starts; set the synth glide for each shape)\n${
@@ -4146,21 +4171,27 @@ input[type="range"] {
             .join('\n')
         : '  (no slides from above in this line)'
     }\nScoops from below, rises at the end and octave drops come out as pitch bend in both files.\n\nMIDI octave: ${st.mOct ? '+' + st.mOct : '0'} (the root shows as ${abletonName(song.root + 12 * (st.mOct || 0))} in Ableton).\n\n${base}_line.wav${events(song).dv.length ? ` and ${base}_dive.wav` : ''}: the exact preview sound (same synth, same octave as the preview, root ${abletonName(song.root)}), no kick, hat or compressor. 44.1 kHz, 16 bit, mono, exact loop length: drag into Ableton with Warp on at the project tempo.\n${st.body ? `\n${base}_body.wav (stereo) and the Body track in the MIDI files: body layer. One note per beat, kick to kick, always on the root. In the preview the sidechain breath is in the envelope: silent during the kick, then a ~150 ms rise. Preview sound: 2 detuned saws (-7 and +7 cents) spread in stereo + a centered triangle, 130 Hz high-pass and 24 dB low-pass around 750 Hz. To play the MIDI: synth with light unison, the same filters and kick sidechain (or ~150 ms attack).\n` : ''}`;
-    say('Rendering the preview audio…');
+    const midB = midiFile(false),
+      midL = midiFile(true),
+      hasDive = events(song).dv.length > 0;
     let wl, wm, wc;
     try {
-      wl = await renderLayer('pluck');
-      wm = await renderLayer('dive');
-      if (st.body) wc = await renderLayer('body');
+      const pl = prepLayer('pluck'),
+        pd = hasDive ? prepLayer('dive') : null,
+        pb = st.body ? prepLayer('body') : null;
+      say('Rendering the preview audio…');
+      wl = await wavOf(pl);
+      if (pd) wm = await wavOf(pd);
+      if (pb) wc = await wavOf(pb);
     } catch (e) {
       say('Could not render audio in this browser.');
       return;
     }
     const data = zip([
-      [base + '_bend.mid', midiFile(false)],
-      [base + '_legato.mid', midiFile(true)],
+      [base + '_bend.mid', midB],
+      [base + '_legato.mid', midL],
       [base + '_line.wav', wl],
-      ...(events(song).dv.length ? [[base + '_dive.wav', wm]] : []),
+      ...(wm ? [[base + '_dive.wav', wm]] : []),
       ...(wc ? [[base + '_body.wav', wc]] : []),
       ['README.txt', new TextEncoder().encode(txt)]
     ]);
