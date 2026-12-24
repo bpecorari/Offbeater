@@ -3608,6 +3608,8 @@ input[type="range"] {
     phrydom: 'Phrygian dominant'
   };
   const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.pent;
+  // the note that gives each scale its colour (it gets a long note now and then, resolving by step)
+  const LEAD_COLOR = { pent: 3, minor: 8, dorian: 9, phrygian: 1, phrydom: 4 };
   // the nearest note of the melody's scale (the lower one on a tie), in any octave
   const snapLS = iv => {
     const o = Math.floor(iv / 12) * 12,
@@ -3675,8 +3677,14 @@ input[type="range"] {
         nb = pick(r, nbs),
         lp = a ? 12 : pick(r, lps),
         mot = shape.map(c => (c === 'A' ? a : c === 'N' ? nb : lp)),
-        // the repeat ends open (the 5th or the 7th) when the motif ends on the root
-        open = mot.map((d, k) => (k === mot.length - 1 && (d === 0 || d === 12) ? pick(r, [7, 10]) : d)),
+        // the repeat ends open: on the 5th or the 7th when the motif ends on the root, else a scale step away
+        open = mot.map((d, k) =>
+          k < mot.length - 1
+            ? d
+            : d === 0 || d === 12
+              ? pick(r, [7, 10])
+              : lsIv(lsIndex(d) + (lsIv(lsIndex(d) + 1) <= 12 ? 1 : -1))
+        ),
         // the varied bar: the same rhythm, the motif moved 2 or 3 scale steps up (or down when it already reaches the
         // octave), never the motif itself; a second version for the phrases that end on a turnaround
         top = Math.max(...mot),
@@ -3692,21 +3700,116 @@ input[type="range"] {
         varB = vars.find(v => v.join() !== varA.join()) || varA,
         // the resolution: the start of the motif, then a long root from beat 3
         head = rh.filter(([st]) => st < 8).slice(0, 2),
-        closeIv = a && lp === 12 ? 12 : 0;
+        closeIv = a && lp === 12 ? 12 : 0,
+        // the cadence lands by step: if the head already ends on the closing root, its last note becomes a neighbour
+        headIv = head.map((_, k) =>
+          k === head.length - 1 && mot[k] === closeIv ? lsIv(lsIndex(closeIv) + (closeIv ? -1 : 1)) : mot[k]
+        );
+      // Life over the loop, from a separate random stream (the 4-bar phrase itself stays as it was): the first
+      // phrase is the hook as it is; the next phrases may give a long note to the scale's colour note; the second
+      // half of every 16 bars answers with one surprise per phrase (an anticipation, a higher peak, a dropped note,
+      // a delayed resolution) and rare ornaments; phrase ends may lead into the next phrase with a pickup.
+      const life = rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed).lead * 7919 + 99991),
+        inRange = d => d >= -2 && d <= 14,
+        up1 = d => lsIv(lsIndex(d) + 1),
+        dn1 = d => lsIv(lsIndex(d) - 1),
+        color = LEAD_COLOR[st.leadScale] ?? 3,
+        // per phrase: colour note (bar 2 or 3), pickup at its end; per 16-bar cycle: which surprises are on
+        plan = [...Array(Math.ceil(N / 4))].map(() => ({
+          color: life() < 0.5 ? (life() < 0.5 ? 1 : 2) : -1,
+          pickup: life() < 0.5,
+          orn: life()
+        })),
+        surprise = [...Array(Math.ceil(N / 16))].map(() => ({
+          9: life() < 0.75,
+          10: life() < 0.75,
+          13: life() < 0.75,
+          15: true
+        }));
       for (let b = 0; b < N; b++) {
         const q = b % 4,
-          alt = synTurn(b - q + 3, N),
-          notes =
-            q === 3
-              ? [...head.map(([st, len], k) => [st, len, mot[k]]), [8, 7.5, closeIv]]
-              : rh.map(([st, len], k) => [st, len, (q === 0 ? mot : q === 1 ? open : alt ? varB : varA)[k]]);
+          ph = Math.floor(b / 4),
+          c16 = b % 16,
+          answer = N >= 16 && c16 >= 8,
+          S16 = surprise[Math.floor(b / 16)] || {},
+          alt = synTurn(b - q + 3, N);
+        // the bar: [start step, length, interval above the lead base]
+        let notes =
+          q === 3
+            ? [...head.map(([st, len], k) => [st, len, headIv[k]]), [8, 7.5, closeIv]]
+            : rh.map(([st, len], k) => [st, len, (q === 0 ? mot : q === 1 ? open : alt ? varB : varA)[k]]);
+        // the colour note: from the second phrase on, the long note of bar 2 or 3 starts on it and resolves by step
+        if (ph >= 1 && plan[ph].color === q) {
+          const k = notes.reduce((m, n, i) => (n[1] > notes[m][1] ? i : m), 0),
+            [st, len, d] = notes[k];
+          if (len >= 4) {
+            const c = [color - 12, color, color + 12].reduce((x, y) => (Math.abs(y - d) < Math.abs(x - d) ? y : x)),
+              to = [up1(c), dn1(c)].reduce((x, y) => (Math.abs(y - d) < Math.abs(x - d) ? y : x));
+            if (inRange(c) && inRange(to) && c !== d)
+              notes.splice(
+                k,
+                1,
+                [st, Math.floor(len / 2), c],
+                [st + Math.floor(len / 2), len - Math.floor(len / 2), to]
+              );
+          }
+        }
+        if (answer) {
+          // the answer half: one surprise per phrase, where the ear expects the copy
+          if (c16 === 9 && S16[9] && notes.length > 1 && notes[1][0] - 1 > notes[0][0])
+            notes[1] = [notes[1][0] - 1, notes[1][1] + 1, notes[1][2]];
+          if (c16 === 10 && S16[10]) {
+            const top = Math.max(...notes.map(n => n[2])),
+              k = notes.findIndex(n => n[2] === top),
+              hi = up1(top);
+            if (hi <= 14) notes[k] = [notes[k][0], notes[k][1], hi];
+          }
+          if (c16 === 13 && S16[13] && notes.length >= 3) notes.splice(notes.length - 2, 1);
+          if (c16 === 15 && S16[15] && q === 3) {
+            const last = notes[notes.length - 1],
+              nb = up1(last[2]) <= 14 ? up1(last[2]) : dn1(last[2]);
+            notes.splice(notes.length - 1, 1, [8, 1, nb], [9, 6.5, last[2]]);
+          }
+          // a rare ornament in the answer bars (never on the cadence): a passing note in a leap, or a grace above a
+          // long note
+          if ((q === 1 || q === 2) && plan[ph].orn < 0.4 && notes.length < 5) {
+            const k = notes.findIndex(
+              (n, i) => i < notes.length - 1 && Math.abs(notes[i + 1][2] - n[2]) >= 5 && n[1] >= 2
+            );
+            if (k >= 0) {
+              const [st, len, d] = notes[k],
+                nx = notes[k + 1],
+                pass = nx[2] > d ? up1(d) : dn1(d),
+                at = Math.min(st + len, nx[0]) - 1;
+              if (at > st && inRange(pass)) notes.splice(k + 1, 0, [at, 1, pass]);
+            } else {
+              const g = notes.findIndex((n, i) => n[1] >= 4 && i > 0 && n[0] - 1 > notes[i - 1][0]);
+              if (g > 0 && inRange(up1(notes[g][2]))) notes.splice(g, 0, [notes[g][0] - 1, 1, up1(notes[g][2])]);
+            }
+          }
+        }
+        // a pickup into the next phrase: the long last note ends earlier and a step leads into the motif's first note
+        if (q === 3 && plan[ph].pickup && b + 1 < N && !synTurn(b, N)) {
+          const last = notes[notes.length - 1],
+            tgt = mot[0],
+            pk = inRange(dn1(tgt)) ? dn1(tgt) : up1(tgt);
+          if (last[0] + 2 <= 14) {
+            notes[notes.length - 1] = [last[0], 14.5 - last[0], last[2]];
+            notes.push([15, 1, pk]);
+          }
+        }
+        notes = notes.sort((x, y) => x[0] - y[0]).filter((n, i, a) => !i || n[0] !== a[i - 1][0]);
+        // dynamics: the repeat softer, the variation stronger, the cadence in between; the first note leads, short notes
+        // on the 'e' and 'a' 16ths are lighter (ghosts); a small seeded wobble
+        const role = [0.9, 0.8, 1, 0.85][q];
         notes.forEach(([st, len, d], k) => {
-          const nx = k + 1 < notes.length ? notes[k + 1][0] : 16;
+          const nx = k + 1 < notes.length ? notes[k + 1][0] : 16,
+            acc = role * (k === 0 ? 1.1 : 1) * (st % 2 && len < 3 ? 0.72 : 1) * (0.94 + 0.12 * life());
           ev.lead.push({
             s: b * 16 + st,
             e: b * 16 + Math.min(st + len, nx),
             p: R + 24 + d,
-            acc: k === 0 ? 1 : len >= 4 ? 0.9 : 0.8
+            acc: Math.max(0.4, Math.min(1.1, acc))
           });
         });
       }
@@ -3775,8 +3878,9 @@ input[type="range"] {
     o.frequency.value = o2.frequency.value = hz(p);
     f.type = 'lowpass';
     f.Q.value = 2;
-    f.frequency.setValueAtTime(3600, t);
-    f.frequency.exponentialRampToValueAtTime(900, t + 0.25);
+    // the accent opens the filter too, so dynamics change the tone and not only the level
+    f.frequency.setValueAtTime(1600 + 2600 * acc, t);
+    f.frequency.exponentialRampToValueAtTime(700 + 300 * acc, t + 0.25);
     hp.type = 'highpass';
     hp.frequency.value = 160;
     g.gain.setValueAtTime(0.0001, t);
@@ -3787,7 +3891,7 @@ input[type="range"] {
     o2.connect(f);
     f.connect(hp);
     hp.connect(g);
-    g.connect(out.s);
+    g.connect(out.l);
     g.connect(out.d);
     o.start(t);
     o2.start(t);
@@ -3833,11 +3937,13 @@ input[type="range"] {
       O = T - b * 16 * sx,
       lv = synGain();
     // sidechain breath with the kick, like the reese layer: on the dry sound and on what goes into the echo
-    [out.s, out.d].forEach(g => {
+    // the lead (out.l) breathes less, so its notes on the kick keep their attack
+    [out.s, out.d, out.l].forEach(g => {
+      const depth = g === out.l ? 0.6 : 0.25;
       for (let j = 0; j < 4; j++) {
         const t0 = T + j * 4 * sx;
         if (kickOn) {
-          g.gain.setValueAtTime(lv * 0.25, t0);
+          g.gain.setValueAtTime(lv * depth, t0);
           g.gain.linearRampToValueAtTime(lv, t0 + Math.min(0.16, 3 * sx));
         } else g.gain.setValueAtTime(lv, t0);
       }
@@ -3858,7 +3964,7 @@ input[type="range"] {
         g.connect(to);
         return g;
       },
-      out = { m: bus(master), s: bus(synBus), d: bus(synDelay), r: null, rp: null };
+      out = { m: bus(master), s: bus(synBus), l: bus(synBus), d: bus(synDelay), r: null, rp: null };
     if (st.reese) {
       // the reese spread: left saw, right saw, centered triangle
       out.r = bus(reeseIn);
@@ -3870,7 +3976,7 @@ input[type="range"] {
       });
     }
     scheduleBarNow(b, T, out);
-    sched.push({ T, b, outs: [out.m, out.s, out.d, out.r].filter(Boolean) });
+    sched.push({ T, b, outs: [out.m, out.s, out.l, out.d, out.r].filter(Boolean) });
   }
   function scheduleBarNow(b, T, out) {
     // events are cached by draw(), which runs after every change; recompute only if the song object changed
