@@ -398,7 +398,7 @@ input {
 }
 .rgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 10px;
 }
 .rule {
@@ -430,6 +430,34 @@ input {
 }
 .seg.sm {
   align-self: flex-start;
+}
+.rule.wide {
+  grid-column: span 2;
+}
+.subr {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 12px;
+}
+.subr .ck {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.subr input {
+  accent-color: var(--acc);
+  margin: 0;
+}
+.subr .ck:has(input:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 700px) {
+  .rule.wide {
+    grid-column: auto;
+  }
 }
 .seg.sm button {
   height: 28px;
@@ -1668,7 +1696,7 @@ input[type="range"] {
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>always on in Simple, where the Gravity card sets the pull</small></div><div class="rgrid"><label class="rule"><span class="rt"><input type="checkbox" id="rules"><b>Follow musical rules</b></span><p>A Leading tone resolves up, no two tensions in a row, no low 3rd right after the root, and the same note (other than the root) at most twice in a row.</p></label><label class="rule"><span class="rt"><input type="checkbox" id="keepLow"><b>Keep the line low in high keys</b></span><p>With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good.</p></label><div class="rule"><label class="rt"><input type="checkbox" id="gravity"><b>Stay close to the root</b></label><p>Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2.</p><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></div></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>always on in Simple, where the Gravity card sets the pull</small></div><div class="rgrid"><div class="rule wide"><label class="rt"><input type="checkbox" id="rules"><b>Follow musical rules</b></label><div class="subr" id="subRules"></div></div><label class="rule"><span class="rt"><input type="checkbox" id="keepLow"><b>Keep the line low in high keys</b></span><p>With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good.</p></label><div class="rule"><label class="rt"><input type="checkbox" id="gravity"><b>Stay close to the root</b></label><p>Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2.</p><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></div></div></div><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
@@ -1893,6 +1921,7 @@ input[type="range"] {
     ch: [[], [], [], []],
     variation: 0,
     rules: 1,
+    rr: { lead: 1, tens: 1, third: 1, rep: 1, slide: 1 },
     gravity: 2,
     accent: 'groove',
     energy: 2,
@@ -2028,6 +2057,19 @@ input[type="range"] {
   // roots from A#0 up (58 Hz+): the 5th and 7th drop an octave (when keepLow is on) so the line stays low
   // rule switches: all on in Simple mode; in Advanced each one has its checkbox
   const ON = k => st.mode === 'simple' || !!st[k];
+  // the musical rules, one by one (Advanced can turn each off; the main checkbox turns them all off)
+  const RULES = [
+    ['lead', 'Resolve the Leading tone', 'It goes up to the root or higher, and only where the next beat can do that'],
+    [
+      'tens',
+      'No two tensions in a row',
+      'The 2nd, a low 3rd and the Leading tone never right after one another (the same 2nd twice is fine)'
+    ],
+    ['third', 'No low 3rd after the root', 'Right after the root a low 3rd gets muddy: it moves up an octave'],
+    ['rep', "Don't repeat a note", 'The same note (other than the root) at most twice in a row, and less likely twice'],
+    ['slide', 'Slides start in the scale', 'A slide from above starts on a note of the lead scale']
+  ];
+  const RULE = k => ON('rules') && (st.mode === 'simple' || (st.rr || {})[k] !== 0);
   const playsLower = R => ON('keepLow') && R >= 34;
   const effIv = (x, R) => (playsLower(R) && typeof x === 'number' && x >= 7 && x < 12 ? x - 12 : x);
   const SCALES = {
@@ -2106,7 +2148,7 @@ input[type="range"] {
   const applyArt = (b, j, a) => {
     if ((a === 's1' || a === 's2') && typeof b[j] === 'number') {
       let s = a === 's1' ? 1 : 2;
-      if (ON('rules') && !inScale(b[j] + s) && inScale(b[j] + 3 - s)) s = 3 - s;
+      if (RULE('slide') && !inScale(b[j] + s) && inScale(b[j] + 3 - s)) s = 3 - s;
       b[j] = b[j] ? { s, n: b[j] } : { s };
       return '';
     }
@@ -2242,29 +2284,39 @@ input[type="range"] {
           continue;
         }
         // the Leading tone resolves up: half a step to the root (the classic resolution) or a jump to a higher note
-        if (needUp && k !== 'root' && !isHigherKey(k, j)) {
+        if (RULE('lead') && needUp && k !== 'root' && !isHigherKey(k, j)) {
           veto.push([k, 'a Leading tone has to resolve up (to the root or higher)']);
           continue;
         }
-        if (k === 'leading' && isTension(prev)) {
+        if (RULE('tens') && k === 'leading' && isTension(prev)) {
           veto.push([k, 'two tensions in a row']);
           continue;
         }
-        if (k === 'leading' && nextList && !nextList.some(([x]) => x === 'root' || isHigherKey(x, (j + 1) % 4))) {
+        if (
+          RULE('lead') &&
+          k === 'leading' &&
+          nextList &&
+          !nextList.some(([x]) => x === 'root' || isHigherKey(x, (j + 1) % 4))
+        ) {
           veto.push([k, 'the next beat has nothing to resolve to (root or higher)']);
           continue;
         }
-        if (k === 'third' && cc(j, 'third_reg') === 'low' && (isRoot(prev) || isTension(prev))) {
+        const lowAfter = (isRoot(prev) && RULE('third')) || (isTension(prev) && RULE('tens'));
+        if (k === 'third' && cc(j, 'third_reg') === 'low' && lowAfter) {
           veto.push([k, isRoot(prev) ? 'a low 3rd right after the root gets muddy' : 'two tensions in a row']);
           continue;
         }
         keep.push(pr);
       }
-      if (ON('rules') && hasK(cand, 'third') && cc(j, 'third_reg') === 'random' && (isRoot(prev) || isTension(prev)))
+      if (
+        hasK(cand, 'third') &&
+        cc(j, 'third_reg') === 'random' &&
+        ((isRoot(prev) && RULE('third')) || (isTension(prev) && RULE('tens')))
+      )
         forceHigh = true;
       cand = keep;
     }
-    const pk = ON('rules') ? keyOf(prev) : null;
+    const pk = RULE('rep') ? keyOf(prev) : null;
     cand = cand.map(([k, w]) => [
       k,
       gravW(k, j, w, prev) * (k === pk && k !== 'root' && NOTE_KEYS.includes(k) ? TUNE.repeatSame : 1)
@@ -2363,7 +2415,7 @@ input[type="range"] {
         // the same note (other than the root) at most twice in a row: the 3rd one is drawn again from this beat's
         // chips without that note (the root is always there to fall back on)
         const sn = startNote(x);
-        if (ON('rules') && sn !== null && sn !== 0 && startNote(pv) === sn && startNote(at(i - 2)) === sn) {
+        if (RULE('rep') && sn !== null && sn !== 0 && startNote(pv) === sn && startNote(at(i - 2)) === sn) {
           const alt = motifList(j)
             .filter(([k]) => NOTE_KEYS.includes(k) && beatOf(R, j, k) !== sn)
             .map(([k, w]) => [k, gravW(k, j, w, pv)]);
@@ -2406,15 +2458,15 @@ input[type="range"] {
         }
         if (!ON('rules')) continue;
         // two tensions in a row are swapped, but the same 2nd twice is fine
-        if (isTension(x) && isTension(pv) && !(x === secondIv() && pv === secondIv())) {
+        if (RULE('tens') && isTension(x) && isTension(pv) && !(x === secondIv() && pv === secondIv())) {
           ch = swap(i, 0, 'two tensions in a row', 'root') || ch;
           continue;
         }
-        if (x === -1 && !isRoot(nx) && !isHigher(nx) && !ok(nx)) {
+        if (RULE('lead') && x === -1 && !isRoot(nx) && !isHigher(nx) && !ok(nx)) {
           ch = swap(i, 0, 'the next beat does not resolve up (root or higher)', 'root') || ch;
           continue;
         }
-        if (x === thirdIv() && isRoot(pv)) {
+        if (RULE('third') && x === thirdIv() && isRoot(pv)) {
           ch =
             (cc(j, 'third_reg') === 'low'
               ? swap(i, 0, 'a low 3rd right after the root gets muddy', 'root')
@@ -4135,6 +4187,10 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     segSet('accentSeg', st.accent || 'groove');
     showEnergy();
     $('rules').checked = !!st.rules;
+    $('subRules').innerHTML = RULES.map(
+      ([k, n, d]) =>
+        `<label class="ck" data-tip="${d}"><input type="checkbox" data-rr="${k}"${(st.rr || {})[k] !== 0 ? ' checked' : ''}${st.rules ? '' : ' disabled'}>${n}</label>`
+    ).join('');
     $('keepLow').checked = !!st.keepLow;
     $('gravity').checked = !!st.gravity;
     if (st.gravity) gravLast = +st.gravity;
@@ -4638,12 +4694,22 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
   $('rules').addEventListener('change', () => {
     pushHist();
     st.rules = $('rules').checked ? 1 : 0;
+    toUI();
     regen(true);
     say(
       st.rules
         ? 'Musical rules on: bad combinations are left out.'
         : 'Musical rules off: the draw follows the weights only.'
     );
+  });
+  $('subRules').addEventListener('change', e => {
+    const k = e.target.dataset.rr;
+    if (!k) return;
+    pushHist();
+    st.rr = { ...st.rr, [k]: e.target.checked ? 1 : 0 };
+    regen(true);
+    const R = RULES.find(x => x[0] === k);
+    say(`${R[1]}: ${e.target.checked ? 'on' : 'off'}. ${R[2]}.`);
   });
   $('keepLow').addEventListener('change', () => {
     pushHist();
@@ -6071,6 +6137,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     delete o.turnEvery;
     if ([0, 1, 2].includes(+s.variation) && s.variation !== undefined) o.variation = +s.variation;
     if (s.rules !== undefined) o.rules = s.rules ? 1 : 0;
+    o.rr = Object.fromEntries(RULES.map(([k]) => [k, (s.rr || {})[k] === 0 ? 0 : 1]));
     o.gravity = [0, 1, 2, 3].includes(+s.gravity) ? +s.gravity : 2;
     delete o.ceiling;
     o.accent = s.accent in ACCENTS ? s.accent : 'groove';

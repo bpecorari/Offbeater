@@ -93,6 +93,10 @@ function run(){
     const sn=x=>typeof x==='number'?x:x&&x.dh?x.dh.a:null;let bad=0,two=0;
     for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const a=sn(q[i]),b=sn(q[(i-1+q.length)%q.length]),c=sn(q[(i-2+q.length)%q.length]);if(a&&a===b){two++;if(a===c)bad++}}}
     O.setState({variation:0,ch:null});return (bad===0&&two>0)||`${bad} runs of 3 (${two} of 2)`});
+  check('Each musical rule can be turned off on its own',()=>{const base={gravity:0,variation:2,rules:1,scale:'phr',ch:[0,1,2,3].map(()=>[{k:'second',v:0,w:90},{k:'root',v:0,w:10}]),end:{fill:'0'},locked:[]};
+    const runs=rr=>{O.setState({...base,rr});let n=0;for(let sd=1;sd<=30;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=2;i<q.length;i++)if(q[i]===1&&q[i-1]===1&&q[i-2]===1)n++}return n};
+    const on=runs({lead:1,tens:1,third:1,rep:1,slide:1}),off=runs({lead:1,tens:1,third:1,rep:0,slide:1});O.setState({variation:0,rr:{lead:1,tens:1,third:1,rep:1,slide:1}});
+    return (on===0&&off>0)||`runs of three 2nds: rule on ${on}, off ${off}`});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
