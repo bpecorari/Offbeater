@@ -2817,10 +2817,12 @@ input[type="range"] {
         pl.push(n);
       });
     });
-    // body layer: one note per beat (kick to kick), always on the root; the sidechain breath is in the envelope
+    // body layer: one note per beat (kick to kick), always on the root; the sidechain breath is in the envelope.
+    // It rests with the line (Density gaps and Rest chips), or the gap would not be heard.
     const cp = [];
     for (let b = 0; b < sg.bars.length; b++)
-      for (let k = 0; k < 4; k++) cp.push({ s: b * 16 + k * 4, e: b * 16 + k * 4 + 3.9, p: R, body: 1 });
+      for (let k = 0; k < 4; k++)
+        if (sg.bars[b][k] !== 'rest') cp.push({ s: b * 16 + k * 4, e: b * 16 + k * 4 + 3.9, p: R, body: 1 });
     accentNotes(sg, pl, dv, cp);
     return { pl, dv, cp };
   }
