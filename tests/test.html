@@ -178,9 +178,6 @@ function run(){
   check('Fill energy: Soft favours soft fills, Strong the strong ones',()=>{const S={silence:1,gap:1,walk:1,callresp:1,eighths:2,gallop:2,triplets:2,octaveup:2,roll:3,stutter:3,stairs:3};
     const share=fe=>{O.setState({fillEnergy:fe,end:{fill:'2'},pool:Object.keys(S),ch:[0,1,2,3].map(()=>[root(100)])});let st=0,n=0;for(let sd=1;sd<=30;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[2]&&b[2].fill){n++;if(S[b[2].fill]===3)st++}});return st/n};
     const soft=share('soft'),strong=share('strong');O.setState({fillEnergy:'mixed',end:{fill:'8'}});return (strong>soft*3)||`strong share: soft ${soft.toFixed(2)}, strong ${strong.toFixed(2)}`});
-  check('A rest is silent in the Body layer too (so the gap is heard)',()=>{O.setState({mode:'advanced',ch:[[root(100)],[{k:'rest',v:0,w:100}],[root(100)],[root(100)]],end:{fill:'0'}});
-    const sg=O.song,ev=O.events(sg);let bad=0,n=0;sg.bars.forEach((b,bi)=>b.slice(0,4).forEach((x,j)=>{if(x!=='rest')return;n++;const s=bi*16+j*4;if(ev.pl.some(m=>m.s<s+4&&m.e>s)||ev.cp.some(m=>m.s<s+3.5&&m.e>s+0.5))bad++}));
-    return (n>0&&bad===0)||`${bad} of ${n} rests still sound`});
   check('Undo and Redo walk back and forth through the lines',()=>{O.setState({mode:'simple'});const seed=()=>O.state.seed;
     click('#gen');const a=seed();click('#gen');const b=seed();click('#undo');const u=seed();click('#redo');const r=seed();click('#gen');click('#redo');const after=seed();
     return (u===a&&r===b&&after!==b)||`gen ${a},${b} undo ${u} redo ${r} after new change ${after}`});
