@@ -2437,24 +2437,33 @@ input[type="range"] {
   }
   // Dives (Simple): drawn bar by bar, not at fixed places. A dive takes beat 1, a rise beat 3 (never in a fill bar);
   // phrase starts are twice as likely and two bars in a row never both get one. Chance per bar by level:
-  // dives rare 12% / some 22% / lots 35%, rises half of that from 'some' up.
+  // dives rare 12% / some 22% / lots 35%, rises half of that from 'some' up; from 'some' up a dive bar also gets
+  // the rise on beat 3 30% / 45% of the time.
   const diveLevel = () => (st.mode === 'simple' ? macroOf().dv || 0 : 0);
   function addDives(bars, logs, R, keep) {
     const lv = diveLevel();
     if (!lv) return;
     const pD = [0, 0.12, 0.22, 0.35][lv],
       pR = [0, 0, 0.11, 0.18][lv],
+      pPair = [0, 0, 0.3, 0.45][lv],
       PL = phraseLen();
     let last = -2;
     bars.forEach((bar, b) => {
       if (keep(b) || b - last < 2) return;
       const boost = b % PL === 0 ? 2 : 1;
+      const canRise = pR && !(bar[2] && bar[2].fill);
       if (R() < pD * boost) {
         bar[0] = beatOf(R, 0, 'dive');
         if (bar[4]) bar[4][0] = '';
         if (logs[b]) logs[b][0] = { src: 'dives', k: 'dive', p: null, veto: [] };
         last = b;
-      } else if (pR && !(bar[2] && bar[2].fill) && R() < pR * boost) {
+        // the classic pair: dive on beat 1 and a rise on beat 3 of the same bar
+        if (canRise && R() < pPair) {
+          bar[2] = makeRise(R, 2);
+          if (bar[4]) bar[4][2] = '';
+          if (logs[b]) logs[b][2] = { src: 'dives', k: 'rise', p: null, veto: [] };
+        }
+      } else if (canRise && R() < pR * boost) {
         bar[2] = makeRise(R, 2);
         if (bar[4]) bar[4][2] = '';
         if (logs[b]) logs[b][2] = { src: 'dives', k: 'rise', p: null, veto: [] };
