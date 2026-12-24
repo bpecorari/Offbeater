@@ -730,10 +730,125 @@ input {
     flex-wrap: wrap;
   }
 }
+
+/* ---- layout pass: header, sticky transport, section titles ---- */
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 4px 4px 10px;
+}
+header.top .exp {
+  width: auto;
+  border: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header.top .exp .xl {
+  font-size: 12px;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+header.top .ib.wide,
+header.top .drag {
+  height: 36px;
+}
+header.top .seg button {
+  height: 34px;
+}
+header.top .mini {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.bar#transport {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  margin-bottom: 12px;
+}
+.bar#transport .chipsIn {
+  flex-wrap: nowrap;
+}
+.bar#transport #msg {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 760px) {
+  .bar#transport {
+    flex-wrap: wrap;
+  }
+  .bar#transport #msg {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+  .bar#transport .chipsIn {
+    flex-wrap: wrap;
+  }
+}
+.bar .seed input {
+  width: 74px;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.bar .seed input::-webkit-inner-spin-button,
+.bar .seed input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.sechead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 0;
+}
+.sechead h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.sechead .rst {
+  order: 0;
+  margin: 0;
+}
+.tb.det {
+  margin-left: 10px;
+  height: 26px;
+  font-size: 12px;
+  vertical-align: middle;
+}
+.simple.brief .mac p {
+  display: none;
+}
+.simple.brief .mac {
+  min-height: 0;
+}
 </style>
 <div class="wrap">
-<div class="bar" role="toolbar" aria-label="Transport and export">
+<header class="top">
   <div class="brand"><b>Offbeater</b><span>full on bassline generator · offbeat · slides into the kick</span></div>
+  <div class="exp" role="group" aria-label="Export"><span class="xl">Export</span>
+    <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
+    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, dive and body separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
+    <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
+  </div>
+</header>
+<div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
   <div class="chipsIn">
     <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
@@ -744,14 +859,8 @@ input {
     <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
     <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
   </div>
-  <div class="sep" aria-hidden="true"></div>
-  <div class="exp"><span class="xl">Export</span>
-    <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
-    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, dive and body separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
-    <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
-  </div>
+  <div id="msg" role="status"></div>
 </div>
-<div id="msg" role="status"></div>
 <style>
 .roll {
   background: var(--dev);
@@ -1399,8 +1508,7 @@ input[type="range"] {
   color: var(--ink);
 }
 </style>
-<div class="dev topset"><div class="main" aria-label="Song settings">
-    <button type="button" class="txt rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes.">↺ Reset all</button>
+<div class="dev topset"><div class="sechead"><h2>Settings</h2><button type="button" class="txt rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes.">↺ Reset all</button></div><div class="main" aria-label="Song settings">
     <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
@@ -1421,7 +1529,7 @@ input[type="range"] {
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><span class="nt">Rules (always on in Simple)</span><label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label><label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label><label class="ckr" data-tip="The farther a note sounds from the root, the less often it is drawn: the 2nd stays as likely as you set it, the octave about half. In Simple mode Movement sets how strong this pull is."><input type="checkbox" id="gravity"> Stay close to the root</label><label class="ckr" data-tip="At most 2 notes on top (5th and up, as they sound) in a row, and never the same top note twice: the note that breaks it is drawn again from the chips of its beat that are not on top."><input type="checkbox" id="ceiling"> At most 2 notes on top</label></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><span class="nt">Rules (always on in Simple)</span><label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label><label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label><label class="ckr" data-tip="The farther a note sounds from the root, the less often it is drawn: the 2nd stays as likely as you set it, the octave about half. In Simple mode Movement sets how strong this pull is."><input type="checkbox" id="gravity"> Stay close to the root</label><label class="ckr" data-tip="At most 2 notes on top (5th and up, as they sound) in a row, and never the same top note twice: the note that breaks it is drawn again from the chips of its beat that are not on top."><input type="checkbox" id="ceiling"> At most 2 notes on top</label></div><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
@@ -4007,6 +4115,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     segSet('modeSeg', simple ? 'simple' : 'advanced');
     $('cols').hidden = simple;
     $('advRules').hidden = simple;
+    $('details').hidden = !simple;
     el.hidden = !simple;
     $('beatsHelp').textContent = simple
       ? 'six controls build the chips; Advanced shows and edits them'
@@ -4025,6 +4134,22 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these six.'
       : '';
   }
+  let details = false;
+  try {
+    details = localStorage.getItem('offbeater_details') === '1';
+  } catch (e) {}
+  const showDetails = () => {
+    $('details').setAttribute('aria-pressed', details);
+    $('simple').classList.toggle('brief', !details);
+  };
+  $('details').addEventListener('click', () => {
+    details = !details;
+    try {
+      localStorage.setItem('offbeater_details', details ? '1' : '0');
+    } catch (e) {}
+    showDetails();
+  });
+  showDetails();
   $('modeSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
     if (!b || b.dataset.v === st.mode) return;
@@ -5315,7 +5440,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     return false;
   }
   svg.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (e.key !== 'Enter') return;
     const t = e.target;
     e.preventDefault();
     e.stopPropagation();
@@ -5470,6 +5595,20 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     snap();
     say('All bars unlocked.');
   };
+  // Space always plays/stops, wherever the focus is (only typing in a text box keeps its space)
+  window.addEventListener(
+    'keydown',
+    e => {
+      if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|email|url)$/.test(t.type))))
+        return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) play();
+    },
+    true
+  );
   // shortcuts: Space play/stop · G generate · Shift+G surprise · R re-roll bar · Shift+R re-roll phrase · Ctrl/Cmd+Z undo · Ctrl/Cmd+C/V copy/paste bar
   document.addEventListener('keydown', e => {
     const t = e.target,
@@ -5490,10 +5629,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       return;
     }
     if (e.altKey) return;
-    if (e.code === 'Space' && tag !== 'BUTTON' && !t.classList?.contains('knob')) {
-      e.preventDefault();
-      play();
-    } else if (k === 'g' && e.shiftKey) $('chaos').click();
+    if (k === 'g' && e.shiftKey) $('chaos').click();
     else if (k === 'h' && e.shiftKey) $('mild').click();
     else if (k === 'g') $('gen').click();
     else if (k === 'r') reroll(e.shiftKey);
