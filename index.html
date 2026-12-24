@@ -2041,7 +2041,7 @@ input[type="range"] {
     energy: 2,
     art: mkArt([]),
     mode: 'simple',
-    macro: { mv: 1, gr: 2, dh: 1, col: 1, sl: 1, dv: 1 },
+    macro: { mv: 1, gr: 2, dn: 1, dh: 1, col: 1, sl: 1, dv: 1 },
     phrase: 4,
     end: { fill: '2' }
   };
@@ -2492,6 +2492,27 @@ input[type="range"] {
     b.push(art);
     return { b, log };
   }
+  // Density (Simple): now and then a note is left out, for air. Only on beats 2-4 (beat 1 holds the groove with the
+  // kick), only on plain notes (never a dive, rise, double hit or fill), never two rests in a row, never right after a
+  // Leading tone (it has to resolve). Chance per bar: rare 25%, some 50%, lots 90%.
+  const densityLevel = () => (st.mode === 'simple' ? macroOf().dn || 0 : 0);
+  function addSpace(bars, logs, R, keep) {
+    const p = [0, 0.25, 0.5, 0.9][densityLevel()];
+    if (!p) return;
+    const plain = x => typeof x === 'number' || (x && x.s !== undefined && x.d === undefined);
+    bars.forEach((bar, b) => {
+      if (keep(b) || R() >= p) return;
+      const prevOf = j => (j ? bar[j - 1] : b ? bars[b - 1][3] : null);
+      const js = [1, 2, 3].filter(
+        j => plain(bar[j]) && prevOf(j) !== 'rest' && bar[j + 1] !== 'rest' && prevOf(j) !== -1 && bar[3] !== 'skip'
+      );
+      if (!js.length) return;
+      const j = js[Math.floor(R() * js.length)];
+      bar[j] = 'rest';
+      if (bar[4]) bar[4][j] = '';
+      if (logs[b]) logs[b][j] = { src: 'density', k: 'rest', p: null, veto: [] };
+    });
+  }
   // final rules pass over the whole line (motif repeats and fills change each beat's neighbours)
   // how many notes on top (5th and up) may follow each other: Gravity off = no limit, light 3, medium and strong 2
   const gravLevel = () => (st.mode === 'simple' ? macroOf().gr : st.rules ? +st.gravity || 0 : 0);
@@ -2717,6 +2738,7 @@ input[type="range"] {
       logs.push(cur.log);
     }
     fixAll(bars, logs, R);
+    addSpace(bars, logs, R, keep);
     const sl = bars
       .flatMap(b => b.slice(0, 4))
       .filter(x => x && x.s !== undefined)
@@ -4252,7 +4274,8 @@ input[type="range"] {
     endfill: 'fill',
     variation: 'motif variation',
     loose: 'loose draw',
-    fixed: 'fixed position (settings)'
+    fixed: 'fixed position (settings)',
+    density: 'Density (a note left out for air)'
   };
   let addOpen = null,
     edOpen = null;
@@ -4374,6 +4397,13 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'Stay close to the root, at the same level'
     ],
     [
+      'dn',
+      'Density',
+      'How often a note is left out for air (never on beat 1)',
+      ['full', 'rare gaps', 'some gaps', 'airy'],
+      'Rests are added after the draw; in Advanced use the Rest chip'
+    ],
+    [
       'dh',
       'Double hits',
       'Two quick notes in one beat, on more beats as it goes up',
@@ -4396,7 +4426,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'Dive and Rise chips, ⚙ Where (fixed positions)'
     ]
   ];
-  const MACRO_DEF = { mv: 1, gr: 2, dh: 1, col: 1, sl: 1, dv: 1 };
+  const MACRO_DEF = { mv: 1, gr: 2, dn: 1, dh: 1, col: 1, sl: 1, dv: 1 };
   function buildMacros(m) {
     const ch = [0, 1, 2, 3].map(() => [{ k: 'root', v: 0, w: 100 }]),
       add = (j, k, w, v = 0) => {
@@ -4525,7 +4555,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     $('details').hidden = !simple;
     el.hidden = !simple;
     $('beatsHelp').textContent = simple
-      ? 'six controls build the chips; Advanced shows and edits them'
+      ? 'seven controls build the line; Advanced shows and edits the chips'
       : 'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
     $('simpleNote').hidden = true;
     // the closed accordion says what is set
@@ -4545,7 +4575,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const note = $('simpleNote');
     note.hidden = !custom;
     note.textContent = custom
-      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these six.'
+      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these seven.'
       : '';
   }
   let details = false;
@@ -5710,7 +5740,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     return beats;
   }
   // The dice roll at an energy (Calm .. Wild). In Simple it moves the controls instead of the chips: each one is drawn
-  // around the energy (a spread of about one level), Gravity the other way round (busy lines pull less, never off)
+  // around the energy (a spread of about one level); Gravity and Density the other way round
   const ENERGY = ['Calm', 'Low', 'Mid', 'High', 'Wild'];
   function showEnergy() {
     const e = st.energy ?? 2;
@@ -5735,7 +5765,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       keys = MACROS.map(x => x[0]);
     keys.forEach(k => {
       const v = Math.max(0, Math.min(3, Math.round(t + (r() + r() - 1) * 1.2)));
-      m[k] = k === 'gr' ? Math.max(1, 3 - v) : v;
+      // Gravity and Density go the other way round: busy lines pull less and leave fewer gaps
+      m[k] = k === 'gr' ? Math.max(1, 3 - v) : k === 'dn' ? Math.min(2, 3 - v) : v;
     });
     // at least one control that changes the notes gets a level: with everything at none, every Generate would
     // give the same root-only line

@@ -3,9 +3,9 @@
 ## Ideas
 - **Open decisions (Dec 23)**, talked through but not built:
   - **Retire the motif** (Identical / Some / Loose) for a looser repetition at phrase level (the second half of a phrase echoes the first with a few notes changed). The motif is why Dives use fixed positions.
-  - **Density card**: how often a note disappears (rests on beats 2-4, never two in a row, never in a fill or on a dive). The Rest chip exists in Advanced only.
   - **Dives drawn for real**: a chance per bar, preferring phrase starts, never two bars in a row, instead of fixed positions.
   - **The name** of the app.
+  - **Fills with different energies** (some stronger, some softer), maybe tied to the Energy roll.
 - **Smarter chaos** (partly done: chaos in Simple mode, one dice with an Energy slider). Still open:
   - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
   - keep the root on top in at least 3 of the 4 beats in full chaos too;
@@ -23,6 +23,7 @@
 - Drag Line / Dive / Body out as MIDI (Chrome and Edge).
 - Gravity by leap (the octave counts as the same note); the same note at most twice in a row; notes-on-top limit follows Gravity.
 - Fill types in both modes; F menu on fill bars; the musical rules in one group.
+- Density card (Simple): rests on beats 2-4 for air; Energy goes the other way (Calm leaves more gaps).
 - The 3rd is an Advanced-only chip (Simple Color and the dice never use it); Color is the 7th and the Leading tone.
 
 ## Refactoring
