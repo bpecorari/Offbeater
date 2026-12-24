@@ -3289,6 +3289,7 @@ input[type="range"] {
     svg.innerHTML = o;
     rovSet(svg.querySelector(had || rovKey || '[data-bar]'), !!had);
     layout = { W, per, G, sw, steps };
+    requeue();
     updateChipInfo();
     renderWhy();
     const sixteen = (60 / st.bpm / 4) * 1000;
@@ -3903,7 +3904,27 @@ input[type="range"] {
     const f = bar[2];
     return !!(f && f.fill) && j >= 2;
   };
+  // the bars scheduled ahead (about 1 s): each has its own little buses, so a bar that has not started yet can be
+  // taken back when the line changes (requeue) and the change is heard from the next bar
+  let sched = [];
   function scheduleBar(b, T) {
+    const real = [master, reeseBus, synBus, synDelay],
+      bus = to => {
+        if (!to) return null;
+        const g = ctx.createGain();
+        g.connect(to);
+        return g;
+      },
+      outs = real.map(bus);
+    [master, reeseBus, synBus, synDelay] = outs.map((g, i) => g || real[i]);
+    try {
+      scheduleBarNow(b, T);
+    } finally {
+      [master, reeseBus, synBus, synDelay] = real;
+    }
+    sched.push({ T, b, outs: outs.filter(Boolean) });
+  }
+  function scheduleBarNow(b, T) {
     // events are cached by draw(), which runs after every change; recompute only if the song object changed
     const sx = sixteenth(),
       base = b * 16,
@@ -3928,12 +3949,50 @@ input[type="range"] {
   }
   function tick() {
     if (!playing || !song) return;
+    const now = ctx.currentTime;
+    sched = sched.filter(x => x.T > now - 4); // bars long finished are forgotten
     while (nextT < ctx.currentTime + 1) {
       if (nextBar >= song.bars.length) nextBar = 0;
       scheduleBar(nextBar, nextT);
       nextT += 16 * sixteenth();
       nextBar++;
     }
+  }
+  // the line (or what the preview plays) changed: take back the bars that have not started and schedule them again
+  let playSig = '';
+  const sigOf = () =>
+    JSON.stringify([
+      song && song.bars,
+      song && song.root,
+      st.bpm,
+      st.perc,
+      st.reese,
+      st.syn,
+      st.synMode,
+      st.synSeed,
+      st.accent
+    ]);
+  function requeue() {
+    if (!playing || !song) return;
+    const sig = sigOf();
+    if (sig === playSig) return;
+    playSig = sig;
+    const now = ctx.currentTime,
+      later = sched.filter(x => x.T > now + 0.01);
+    if (!later.length) return;
+    later.forEach(x =>
+      x.outs.forEach(g => {
+        try {
+          g.disconnect();
+        } catch (e) {}
+      })
+    );
+    sched = sched.filter(x => !later.includes(x));
+    barLog = barLog.filter(e => e[0] <= now + 0.01);
+    const first = later.reduce((a, x) => (x.T < a.T ? x : a));
+    nextT = first.T;
+    nextBar = first.b >= song.bars.length ? 0 : first.b;
+    tick();
   }
   function frame() {
     if (!playing || !layout) return;
@@ -3975,6 +4034,8 @@ input[type="range"] {
     nextBar = 0;
     nextT = ctx.currentTime + 0.1;
     barLog = [];
+    sched = [];
+    playSig = sigOf();
     tick();
     timer = setInterval(tick, 200);
     frame();
@@ -5668,6 +5729,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   }
   function snap() {
     labOn();
+    requeue();
     try {
       localStorage.setItem('offbeater_state', JSON.stringify(st));
       if (song) localStorage.setItem('offbeater_song', JSON.stringify({ seed: st.seed, key: st.key, song }));

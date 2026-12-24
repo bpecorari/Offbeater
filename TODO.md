@@ -7,7 +7,7 @@
   - **Tension rule exception** for the Phrygian cadence 2nd -> Leading tone -> root (blocked today; it would come up about once in 4000 beats).
   - **Octave twice in a row**: today "Stay close to the root" counts octave-octave as the same note on top twice and "Don't repeat a note" blocks three; full on uses octave runs. A musical change, to try by ear.
 - **From the Dec 24 review (improvements, to choose):**
-  - hear a change from the next bar (today 1-2.5 s late, the preview schedules ahead); loop the selected bar or phrase;
+  - loop the selected bar or phrase;
   - mute/solo per layer; A/B with the previous line;
   - share link (the whole line in the URL, about 1.4 KB);
   - faster zip (the Reese renders 13 audio nodes per beat: one continuous voice would make the zip ~4x faster) and a usable Reese WAV level (today -27 dBFS);
@@ -40,6 +40,7 @@
 - Slides and ups land on the root or the 5th; whole-step scoops start on Mood notes; the octave drop falls to the 5th.
 - One random stream per bar and stage: turning turnovers off (or any change in one bar) leaves the other bars as they were.
 - Bars: 8 or 16 (32 removed).
+- Preview: a change is heard from the next bar (the bars scheduled ahead are taken back and scheduled again; was 1-2.5 s late).
 - Names (Dec 24): Dives -> Glides, Bends -> Slides, Body -> Reese, export layers Line / Glide / Reese, Fills -> Turnover (was Turnovers for a moment), "Rises at the end" -> "Up at the end".
 - Review fixes (Dec 24): locked bars no longer copy their glides into the echo; Mood keeps preset/edited chips; sanitize rejects built-in names; turnover menu safe on undo; slid Leading tones follow the resolve rule; undo keeps the Backing; shortcuts after a slider; saved song root must match the key.
 
