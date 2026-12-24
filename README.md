@@ -13,7 +13,7 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 - Preview drums (kick, hat, clap, shaker) and a Reset all button
 - Experimental synths in the preview only (pluck and acid), in a collapsed Experimental section at the bottom: they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
 - Beats in two modes: Simple (six controls: Movement, Double hits, Color, Bends, Dives, Endings build the chips; the chaos buttons move them) and Advanced (one box per beat with the motif; ▶ hears a chip; weights in words)
-- Endings close each phrase: a small one on the last beat (double hit, rise, dive, octave drop) and a big one that can take beats 3 and 4 (fills). 13 fill types; fills contrast with the motif (busy motif, sparse fill) and never repeat twice in a row
+- Phrase length (2, 4 or 8 bars) is a general setting; fills land at the end of phrases (every 1, 2 or 4 phrases, end of loop, never). 11 fill types; fills contrast with the motif (busy motif, sparse fill) and never repeat twice in a row
 - Accents (Off / Groove / Strong): velocity per note in the MIDI and the preview
 - Drag a part (Line, Dive, Body) straight into Ableton as a 1-track MIDI (Chrome and Edge)
 - Three generate buttons: Generate (new seed), Mild chaos (changes 1-2 beats with musical rules) and Chaos (shuffles chips and settings)

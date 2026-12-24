@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offbeater</title>
-<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from a repeating motif plus phrase endings, per-beat weighted options, musical rules, a body layer, a looping preview and MIDI/WAV export.">
+<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from a repeating motif plus fills at the end of phrases, per-beat weighted options, musical rules, a body layer, a looping preview and MIDI/WAV export.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -1428,6 +1428,7 @@ input[type="range"] {
     <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
     <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
+    <div class="f" data-tip="How many bars a phrase has. The piano roll groups bars by phrase (re-roll and lock icons), fills land at the end of phrases, and fixed positions (first/last bar of each phrase) follow it.">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
     <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
@@ -1437,7 +1438,7 @@ input[type="range"] {
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
       <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="cols" id="cols"></div></div>
-      <div class="row ends" id="endsRow"><h2>Endings <small>what closes each phrase: a gesture on the last beat, and now and then a fill</small></h2><div class="endg" id="ends"></div></div>
+      <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
   <div class="side">
@@ -1453,7 +1454,7 @@ input[type="range"] {
   </div>
 </div>
 <div class="roll">
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>e = phrase ending · F = fill</span><span>click a bar to select · drag to copy (Alt swaps)</span>
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span>click a bar to select · drag to copy (Alt swaps)</span>
     <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
 </div>
@@ -1509,7 +1510,7 @@ input[type="range"] {
   // the motif has no fills: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in Endings
   const COLS = [ALL, ALL, ALL, ALL];
   const NOTE_KEYS = ['root', ...NOTES.map(n => n[0])];
-  const HAS_SETTINGS = { dive: 1, rise: 1, double: 1, ...Object.fromEntries(NOTE_KEYS.map(k => [k, 1])) };
+  const HAS_SETTINGS = { dive: 1, rise: 1, drop: 1, double: 1, ...Object.fromEntries(NOTE_KEYS.map(k => [k, 1])) };
   const ART_DEFAULT = { entry: 'straight', dist: '1', end: 'straight', freq: 'always' };
   const ART_OPTIONS = {
     entry: [
@@ -1546,22 +1547,15 @@ input[type="range"] {
   const PRESETS = {
     double: {
       name: 'Double hit',
-      desc: '3rd reference: root rising at the end, double hit on beat 4; octave drop to close every 4 bars, a fill every 16',
+      desc: '3rd reference: root rising at the end, double hit on beat 4; a fill every 4 phrases',
       ch: presetChips([[['root', 100]], [['root', 100]], [['root', 100]], [['double', 100]]]),
-      end: {
-        every: '4',
-        gest: [
-          ['drop', 70],
-          ['none', 30]
-        ],
-        fill: '16'
-      },
+      end: { fill: '4' },
       variation: 0,
       art: mkArt([{ root: { end: 'up' } }, { root: { end: 'up' } }, { root: { end: 'up' } }, {}])
     },
     dive: {
       name: 'Dive',
-      desc: '1st reference: dive, octave jump and slides; octave drop every 4 bars, fill at the end of the loop',
+      desc: '1st reference: dive, octave jump and slides; fill at the end of the loop',
       ch: presetChips([
         [
           ['root', 75],
@@ -1578,20 +1572,13 @@ input[type="range"] {
         ],
         [['root', 100]]
       ]),
-      end: {
-        every: '4',
-        gest: [
-          ['drop', 60],
-          ['none', 40]
-        ],
-        fill: 'loop'
-      },
+      end: { fill: 'loop' },
       variation: 1,
       art: mkArt([{}, {}, {}, { root: { entry: 'above', dist: 'both' } }])
     },
     groove: {
       name: 'Groove',
-      desc: '2nd reference: minor 3rd, rise at the end and scoop from below; octave drop or a rare rise every 4 bars, fill every 8',
+      desc: '2nd reference: minor 3rd, rise at the end and scoop from below; fill every 2 phrases',
       ch: presetChips([
         [
           ['root', 70],
@@ -1604,15 +1591,7 @@ input[type="range"] {
           ['third', 40]
         ]
       ]),
-      end: {
-        every: '4',
-        gest: [
-          ['none', 60],
-          ['drop', 30],
-          ['rise', 10]
-        ],
-        fill: '8'
-      },
+      end: { fill: '2' },
       variation: 1,
       art: mkArt([
         { root: { end: 'up' } },
@@ -1632,6 +1611,7 @@ input[type="range"] {
     dive: '6',
     dshape: 'linear',
     pos_rise: 'chip',
+    pos_drop: 'chip',
     rise_from: 'random',
     rise_start: 'random'
   };
@@ -1672,15 +1652,8 @@ input[type="range"] {
     art: mkArt([]),
     mode: 'simple',
     macro: { mv: 1, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 },
-    end: {
-      every: '4',
-      gest: [
-        ['drop', 65],
-        ['none', 30],
-        ['rise', 5]
-      ],
-      fill: '16'
-    }
+    phrase: 4,
+    end: { fill: '4' }
   };
   let st = { ...clone(DEF), mOct: 0 };
   const SHAPES = ['linear', 'fast', 'hold'];
@@ -1960,7 +1933,7 @@ input[type="range"] {
   function drawOne(R, j, list, prev, needUp, nextList) {
     // chips with a fixed position (gear 'Where') are not part of the weighted draw: they only play at their position
     const veto = [],
-      isFixed = k => (k === 'dive' || k === 'rise') && cc(j, 'pos_' + k) !== 'chip';
+      isFixed = k => (k === 'dive' || k === 'rise' || k === 'drop') && cc(j, 'pos_' + k) !== 'chip';
     let cand = list.filter(([k]) => (k !== 'fill' || j === 3) && !isFixed(k));
     const onlyFixed = !cand.length;
     let forceHigh = false;
@@ -2097,38 +2070,19 @@ input[type="range"] {
       if (!ch) break;
     }
   }
-  // ---------- endings: what closes a phrase ----------
-  // gesture: the last beat of the phrase (octave drop, rise, dive or nothing), every 2/4/8 bars
-  // fill: beats 3 and 4 without the kick, every 8/16 bars or at the end of the loop; where it falls it replaces the gesture
-  // (the double hit is not an ending: it lives in the motif, Simple: Movement)
-  const END_GEST = ['drop', 'rise', 'dive', 'none'];
-  const END_DEF = {
-    every: '4',
-    gest: [
-      ['drop', 65],
-      ['none', 30],
-      ['rise', 5]
-    ],
-    fill: '16'
-  };
+  // ---------- phrases and fills ----------
+  // the phrase (2, 4 or 8 bars) is a general setting: phrase icons, re-roll phrase, fixed positions and fills follow it.
+  // A fill takes beats 3 and 4 without the kick at the end of a phrase: every 1, 2 or 4 phrases, at the end of the loop, or never.
+  const phraseLen = () => +(st.phrase || 4);
+  const END_DEF = { fill: '4' };
   const endOf = () => st.end || END_DEF;
-  // a gesture list made only of 'Nothing' changes nothing, so its bars are not marked as endings
-  const realEnd = l => l.some(([k, w]) => k !== 'none' && w > 0);
   function endKind(b, n) {
-    const E = endOf(),
-      hit = x => x !== '0' && (x === 'loop' ? b === n - 1 : (b + 1) % +x === 0);
-    if (hit(E.fill)) return 'fill';
-    if (realEnd(E.gest) && hit(E.every)) return 'gesture';
-    return false;
+    const f = endOf().fill;
+    if (f === '0') return false;
+    if (f === 'loop') return b === n - 1 ? 'fill' : false;
+    return (b + 1) % (phraseLen() * +f) === 0 ? 'fill' : false;
   }
   const isTurnBar = (b, n) => !!endKind(b, n);
-  // the draw list for beat 4 of an ending bar ('none' keeps the motif beat)
-  const endList = kind =>
-    kind === 'fill'
-      ? [['fill', 100]]
-      : endOf()
-          .gest.filter(([, w]) => w > 0)
-          .map(([k, w]) => [k === 'none' ? 'motif' : k, w]);
   function generate(prev, opt) {
     opt = opt || {};
     const keep = opt.keep || (b => st.locked[b]);
@@ -2188,21 +2142,20 @@ input[type="range"] {
           cur.log[j] = v.log[j];
         }
       }
-      const ek = endKind(b, st.bars),
-        EL = ek ? endList(ek) : [];
-      if (EL.length) {
-        const v = drawBar4(R, [null, null, null, EL], cur.b, pv, ek === 'fill' ? 'endfill' : 'end');
+      const ek = endKind(b, st.bars);
+      if (ek) {
+        const v = drawBar4(R, [null, null, null, [['fill', 100]]], cur.b, pv, 'endfill');
         v.b[4] = v.b[4].map((a, i) => (i === 3 && !v.log[3].keptMotif ? a : cur.b[4][i]));
         cur = { b: v.b, log: v.log.map((l, i) => (i === 3 ? l : cur.log[i])) };
       }
-      // fixed positions for dive/rise (gear)
-      const PL = endOf().every === '8' ? 8 : 4,
+      // fixed positions for dive/rise/octave drop (gear 'Where'); beats 3-4 of a fill bar stay the fill's
+      const PL = phraseLen(),
         pp = b % PL;
       const POS = { start: pp === 0, 2: b % 2 === 0, 8: b % 8 === 0, end: pp === PL - 1, loop: b === st.bars - 1 };
-      for (const k of ['dive', 'rise'])
+      for (const k of ['dive', 'rise', 'drop'])
         for (let j = 0; j < 4; j++) {
           const m = cc(j, 'pos_' + k);
-          if (m === 'chip' || !POS[m] || !hasK(M[j], k)) continue;
+          if (m === 'chip' || !POS[m] || !hasK(M[j], k) || (ek && j >= 2)) continue;
           cur.b[j] = beatOf(R, j, k);
           cur.b[4][j] = '';
           cur.log[j] = { src: 'fixed', k, p: 100, veto: [] };
@@ -2651,15 +2604,16 @@ input[type="range"] {
           drop = dropBar === b && dragSrc !== b;
         const ekd = endKind(b, song.bars.length),
           tb = !!ekd;
-        o += `<rect data-bar="${b}" tabindex="0" role="button" aria-label="Bar ${b + 1}${tb ? (ekd === 'fill' ? ', fill' : ', phrase ending') : ''}${sel ? ', selected' : ''}: Enter selects" x="${bx}" y="-24" width="${16 * sw}" height="${RH + 24}" fill="${sel ? 'rgba(255,107,74,.07)' : 'transparent'}" style="cursor:grab"/>`;
+        o += `<rect data-bar="${b}" tabindex="0" role="button" aria-label="Bar ${b + 1}${tb ? ', fill' : ''}${sel ? ', selected' : ''}: Enter selects" x="${bx}" y="-24" width="${16 * sw}" height="${RH + 24}" fill="${sel ? 'rgba(255,107,74,.07)' : 'transparent'}" style="cursor:grab"/>`;
         if (tb)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="var(--turn)" opacity="${ekd === 'fill' ? 0.2 : 0.08}" pointer-events="none"/>`;
         o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${lk || sel ? 'var(--acc)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}${tb ? `<tspan font-weight="700"> ${ekd === 'fill' ? 'F' : 'e'}</tspan>` : ''}</text>`;
         o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${bx + (tb ? 34 : 22)},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--acc)' : 'none'}" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/></g>`;
         o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${bx + (tb ? 54 : 42)},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
         o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${bx + (tb ? 74 : 62)},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
-        if (b % 4 === 3 || b === song.bars.length - 1) {
-          const a = b - (b % 4),
+        const PLn = phraseLen();
+        if (b % PLn === PLn - 1 || b === song.bars.length - 1) {
+          const a = b - (b % PLn),
             all = [...Array(b - a + 1)].every((_, i) => st.locked[a + i]),
             ex = bx + 16 * sw;
           o += `<g data-rp="${a}" tabindex="0" role="button" aria-label="Re-roll phrase ${a + 1}-${b + 1}" class="hic ph2" transform="translate(${ex - 42},-19)" data-tip="Re-roll phrase ${a + 1}-${b + 1} (locked bars stay)">${IC_ROLL}</g>`;
@@ -3132,16 +3086,14 @@ input[type="range"] {
     return 0;
   };
   let synCache = { key: '', ev: null };
-  // synth phrases are twice the bass phrase: patterns span 2 bars and change on the fills (or every other gesture)
+  // synth phrases are twice the bass phrase: patterns span 2 bars and change on the fills (or every other phrase)
   function synTurn(b, N) {
-    const k = endKind(b, N),
-      E = endOf();
-    if (k === 'fill') return true;
-    if (k !== 'gesture' || E.fill !== '0') return false;
-    return ((b + 1) / +E.every) % 2 === 0;
+    if (endKind(b, N)) return true;
+    if (endOf().fill !== '0') return false;
+    return (b + 1) % (2 * phraseLen()) === 0;
   }
   function synthEvents(sg) {
-    const key = JSON.stringify([sg.bars, sg.root, st.seed, st.scale, st.synMode, st.synSeed, st.end]);
+    const key = JSON.stringify([sg.bars, sg.root, st.seed, st.scale, st.synMode, st.synSeed, st.end, st.phrase]);
     if (synCache.key === key) return synCache.ev;
     const R = sg.root,
       N = sg.bars.length,
@@ -3758,7 +3710,7 @@ input[type="range"] {
         ] || '') +
         (cc(j, 'dh_end') === 'up' ? ' ⤴' : '')
       );
-    if (k === 'dive' || k === 'rise') {
+    if (k === 'dive' || k === 'rise' || k === 'drop') {
       const m = cc(j, 'pos_' + k);
       return m !== 'chip' ? '📍 ' + POS_LABELS[m] : '';
     }
@@ -3816,6 +3768,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       .join('');
     renderEnds();
     segSet('variationSeg', st.variation);
+    segSet('phraseSeg', String(st.phrase || 4));
     segSet('accentSeg', st.accent || 'groove');
     $('rules').checked = !!st.rules;
     $('keepLow').checked = !!st.keepLow;
@@ -3863,10 +3816,10 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     ],
     [
       'tn',
-      'Endings',
-      'How much the end of each phrase stands out',
-      ['none', 'subtle', 'clear', 'wild'],
-      'The Endings section: phrase ending (Octave drop) and Fill'
+      'Fills',
+      'How often a phrase ends with a fill (no kick on beats 3-4)',
+      ['none', 'end of loop', 'every 2 phrases', 'every phrase'],
+      'The Fills section: when and which fill types'
     ]
   ];
   const MACRO_DEF = { mv: 1, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 };
@@ -3972,36 +3925,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       cc[2].pos_rise = 'start';
     }
     // endings: small gesture on the last beat, big one (fills) less often
-    const end = [
-      { every: '0', gest: [], fill: '0' },
-      {
-        every: '8',
-        gest: [
-          ['drop', 60],
-          ['none', 40]
-        ],
-        fill: '0'
-      },
-      {
-        every: '4',
-        gest: [
-          ['drop', 65],
-          ['none', 30],
-          ['rise', 5]
-        ],
-        fill: '16'
-      },
-      {
-        every: '4',
-        gest: [
-          ['drop', 60],
-          ['none', 25],
-          ['rise', 8],
-          ['dive', 7]
-        ],
-        fill: '8'
-      }
-    ][m.tn];
+    const end = [{ fill: '0' }, { fill: 'loop' }, { fill: '2' }, { fill: '1' }][m.tn];
     return { ch, art, end, cc };
   }
   const macroOf = () => ({ ...MACRO_DEF, ...(st.macro || {}) });
@@ -4079,15 +4003,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     if (el) el.focus();
   });
   // ---------- Endings panel ----------
-  const END_NAMES = {
-    none: 'Nothing (motif)',
-    fill: 'Fill',
-    double: 'Double hit',
-    rise: 'Rise',
-    dive: 'Dive',
-    drop: 'Octave drop'
-  };
-  let endAdd = false;
+  // ---------- Fill panel (Advanced) ----------
   function renderEnds() {
     const el = $('ends');
     if (!el) return;
@@ -4095,93 +4011,25 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       adv = st.mode !== 'simple';
     $('endsRow').hidden = !adv;
     if (!adv) return;
-    const seg = (what, cur, opts) =>
-      `<span class="seg" data-endper="${what}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</span>`;
-    const L = E.gest,
-      tot = L.reduce((a, [, w]) => a + w, 0),
-      have = new Set(L.map(([k]) => k));
-    const gesture = `<div class="endc"><div class="eh"><b>Phrase ending</b><small>the last beat of the phrase</small></div>
-      <div class="f">Every${seg('every', E.every, [
-        ['2', '2'],
-        ['4', '4 bars'],
-        ['8', '8 bars'],
-        ['0', 'never']
-      ])}</div>
-      ${
-        L.map(([k, w]) => {
-          const pc = tot ? Math.round((w / tot) * 100) : 0;
-          return `<div class="echip"><div class="ctop"><div class="cm"><b>${END_NAMES[k]}</b><small><span class="pc" data-tip="${pc}% of the phrase endings">${pctWord(pc)}</span></small></div><button type="button" class="x" data-erm="${k}" aria-label="Remove ${END_NAMES[k]}">×</button></div><input type="range" class="w" min="0" max="100" step="5" value="${w}" data-ew="${k}" aria-label="Weight of ${END_NAMES[k]}"></div>`;
-        }).join('') || '<div class="same">empty = no phrase ending</div>'
-      }
-      <button type="button" class="addb" data-eadd="1" aria-expanded="${!!endAdd}">+ add</button>
-      ${
-        endAdd
-          ? `<div class="offs">${END_GEST.filter(k => !have.has(k))
-              .map(k => `<button type="button" class="off" data-eput="${k}">${END_NAMES[k]}</button>`)
-              .join('')}</div>`
-          : ''
-      }</div>`;
-    const fill = `<div class="endc big"><div class="eh"><b>Fill</b><small>beats 3 and 4 without the kick; replaces the phrase ending</small></div>
-      <div class="f">When${seg('fill', E.fill, [
-        ['8', 'every 8'],
-        ['16', 'every 16'],
-        ['loop', 'end of loop'],
-        ['0', 'never']
-      ])}</div>
-      <div class="fills"><span class="nt">Fill types (${st.pool.length})</span><div>${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div><p class="nt">Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.</p></div></div>`;
-    el.innerHTML = gesture + fill;
-  }
-  function setEnd(E, msg) {
-    pushHist();
-    st.end = E;
-    renderEnds();
-    regen(true);
-    if (msg) say(msg);
+    const opts = [
+      ['1', 'every phrase'],
+      ['2', 'every 2 phrases'],
+      ['4', 'every 4 phrases'],
+      ['loop', 'end of loop'],
+      ['0', 'never']
+    ];
+    el.innerHTML = `<div class="endc big"><div class="eh"><b>Fill</b><small>beats 3 and 4 without the kick, at the end of a phrase (${phraseLen()} bars)</small></div>
+      <div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span></div>
+      <div class="fills"><span class="nt">Fill types (${st.pool.length})</span><div>${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div><p class="nt">Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row. To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.</p></div></div>`;
   }
   $('ends').addEventListener('click', e => {
-    const t = e.target,
-      E = clone(endOf());
-    const per = t.closest('[data-endper] button');
-    if (per) {
-      const what = per.parentElement.dataset.endper;
-      E[what] = per.dataset.v;
-      const txt = per.textContent;
-      setEnd(
-        E,
-        what === 'fill'
-          ? `Fill: ${txt === 'never' ? 'never' : txt}.`
-          : `Phrase ending: ${txt === 'never' ? 'never' : 'every ' + txt.replace(' bars', '') + ' bars'}.`
-      );
-      return;
-    }
-    if (t.closest('[data-eadd]')) {
-      endAdd = !endAdd;
-      renderEnds();
-      return;
-    }
-    const put = t.closest('[data-eput]');
-    if (put) {
-      const k = put.dataset.eput;
-      endAdd = false;
-      E.gest.push([k, k === 'rise' || k === 'dive' ? 10 : 50]); // rise and dive close a phrase well only now and then
-      setEnd(E, `${END_NAMES[k]} added to the phrase ending.`);
-      return;
-    }
-    const rm = t.closest('[data-erm]');
-    if (rm) {
-      const k = rm.dataset.erm;
-      E.gest = E.gest.filter(([x]) => x !== k);
-      setEnd(E, `${END_NAMES[k]} removed from the phrase ending.`);
-    }
-  });
-  $('ends').addEventListener('change', e => {
-    const t = e.target.closest('[data-ew]');
-    if (!t) return;
-    const k = t.dataset.ew,
-      E = clone(endOf()),
-      w = +t.value;
-    E.gest = w ? E.gest.map(([x, v]) => [x, x === k ? w : v]) : E.gest.filter(([x]) => x !== k);
-    setEnd(E, `${END_NAMES[k]} in the phrase ending: ${w ? 'weight ' + w : 'removed'}.`);
+    const per = e.target.closest('[data-endper] button');
+    if (!per) return;
+    pushHist();
+    st.end = { fill: per.dataset.v };
+    renderEnds();
+    regen(true);
+    say(`Fill: ${per.textContent}.`);
   });
   let hearT = 0;
   async function hearChip(j, k) {
@@ -4200,7 +4048,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         ...clone(st),
         ch: st.ch.map((l, i) => (i === j ? [{ k, v: 0, w: 100 }] : l.filter(c => c.v === 0))),
         variation: 0,
-        end: { every: '0', gest: [], fill: '0' },
+        end: { fill: '0' },
         locked: [],
         bars: 8
       };
@@ -4362,6 +4210,16 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       }[st.accent]
     );
   });
+  $('phraseSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    pushHist();
+    st.phrase = +b.dataset.v;
+    segSet('phraseSeg', String(st.phrase));
+    renderEnds();
+    regen(true);
+    say(`Phrases of ${st.phrase} bars: fills, phrase icons and fixed positions follow it.`);
+  });
   $('variationSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
     if (!b) return;
@@ -4455,7 +4313,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const L = (song.log && song.log[B]) || [],
       bars = song.bars[B];
     el.innerHTML =
-      `<div class="wh"><b>Bar ${B + 1}${endKind(B, song.bars.length) ? (endKind(B, song.bars.length) === 'fill' ? ' · fill' : ' · phrase ending') : ''}</b><span>${st.locked[B] ? 'locked' : 'changing a beat locks the bar'}</span><button type="button" class="x2" data-close aria-label="Close">×</button></div><ul>` +
+      `<div class="wh"><b>Bar ${B + 1}${endKind(B, song.bars.length) ? ' · fill' : ''}</b><span>${st.locked[B] ? 'locked' : 'changing a beat locks the bar'}</span><button type="button" class="x2" data-close aria-label="Close">×</button></div><ul>` +
       [0, 1, 2, 3]
         .map(j => {
           const l = L[j],
@@ -4625,6 +4483,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     dive: [
       ['chip', 'By the chip weight'],
       ['start', '1st bar of each phrase'],
+      ['end', 'Last bar of each phrase'],
       ['2', 'Every 2 bars (1st and 3rd)'],
       ['8', 'Every 8 bars']
     ],
@@ -4632,6 +4491,13 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       ['chip', 'By the chip weight'],
       ['start', '1st bar of each phrase'],
       ['end', 'Last bar of each phrase'],
+      ['2', 'Every 2 bars (1st and 3rd)'],
+      ['8', 'Every 8 bars']
+    ],
+    drop: [
+      ['chip', 'By the chip weight'],
+      ['end', 'Last bar of each phrase'],
+      ['start', '1st bar of each phrase'],
       ['2', 'Every 2 bars (1st and 3rd)'],
       ['8', 'Every 8 bars']
     ]
@@ -4685,6 +4551,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         POS_NOTE +
         '<p class="nt">Settings apply to this beat only. Ends on the root at the next kick.</p>'
       );
+    if (k === 'drop') return posSelect('drop', j) + POS_NOTE;
     if (k === 'rise')
       return (
         posSelect('rise', j) +
@@ -5018,17 +4885,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       dh_end: pick(['straight', 'up']),
       dh_shape: pick(['up', 'down', 'same', 'step', 'random'])
     }));
-    // rise and dive close a phrase well only now and then: they enter with low weights
-    const some = (keys, n) =>
-      [...keys]
-        .sort(() => r() - 0.5)
-        .slice(0, n)
-        .map(k => [k, k === 'rise' || k === 'dive' ? 5 + 5 * Math.floor(r() * 2) : wt()]);
-    st.end = {
-      every: pick(['4', '4', '8', '2']),
-      gest: some(END_GEST, 1 + Math.floor(r() * 3)),
-      fill: pick(['8', '16', '16', 'loop'])
-    };
+    st.end = { fill: pick(['1', '2', '2', '4', 'loop']) };
     st.seed = Math.floor(r() * 99999) + 1;
   }
   // Mild chaos: changes 1-2 beats of the current setup, with rules that keep the result musical:
@@ -5146,31 +5003,13 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         { ...ART_DEFAULT, entry: 'above', freq: 'sometimes' }
       ]);
     }
-    // phrase ending: at most one change (a weight nudged, or one gesture added or removed)
-    const E = clone(endOf());
-    if (r() < 0.4) {
-      const keys = END_GEST,
-        l = E.gest;
-      if (l.length > 1 && r() < 0.35) l.splice(Math.floor(r() * l.length), 1);
-      else if (r() < 0.5) {
-        const opts = keys.filter(k => !l.some(([x]) => x === k));
-        if (opts.length) {
-          const k = pick(opts);
-          l.push([k, k === 'rise' || k === 'dive' ? 5 + 5 * Math.floor(r() * 2) : 30 + 5 * Math.floor(r() * 7)]);
-        }
-      } else if (l.length) {
-        const x = pick(l);
-        x[1] = Math.max(5, Math.min(x[0] === 'rise' || x[0] === 'dive' ? 15 : 100, x[1] + pick([-20, -10, 10, 20])));
-      }
-    }
-    st.end = E;
     st.ch = ch;
     st.art = art;
     st.seed = Math.floor(r() * 99999) + 1;
     return beats;
   }
-  // In Simple mode the chaos buttons move the five controls instead of the chips:
-  // mild nudges 1 or 2 controls one step, full chaos rolls all five (and both pick a new seed)
+  // In Simple mode the chaos buttons move the controls instead of the chips:
+  // mild nudges 1 or 2 controls one step, full chaos rolls all of them (and both pick a new seed)
   function simpleChaos(mild) {
     const r = Math.random,
       m = macroOf(),
@@ -5394,10 +5233,10 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     if (ic) {
       const d = ic.dataset;
       if (d.rb !== undefined) rerollBars(+d.rb, +d.rb);
-      else if (d.rp !== undefined) rerollBars(+d.rp, Math.min(+d.rp + 3, song.bars.length - 1));
+      else if (d.rp !== undefined) rerollBars(+d.rp, Math.min(+d.rp + phraseLen() - 1, song.bars.length - 1));
       else if (d.lp !== undefined) {
         const a = +d.lp,
-          z = Math.min(a + 3, song.bars.length - 1),
+          z = Math.min(a + phraseLen() - 1, song.bars.length - 1),
           all = [...Array(z - a + 1)].every((_, i) => st.locked[a + i]);
         for (let b = a; b <= z; b++) st.locked[b] = !all;
         draw();
@@ -5496,8 +5335,9 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       say('Click a bar to select it first.');
       return;
     }
-    const a = row ? Math.floor(selBar / 4) * 4 : selBar,
-      z = row ? Math.min(a + 3, song.bars.length - 1) : selBar;
+    const PLn = phraseLen(),
+      a = row ? Math.floor(selBar / PLn) * PLn : selBar,
+      z = row ? Math.min(a + PLn - 1, song.bars.length - 1) : selBar;
     rerollBars(a, z);
   }
   function rerollBars(a, z) {
@@ -5723,70 +5563,36 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       o.turnEvery = s.fillAt === '4' ? '4' : s.fillAt === '8' ? '8' : 'loop';
       o.variation = 2;
     }
-    // endings: a saved one is validated; an older setup (turnaround chips tagged T) is converted:
-    // its gestures (double hit, rise, dive, octave drop, fill) become endings, 'keep motif' becomes 'nothing'
-    const okEnd = (l, keys) => {
-      const out = [],
-        seen = new Set();
-      if (Array.isArray(l))
-        for (const x of l) {
-          if (!Array.isArray(x)) continue;
-          const k = x[0],
-            w = Math.round(num(x[1], 0, 100, 0));
-          if (keys.includes(k) && w && !seen.has(k)) {
-            seen.add(k);
-            out.push([k, w]);
-          }
-        }
-      return out;
-    };
-    // endings: {every, gest, fill}. Older shapes are converted: {small, big, sl, bl} (two ending lists) and,
-    // before that, turnaround chips tagged T
-    const EVERY = ['2', '4', '8', '0'],
-      FILLW = ['8', '16', 'loop', '0'];
-    if (s.end && typeof s.end === 'object' && 'gest' in s.end)
-      o.end = {
-        every: EVERY.includes(String(s.end.every)) ? String(s.end.every) : '4',
-        gest: okEnd(s.end.gest, END_GEST),
-        fill: FILLW.includes(String(s.end.fill)) ? String(s.end.fill) : '16'
-      };
-    else if (s.end && typeof s.end === 'object') {
-      const bl = Array.isArray(s.end.bl) ? s.end.bl : [],
-        big = String(s.end.big);
-      o.end = {
-        every: EVERY.includes(String(s.end.small)) ? String(s.end.small) : '0',
-        gest: okEnd(s.end.sl, END_GEST),
-        fill: bl.some(x => Array.isArray(x) && x[0] === 'fill')
-          ? FILLW.includes(big)
-            ? big
-            : big === '4'
-              ? '8'
-              : '16'
-          : '0'
-      };
-    } else {
-      const te0 = String(s.turnEvery ?? o.turnEvery),
-        te = ['4', '8', 'loop', '0'].includes(te0) ? te0 : '0',
-        T = o.ch.flatMap(l => l.filter(c => c.v === 1)),
-        acc = {};
-      T.forEach(c => {
-        const k = c.k === 'motif' ? 'none' : c.k;
-        if (k === 'fill' || END_GEST.includes(k)) acc[k] = Math.max(acc[k] || 0, c.w);
-      });
-      const gest = Object.entries(acc).filter(([k]) => k !== 'fill');
-      o.end = { every: '0', gest: [], fill: '0' };
-      if (te !== '0' && (acc.fill || gest.length)) {
-        if (acc.fill) o.end.fill = te === '4' ? '8' : te;
-        else if (te === 'loop') o.end = { every: '0', gest: [], fill: '0' };
-        if (gest.length && te !== 'loop') o.end = { ...o.end, every: te, gest };
-      }
+    // phrase length and fill (in phrases). Older saves had fills in bars ('8'/'16', with 4-bar phrases),
+    // in an ending list, as a turnaround chip tagged T, or as a Fill chip in the motif: they become a fill period
+    o.phrase = [2, 4, 8].includes(+s.phrase) ? +s.phrase : 4;
+    const FILLS = ['1', '2', '4', 'loop', '0'],
+      e = s.end && typeof s.end === 'object' ? s.end : null,
+      bars2ph = x => ({ 4: '1', 8: '2', 16: '4' })[x];
+    let fill = null;
+    if (e && FILLS.includes(String(e.fill)) && !('gest' in e)) fill = String(e.fill);
+    else if (e && 'fill' in e) fill = bars2ph(String(e.fill)) || (String(e.fill) === 'loop' ? 'loop' : '0');
+    else if (e && Array.isArray(e.bl))
+      fill = e.bl.some(x => Array.isArray(x) && x[0] === 'fill')
+        ? bars2ph(String(e.big)) || (String(e.big) === 'loop' ? 'loop' : '0')
+        : '0';
+    else if (!e) {
+      const te = String(s.turnEvery ?? o.turnEvery);
+      fill = o.ch.some(l => l.some(c => c.k === 'fill' && c.v === 1))
+        ? te === 'loop'
+          ? 'loop'
+          : te === '8'
+            ? '2'
+            : te === '4'
+              ? '1'
+              : '0'
+        : '0';
     }
-    // a Fill chip in the motif (older setups) becomes a fill every 8 bars
-    const mf = (o.ch[3] || []).find(c => c.k === 'fill' && c.v === 0);
-    if (mf) {
-      if (o.end.fill === '0') o.end.fill = '8';
-      o.ch[3] = o.ch[3].filter(c => c !== mf);
+    if ((o.ch[3] || []).some(c => c.k === 'fill' && c.v === 0)) {
+      if (!fill || fill === '0') fill = '2';
+      o.ch[3] = o.ch[3].filter(c => !(c.k === 'fill' && c.v === 0));
     }
+    o.end = { fill: fill || '4' };
     o.ch = o.ch.map(l => l.filter(c => c.v === 0));
     delete o.turnEvery;
     if ([0, 1, 2].includes(+s.variation) && s.variation !== undefined) o.variation = +s.variation;
@@ -5808,6 +5614,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       dh_shape: ['up', 'down', 'same', 'step', 'updown', 'random'],
       pos_dive: POS_OPTIONS.dive.map(([v]) => v),
       pos_rise: POS_OPTIONS.rise.map(([v]) => v),
+      pos_drop: POS_OPTIONS.drop.map(([v]) => v),
       dive: ['6', '7', '8', '12', '0'],
       dshape: ['linear', 'fast', 'hold', 'random'],
       rise_from: ['random', '4', '5', '7', 'octave'],
