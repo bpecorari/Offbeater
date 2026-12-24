@@ -1812,7 +1812,7 @@ input[type="range"] {
     dh_shape: 'up',
     dh_end: 'straight',
     pos_dive: 'chip',
-    dive: '6',
+    dive: '0',
     dshape: 'linear',
     pos_rise: 'chip',
     pos_drop: 'chip',
@@ -2158,7 +2158,7 @@ input[type="range"] {
     if (k === 'third') return true;
     if (k === 'double') {
       const m = cc(j, 'dh_second');
-      return m === 'octave' || m === 'random' || ((m === 'fifth' || m === 'seventh') && !low);
+      return m === 'octave' || m === 'random' || m === 'third' || ((m === 'fifth' || m === 'seventh') && !low);
     }
     return false;
   }
@@ -2183,10 +2183,9 @@ input[type="range"] {
                       [8, 15]
                     ]
                   : [
-                      [12, 40],
-                      [7, 30],
-                      [8, 15],
-                      [6, 15]
+                      [12, 45],
+                      [7, 35],
+                      [8, 20]
                     ]
               )
             : +cc(j, 'dive'),
@@ -2204,7 +2203,7 @@ input[type="range"] {
   const ivOf = x => (typeof x === 'number' ? x : slideOf(x) ? x.n || 0 : null);
   const isRoot = x => ivOf(x) === 0;
   // the Leading tone as it sounds (a half step below the root)
-  const isLT = v => typeof v === 'number' && soundIv(v) === -1;
+  const isLT = v => ivOf(v) !== null && soundIv(ivOf(v)) === -1;
   const isLeadKey = k => k === 'leading';
   // tensions: the leading tone, the 3rd, the 2nd and the tritone (they want to move on, two in a row sound unresolved)
   const isTension = x => {
@@ -2353,8 +2352,9 @@ input[type="range"] {
       if (keep(b)) return;
       const R = RB(b),
         prevOf = j => (j ? bar[j - 1] : b ? bars[b - 1][3] : null);
+      const nextOf = j => (j < 3 ? bar[j + 1] : bars[(b + 1) % bars.length][0]);
       const js = [1, 2, 3].filter(
-        j => plain(bar[j]) && prevOf(j) !== 'rest' && bar[j + 1] !== 'rest' && !isLT(prevOf(j)) && bar[3] !== 'skip'
+        j => plain(bar[j]) && prevOf(j) !== 'rest' && nextOf(j) !== 'rest' && !isLT(prevOf(j)) && bar[3] !== 'skip'
       );
       const pb = partnerOf(b, logs, PL, half),
         second = pb >= 0,
@@ -2392,6 +2392,8 @@ input[type="range"] {
         return;
       }
       if (b - last < 2 || (b + 1 < bars.length && keep(b + 1) && hasDive(b + 1))) return;
+      // the loop plays the last bar into the first: no glides there in a row either
+      if (b === bars.length - 1 && hasDive(0)) return;
       const R = RB(b),
         boost = b % PL === 0 ? 2.4 : 0.75; // a long note opens the phrase: glides lean to phrase starts
       // the decisions ignore fills (a fill bar just does not get its rise), so turning fills on or off never moves
@@ -2691,7 +2693,8 @@ input[type="range"] {
         const L = [0, 1, 2, 3].map(j =>
           src[j] === 'skip' ||
           (src[j] && src[j].fill) ||
-          (sl[j] && sl[j].src === 'fixed') ||
+          // fixed positions, and the glides and gaps that a kept bar brought from an earlier line, are drawn again
+          (sl[j] && (sl[j].src === 'fixed' || sl[j].src === 'dives' || sl[j].src === 'density')) ||
           roll[j] < (pp === PL - 1 && j >= 2 ? REP().turnChange : REP().echoChange)
             ? M[j].filter(([k]) => !(['dive', 'rise', 'drop'].includes(k) && cc(j, 'pos_' + k) !== 'chip'))
             : null
@@ -5437,10 +5440,19 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   }
   function pushHist() {
     if (!song) return;
+    flushEnergy();
     hist.push({ st: clone(st), song: clone(song) });
     if (hist.length > 40) hist.shift();
     fut.length = 0;
     histUI();
+  }
+  // undo and redo bring the line back; preferences (MIDI octave, the Backing, the reese volume) stay as they are
+  const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'bodyLvl'];
+  function restore(h) {
+    const keep = Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]));
+    st = { ...h.st, ...keep };
+    song = h.song;
+    closeFillMenu();
   }
   function redo() {
     const h = fut.pop();
@@ -5449,9 +5461,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       return;
     }
     hist.push({ st: clone(st), song: clone(song) });
-    const m = st.mOct;
-    st = { ...h.st, mOct: m };
-    song = h.song;
+    restore(h);
     toUI();
     draw();
     snap();
@@ -5465,9 +5475,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       return;
     }
     fut.push({ st: clone(st), song: clone(song) });
-    const m = st.mOct;
-    st = { ...h.st, mOct: m };
-    song = h.song;
+    restore(h);
     toUI();
     draw();
     snap();
@@ -5556,6 +5564,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     } catch (e) {}
   }
   function regen(keepLocks) {
+    closeFillMenu();
     song = generate(keepLocks ? song : null);
     draw();
     snap();
@@ -5607,7 +5616,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     );
     st.cc = [0, 1, 2, 3].map(() => ({
       ...CC_DEFAULT,
-      dive: pick(['6', '7', '8', '12', '0']),
+      dive: pick(isDark() ? ['6', '7', '8', '12', '0'] : ['7', '8', '12', '0']),
       dshape: pick(['linear', 'fast', 'hold', 'random']),
       rise_from: pick(['random', '4', '5', '7', 'octave']),
       rise_start: pick(['random', 'kick', 'off']),
@@ -5808,6 +5817,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (energyKbd) energyT = setTimeout(applyEnergy, 700);
     else applyEnergy();
   });
+  // a keyboard energy change waiting for its pause is applied before anything else happens (or when the slider loses focus)
+  function flushEnergy() {
+    if (!energyKbd) return;
+    clearTimeout(energyT);
+    applyEnergy();
+  }
+  $('energy').addEventListener('blur', flushEnergy);
   function applyEnergy() {
     energyKbd = false;
     if (st.mode === 'simple') {
@@ -5948,9 +5964,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const b = e.target.closest('button[data-v]');
     if (!b || b.dataset.v === st.mood) return;
     pushHist();
+    // the chips follow the controls only if they still are the controls' chips (a preset or edited chips stay)
+    const matched = macrosMatch();
     st.mood = b.dataset.v;
     segSet('moodSeg', st.mood);
-    if (st.mode === 'simple') applyMacros();
+    if (matched) applyMacros();
     renderRows();
     regen(true);
     say(
@@ -5972,6 +5990,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const v = Math.round(+$('bpm').value);
     st.bpm = Number.isFinite(v) && $('bpm').value !== '' ? Math.min(200, Math.max(90, v)) : 160;
     $('bpm').value = st.bpm;
+    if (synDelay) synDelay.delayTime.value = 3 * sixteenth(); // the dotted-8th echo follows the new tempo
     regen(true);
   });
   $('seedIn').addEventListener('change', () => {
@@ -6231,6 +6250,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const b = +$('fillMenu').dataset.bar,
       keep = selBar;
     closeFillMenu();
+    if (!song.bars[b]) return; // the line changed under the menu (undo, a new line)
     pushHist();
     if (k.dataset.fk === 'none') {
       // beats 3-4 come from the closest earlier bar without a fill (the root if there is none)
@@ -6366,7 +6386,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   document.addEventListener('keydown', e => {
     const t = e.target,
       tag = t && t.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    // text fields keep their keys; a slider or a switch with the focus does not block the shortcuts
+    if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && /^(text|search|email|url|number)$/.test(t.type)))
+      return;
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if ((k === 'z' && e.shiftKey) || k === 'y') {
@@ -6402,7 +6424,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         : Number.isFinite(+s.key) && +s.key >= 0 && +s.key <= 11
           ? rootOf(+s.key | 0)
           : DEF.key;
-    o.mood = MOOD_NAMES[s.mood] ? s.mood : 'psy';
+    o.mood = Object.hasOwn(MOOD_NAMES, s.mood) ? s.mood : 'psy';
     o.bpm = num(s.bpm, 90, 200, DEF.bpm);
     o.bars = [8, 16].includes(+s.bars) ? +s.bars : DEF.bars;
     o.seed = Math.floor(num(s.seed, 1, 2147483647, DEF.seed));
@@ -6437,10 +6459,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.riff = ['free', 'loose', 'tight', 'locked'].includes(s.riff) ? s.riff : 'tight';
     const e = s.end && typeof s.end === 'object' ? s.end : null;
     o.end = { fill: e && FILL_EVERY.includes(String(e.fill)) ? String(e.fill) : '8' };
-    o.fillEnergy = FILL_ENERGY[s.fillEnergy] ? s.fillEnergy : 'mixed';
+    o.fillEnergy = Object.hasOwn(FILL_ENERGY, s.fillEnergy) ? s.fillEnergy : 'mixed';
     o.rr = Object.fromEntries(RULES.map(([k]) => [k, (s.rr || {})[k] === 0 ? 0 : 1]));
     o.gravity = [0, 1, 2, 3].includes(+s.gravity) ? +s.gravity : 2;
-    o.accent = s.accent in ACCENTS ? s.accent : 'groove';
+    o.accent = Object.hasOwn(ACCENTS, s.accent) ? s.accent : 'groove';
     o.energy = [0, 1, 2, 3, 4].includes(+s.energy) ? +s.energy : 2;
     // a saved setup from before Simple mode keeps its chips, so it opens in Advanced
     o.mode = s.mode === 'simple' || s.mode === 'advanced' ? s.mode : 'advanced';
@@ -6511,7 +6533,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       typeof s === 'object' &&
       Array.isArray(s.bars) &&
       s.bars.length === st.bars &&
-      isNum(s.root, 20, 60) &&
+      s.root === rootOf(st.key) &&
       s.bars.every(
         b =>
           Array.isArray(b) &&

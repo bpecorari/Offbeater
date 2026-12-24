@@ -358,6 +358,27 @@ function runChecks(){
   check('Saved settings are cleaned: unknown values fall back to the defaults',()=>{const s=O.sanitize({bars:32,mood:'x',phrase:3,riff:'?',end:{fill:'3'},accent:'loud'});
     const want={bars:16,mood:'psy',phrase:4,riff:'tight',fill:'8',accent:'groove'},got={bars:s.bars,mood:s.mood,phrase:s.phrase,riff:s.riff,fill:s.end.fill,accent:s.accent};
     return JSON.stringify(got)===JSON.stringify(want)||JSON.stringify(got)});
+  check('Glides start on notes of the Mood: the tritone only in Dark; never in two bars in a row, the loop seam included',()=>{const bad=[];
+    for(const mood of ['morning','psy','dark']){O.setState({mode:'simple',mood});O.setState({macro:{mv:2,dn:1,dh:2,col:2,sl:2,dv:3}});const el=D.querySelector('[data-mac=dv]');el.value=3;el.dispatchEvent(new w.Event('change',{bubbles:true}));
+      let tri=0;for(let sd=1;sd<=40;sd++){const g=O.generate({seed:sd}),has=g.bars.map(b=>b.slice(0,4).some(x=>x&&(x.d!==undefined||x.rise)));
+        g.bars.forEach(b=>b.slice(0,4).forEach(x=>{if(x&&x.d===6)tri++}));has.forEach((h,i)=>{if(h&&has[(i+1)%has.length])bad.push(`${mood} seed ${sd} bars ${i+1}-${(i+1)%has.length+1}`)})}
+      if(mood==='dark'?tri===0:tri>0)bad.push(`${mood}: ${tri} tritone dives`)}
+    O.setState({mode:'advanced',mood:'psy'});if(O.state.cc[0].dive!=='0')bad.push('Advanced dive default '+O.state.cc[0].dive);
+    return !bad.length||`${bad.length}: ${bad.slice(0,3).join('; ')}`});
+  check('Locking a bar does not copy its glides and gaps into the echo',()=>{O.setState({mode:'simple',bars:16,phrase:4});O.setState({macro:{mv:1,dn:3,dh:1,col:1,sl:1,dv:3}});const el=D.querySelector('[data-mac=dv]');el.value=3;el.dispatchEvent(new w.Event('change',{bubbles:true}));
+    let sd=1,g;for(;sd<200;sd++){O.setState({seed:sd,locked:[]});g=O.song;if(g.bars[0].slice(0,4).some(x=>x&&x.d!==undefined))break}
+    O.setState({locked:[true]});let copied=0;for(let i=0;i<30;i++){click('#gen');const b2=O.song.bars[2],l2=O.song.log[2]||[];if(b2[0]&&b2[0].d!==undefined&&l2[0]&&l2[0].src!=='dives')copied++}
+    O.setState({locked:[]});return copied===0||`${copied} of 30 lines copied bar 1's glide into bar 3`});
+  check('Changing the Mood keeps chips that are not the controls\' (a preset), and keeps Simple\'s glides in Advanced',()=>{O.setState({mode:'simple',mood:'psy'});D.querySelector('#presets button').click();const ch0=JSON.stringify(O.state.ch);
+    D.querySelector('#moodSeg [data-v=morning]').click();const kept=JSON.stringify(O.state.ch)===ch0;
+    O.setState({mode:'simple',mood:'psy'});O.setState({macro:{mv:1,dn:1,dh:1,col:1,sl:1,dv:3}});const el=D.querySelector('[data-mac=dv]');el.value=3;el.dispatchEvent(new w.Event('change',{bubbles:true}));
+    D.querySelector('#modeSeg [data-v=advanced]').click();D.querySelector('#moodSeg [data-v=dark]').click();let gl=0;for(let sd=1;sd<=10;sd++)gl+=O.generate({seed:sd}).bars.flat().filter(x=>x&&(x.d!==undefined||x.rise)).length;
+    return (kept&&gl>0)||`preset chips kept ${kept}, glides in Advanced after Dark ${gl}`});
+  check('Corrupted saved values that look like built-in names do not break the page',()=>{const s=O.sanitize({mood:'toString',accent:'toString',fillEnergy:'constructor'});
+    return (s.mood==='psy'&&s.accent==='groove'&&s.fillEnergy==='mixed')||JSON.stringify([s.mood,s.accent,s.fillEnergy])});
+  check('Undo brings the line back but keeps the Backing as it is',()=>{O.setState({perc:{kick:1,hat:1,clap:1,shaker:0}});click('#gen');const ck=D.querySelector('[data-perc="shaker"]');if(!ck)return 'no shaker box';ck.click();
+    const on=O.state.perc.shaker;D.getElementById('undo').click();return (on===1&&O.state.perc.shaker===1)||`shaker before ${on}, after undo ${O.state.perc.shaker}`});
+  check('Shortcuts still work after using a slider',()=>{const s0=O.state.seed;const r=D.getElementById('energy');r.focus();r.dispatchEvent(new w.KeyboardEvent('keydown',{key:'g',bubbles:true}));return O.state.seed!==s0||'G did nothing with the focus on a slider'});
   check('Phrase icons follow the phrase length',()=>{const n=ph=>{O.setState({phrase:ph,bars:16});return D.querySelectorAll('#svg [data-rp]').length};const a=n(8),b=n(2),c=n(4);return (a===2&&b===8&&c===4)||[a,b,c].join(',')});
 
   try{if(savedFavs==null)w.localStorage.removeItem('offbeater_favs');else w.localStorage.setItem('offbeater_favs',savedFavs)}catch(e){}
