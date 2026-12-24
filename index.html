@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offbeater</title>
-<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from a repeating motif plus fills at the end of phrases, per-beat weighted options, musical rules, a body layer, a looping preview and MIDI/WAV export.">
+<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus fills at the end of phrases, per-beat weighted options, musical rules, a body layer, a looping preview and MIDI/WAV export.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -658,11 +658,23 @@ input {
 .ib.chaos:hover {
   background: hsl(var(--eh, 15) 100% 62% / 0.18);
 }
-.bodyctl {
+.riffctl {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+.riffctl .seg button {
+  height: 28px;
+  font-size: 12px;
+}
+.bodyctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 18px;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1694,7 +1706,6 @@ input[type="range"] {
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
     <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div>
-    <div class="f" data-tip="How much the line repeats itself. Each phrase echoes its first half in its second half, and later phrases can come back to the first phrase's riff. Loose: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Loop: almost the same riff all the way.">Repeat<span class="seg" id="repeatSeg" role="group" aria-label="Repeat"><button type="button" data-v="loose">Loose</button><button type="button" data-v="some">Some</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="loop">Loop</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
 <div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
@@ -1712,7 +1723,7 @@ input[type="range"] {
 </div>
 <div class="ing acc" aria-label="Beats and fills">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
-      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="riffctl" data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way.">Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"><button type="button" data-v="free">Free</button><button type="button" data-v="loose">Loose</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="locked">Locked</button></span></span><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Fills <label class="sw" data-tip="Fills on or off"><input type="checkbox" id="fillOn" aria-label="Fills on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
       <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp" data-tip="">how often a fill comes, and which ones</small></h2><div class="endg" id="ends"></div></div>
@@ -1940,7 +1951,7 @@ input[type="range"] {
     mode: 'simple',
     macro: { mv: 1, dn: 1, dh: 1, col: 1, sl: 1, dv: 1 },
     phrase: 4,
-    repeat: 'tight',
+    riff: 'tight',
     end: { fill: '8' },
     fillEnergy: 'mixed'
   };
@@ -2041,16 +2052,16 @@ input[type="range"] {
   const TUNE = {
     freq: { rare: 0.2, sometimes: 0.5 }, // chance of a bend that is not 'always'
     slideHalfStep: 0.7, // 'both' distances: chance of ½ step (else 1 step)
-    // Repeat (Settings), Loose / Some / Tight / Loop:
+    // Riff (Beats bar), Free / Loose / Tight / Locked:
     // echoChange: chance that a beat in the second half of a phrase is drawn again instead of echoed
     // turnChange: the same on beats 3-4 of a phrase's last bar (the change comes at the end of the phrase)
     // phraseRepeat: chance that a phrase starts from the first phrase's riff
     // mirror: chance that a rest or a dive of the first half comes back in the second half
-    repeat: {
-      loose: { echoChange: 0.3, turnChange: 0.5, phraseRepeat: 0, mirror: 0.3 },
-      some: { echoChange: 0.18, turnChange: 0.4, phraseRepeat: 0.4, mirror: 0.5 },
+    riff: {
+      free: { echoChange: 0.3, turnChange: 0.5, phraseRepeat: 0, mirror: 0.3 },
+      loose: { echoChange: 0.18, turnChange: 0.4, phraseRepeat: 0.4, mirror: 0.5 },
       tight: { echoChange: 0.1, turnChange: 0.35, phraseRepeat: 0.7, mirror: 0.7 },
-      loop: { echoChange: 0.04, turnChange: 0.25, phraseRepeat: 1, mirror: 0.9 }
+      locked: { echoChange: 0.04, turnChange: 0.25, phraseRepeat: 1, mirror: 0.9 }
     },
     repeatSame: 0.5, // weight of a note (other than the root) right after itself; a 3rd time is never kept
     fillContrast: 0.5, // chance the fill comes from the contrasting group (sparse/dense)
@@ -2686,7 +2697,7 @@ input[type="range"] {
   // the phrase (2, 4 or 8 bars) is a general setting: phrase icons, re-roll phrase, fixed positions and fills follow it.
   // A fill takes beats 3 and 4 without the kick at the end of a phrase: every 1, 2 or 4 phrases, at the end of the loop, or never.
   const phraseLen = () => +(st.phrase || 4);
-  const REP = () => TUNE.repeat[st.repeat] || TUNE.repeat.tight;
+  const REP = () => TUNE.riff[st.riff] || TUNE.riff.tight;
   // how often a fill comes: every 2, 4, 8 or 16 bars, at the end of the loop, or never ('0')
   const FILL_EVERY = ['2', '4', '8', '16', 'loop', '0'];
   // fill strength: soft fills leave space, strong ones push into the drop; the Fills 'Energy' choice weights the pick
@@ -4454,7 +4465,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       .join('');
     renderEnds();
     segSet('phraseSeg', String(st.phrase || 4));
-    segSet('repeatSeg', st.repeat || 'tight');
+    segSet('riffSeg', st.riff || 'tight');
     segSet('accentSeg', st.accent || 'groove');
     showEnergy();
     renderRules();
@@ -4651,12 +4662,15 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     // the closed accordion says what is set
     if (!simple) {
       const n = st.ch.reduce((t, l) => t + l.length, 0);
-      $('beatsSum').textContent = `Advanced · ${n} chip${n === 1 ? '' : 's'} · ${st.body ? 'body on' : 'body off'}`;
+      $('beatsSum').textContent =
+        `Advanced · ${n} chip${n === 1 ? '' : 's'} · riff ${st.riff || 'tight'} · ` +
+        (st.body ? 'body on' : 'body off');
       return;
     }
     $('beatsSum').textContent =
       'Simple · ' +
       MACROS.map(([k, nm, , lv]) => `${nm} ${lv[macroOf()[k]]}`).join(', ') +
+      ` · riff ${st.riff || 'tight'}` +
       (st.body ? ' · body on' : ' · body off');
     const m = macroOf(),
       custom = !macrosMatch();
@@ -4942,20 +4956,21 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     regen(true);
     say(`Phrases of ${st.phrase} bars: the second half of each phrase echoes the first.`);
   });
-  $('repeatSeg').addEventListener('click', e => {
+  $('riffSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
     if (!b) return;
     pushHist();
-    st.repeat = b.dataset.v;
-    segSet('repeatSeg', st.repeat);
+    st.riff = b.dataset.v;
+    segSet('riffSeg', st.riff);
+    renderSimple();
     regen(true);
     say(
       {
-        loose: 'Repeat: loose. Little repetition, more surprises.',
-        some: 'Repeat: some. Phrases echo, and sometimes come back to the first riff.',
-        tight: 'Repeat: tight. A riff that comes back, changing mostly at the end of each phrase.',
-        loop: 'Repeat: loop. Almost the same riff all the way.'
-      }[st.repeat]
+        free: 'Riff: free. Little repetition, more surprises.',
+        loose: 'Riff: loose. Phrases echo, and sometimes come back to the first riff.',
+        tight: 'Riff: tight. A riff that comes back, changing mostly at the end of each phrase.',
+        locked: 'Riff: locked. The same riff all the way.'
+      }[st.riff]
     );
   });
   $('rgroups').addEventListener('change', e => {
@@ -6434,7 +6449,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     }
     // phrase length, and how often a fill comes (in bars; older saves are not converted)
     o.phrase = [2, 4, 8].includes(+s.phrase) ? +s.phrase : 4;
-    o.repeat = ['loose', 'some', 'tight', 'loop'].includes(s.repeat) ? s.repeat : 'tight';
+    o.riff = ['free', 'loose', 'tight', 'locked'].includes(s.riff) ? s.riff : 'tight';
+    delete o.repeat;
     const e = s.end && typeof s.end === 'object' ? s.end : null;
     o.end = { fill: e && FILL_EVERY.includes(String(e.fill)) ? String(e.fill) : '8' };
     o.fillEnergy = FILL_ENERGY[s.fillEnergy] ? s.fillEnergy : 'mixed';

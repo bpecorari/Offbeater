@@ -8,7 +8,7 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 
 ## What it does
 
-- Per-beat options with weights; each phrase (2, 4 or 8 bars, in Settings) echoes its first half in its second half, and later phrases can come back to the first phrase's riff: Repeat (Loose, Some, Tight, Loop) sets how much
+- Per-beat options with weights; each phrase (2, 4 or 8 bars, in Settings) echoes its first half in its second half, and later phrases can come back to the first phrase's riff: Riff (Free, Loose, Tight, Locked, in the Beats bar) sets how much
 - Lead scale (Phrygian, Phrygian dominant, Harmonic minor, Natural minor): the bass adapts its 2nd, 3rd, 7th and slides to your melody; roots from D0 to D#1 (Ableton names)
 - Preview drums (kick, hat, clap, shaker) in the Backing section, and a Reset button in the play bar; the Body layer (part of the bass, also exported) sits in the Beats bar
 - Experimental synths in the preview only (pluck and acid), in the collapsed Backing section (with the preview drums; preview only): they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll

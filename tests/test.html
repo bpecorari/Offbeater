@@ -199,9 +199,9 @@ function run(){
     const run=lv=>{el.value=lv;el.dispatchEvent(new w.Event('change',{bubbles:true}));const d={},sh=new Set();let pair=0,n=0;for(let sd=1;sd<=80;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[0]&&b[0].d!==undefined){n++;d[b[0].d]=(d[b[0].d]||0)+1;sh.add(b[0].sh);if(b[2]&&b[2].rise)pair++}});return {d,sh,pair,n}};
     const r=run(1),top=(r.d[12]||0)+(r.d[7]||0);run(1);O.setState({mode:'advanced'});
     return (top/r.n>0.55&&r.sh.size>=2&&r.pair>3)||`octave+5th ${(top/r.n).toFixed(2)}, shapes ${[...r.sh]}, pairs ${r.pair}`});
-  check('Repeat: Loose, Some, Tight and Loop bring phrases closer and closer to the first one',()=>{O.setState({mode:'simple',phrase:4,bars:16});
-    const sim=rp=>{O.setState({repeat:rp});let ph=0,pt=0;for(let sd=1;sd<=60;sd++){const B=O.generate({seed:sd}).bars;B.forEach((x,k)=>{if(k>=4&&k%4<2)for(let j=0;j<4;j++){pt++;if(JSON.stringify(x[j])===JSON.stringify(B[k%4][j]))ph++}})}return ph/pt};
-    const v=['loose','some','tight','loop'].map(sim);O.setState({repeat:'tight',mode:'advanced'});return (v[0]<v[1]&&v[1]<v[2]&&v[2]<v[3])||v.map(x=>x.toFixed(2)).join(' / ')});
+  check('Riff: Free, Loose, Tight and Locked bring phrases closer and closer to the first one',()=>{O.setState({mode:'simple',phrase:4,bars:16});
+    const sim=rp=>{O.setState({riff:rp});let ph=0,pt=0;for(let sd=1;sd<=60;sd++){const B=O.generate({seed:sd}).bars;B.forEach((x,k)=>{if(k>=4&&k%4<2)for(let j=0;j<4;j++){pt++;if(JSON.stringify(x[j])===JSON.stringify(B[k%4][j]))ph++}})}return ph/pt};
+    const v=['free','loose','tight','locked'].map(sim);O.setState({riff:'tight',mode:'advanced'});return (v[0]<v[1]&&v[1]<v[2]&&v[2]<v[3])||v.map(x=>x.toFixed(2)).join(' / ')});
   check('Undo and Redo walk back and forth through the lines',()=>{O.setState({mode:'simple'});const seed=()=>O.state.seed;
     click('#gen');const a=seed();click('#gen');const b=seed();click('#undo');const u=seed();click('#redo');const r=seed();click('#gen');click('#redo');const after=seed();
     return (u===a&&r===b&&after!==b)||`gen ${a},${b} undo ${u} redo ${r} after new change ${after}`});
