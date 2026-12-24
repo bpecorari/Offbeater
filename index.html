@@ -3784,6 +3784,11 @@ input[type="range"] {
     if (!playing || !song) return;
     const now = ctx.currentTime;
     sched = sched.filter(x => x.T > now - 4); // bars long finished are forgotten
+    // after a stall (frozen tab, long garbage collection) bars whose time has passed are skipped, not piled up at once
+    while (nextT < now) {
+      nextT += 16 * sixteenth();
+      nextBar = (nextBar + 1) % song.bars.length;
+    }
     while (nextT < ctx.currentTime + 1) {
       if (nextBar >= song.bars.length) nextBar = 0;
       scheduleBar(nextBar, nextT);
