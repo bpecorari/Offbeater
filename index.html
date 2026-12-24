@@ -1679,7 +1679,7 @@ input[type="range"] {
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Beats and fills">
       <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>always on in Simple, where the Gravity card sets the pull</small></div><div class="rgrid"><div class="rule wide"><label class="rt"><input type="checkbox" id="rules"><b>Follow musical rules</b></label><div class="subr" id="subRules"></div></div><label class="rule"><span class="rt"><input type="checkbox" id="keepLow"><b>Keep the line low in high keys</b></span><p>With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good.</p></label><div class="rule"><label class="rt"><input type="checkbox" id="gravity"><b>Stay close to the root</b></label><p>Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2.</p><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></div></div></div><div class="cols" id="cols"></div></div>
-      <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
+      <div class="row ends" id="endsRow"><h2>Fills <small>beats 3 and 4 without the kick, at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
 </div>
@@ -4444,9 +4444,9 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       ['0', 'never']
     ];
     const when = adv
-      ? `<div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span></div>`
-      : `<div class="f">When: ${(opts.find(([v]) => v === E.fill) || [0, 'never'])[1]}, from the Fills card</div>`;
-    el.innerHTML = `<div class="endc big"><div class="eh"><b>Fill</b><small>beats 3 and 4 without the kick, at the end of a phrase (${phraseLen()} bars)</small></div>
+      ? `<div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span><span>a phrase is ${phraseLen()} bars</span></div>`
+      : `<div class="f">When: ${(opts.find(([v]) => v === E.fill) || [0, 'never'])[1]} (a phrase is ${phraseLen()} bars), set by the Fills card</div>`;
+    el.innerHTML = `<div class="endc big">
       ${when}
       <div class="fills"><span class="nt">Types it picks from (${st.pool.length} of ${FILL_RAND.length}) · click F on a bar of the piano roll to choose that bar's fill</span><div class="pills">${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div><p class="nt">Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
   }
