@@ -1597,7 +1597,7 @@ input[type="range"] {
 <main>
 <div class="dev topset"><div class="sechead"><h2>Settings</h2></div><div class="main" aria-label="Song settings">
     <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
-    <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 2nd (½ or 1 step above), the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
+    <div class="f" data-tip="The colour of the line. A psy bass is a root pedal with a few neighbour notes, so only the note next to the root changes: Morning, a whole step above (softer, brighter); Psy, a half step above (the classic psy colour); Dark, the half step plus the tritone (b5) as a passing note and a dive start. Root, octave, 5th and 7th fit under any lead.">Mood<span class="seg" id="moodSeg" role="group" aria-label="Mood"><button type="button" data-v="morning">Morning</button><button type="button" data-v="psy">Psy</button><button type="button" data-v="dark">Dark</button></span></div>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
     <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span></div>
@@ -1628,14 +1628,14 @@ input[type="range"] {
 <div class="roll">
   <div class="rtools"><span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the dice keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="group" aria-roledescription="piano roll" aria-label="Piano roll of the generated bassline"></svg>
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span class="lhint">click a bar to select · drag to copy (Alt swaps)</span></div>
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide</span><span><i style="background:var(--dive)"></i>glide (dive / rise)</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span class="lhint">click a bar to select · drag to copy (Alt swaps)</span></div>
 </div>
 <p id="info"></p>
 
 <details class="lab" id="soundBox"><summary>Backing <small>drums and synths that play along · preview only · <span id="soundSum"></span></small></summary><div class="main">
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="brk" aria-hidden="true"></div>
-    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
+    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
     <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
@@ -1665,7 +1665,8 @@ input[type="range"] {
     ['fifth', 7, '5th', 'perfect 5th'],
     ['seventh', 10, 'Minor 7th', '7th'],
     ['third', 3, 'Minor 3rd', 'minor 3rd'],
-    ['leading', -1, 'Leading tone', 'half step below']
+    ['leading', -1, 'Leading tone', 'half step below'],
+    ['tritone', 6, 'Tritone', 'b5, a dark passing note']
   ];
   const CHIPS = {
     root: ['Root', 'the tonic'],
@@ -1677,7 +1678,7 @@ input[type="range"] {
     fill: ['Fill', 'beats 3 and 4, no kick'],
     ...Object.fromEntries(NOTES.map(([k, , n, t]) => [k, [n, t]]))
   };
-  // the 3rd and the 7th follow the lead scale (minor or major): getters, so nothing is rewritten when the scale changes
+  // the 2nd follows the Mood (½ or 1 step); the 3rd and 7th are minor: getters, so nothing is rewritten on a change
   Object.defineProperty(CHIPS, 'third', {
     enumerable: true,
     get: () => (thirdIv() === 4 ? ['Major 3rd', 'major 3rd'] : ['Minor 3rd', 'minor 3rd'])
@@ -1687,7 +1688,7 @@ input[type="range"] {
     get: () => (seventhIv() === 11 ? ['Major 7th', 'major 7th'] : ['Minor 7th', 'minor 7th'])
   });
   // the 2nd is the next scale note above the root: ½ step in Phrygian and Phrygian dominant, 1 step in the minor scales
-  const secondIv = () => (SCALES[st.scale] || SCALES.phr)[1];
+  const secondIv = () => scaleOf()[1];
   Object.defineProperty(CHIPS, 'second', {
     enumerable: true,
     get: () => (secondIv() === 1 ? ['Minor 2nd', 'half step above'] : ['Major 2nd', 'whole step above'])
@@ -1819,7 +1820,7 @@ input[type="range"] {
     body: 1,
     bodyLvl: 0.35,
     key: 32,
-    scale: 'phr',
+    mood: 'psy',
     bpm: 160,
     bars: 16,
     pool: [
@@ -1943,6 +1944,8 @@ input[type="range"] {
 
   // ---------- tuning: the numbers worth adjusting by ear, in one place ----------
   const TUNE = {
+    // the chance of a 2nd right after a 2nd (it is a neighbour: it usually goes back to the root)
+    secondAgain: 0.3,
     freq: { rare: 0.2, sometimes: 0.5 }, // chance of a bend that is not 'always'
     slideHalfStep: 0.7, // 'both' distances: chance of ½ step (else 1 step)
     // Riff (Settings), Free / Loose / Tight / Locked:
@@ -2006,7 +2009,7 @@ input[type="range"] {
       'A double hit never repeats one just before it (within 2 beats): it takes another shape'
     ],
     ['rep', "Don't repeat a note", 'The same note (other than the root) at most twice in a row, and less likely twice'],
-    ['slide', 'Slides start in the scale', 'A slide from above starts on a note of the lead scale', 'bend'],
+    ['slide', 'Slides start in the scale', 'A slide from above starts on a note of the Mood', 'bend'],
     [
       'keepLow',
       'Keep the line low in high keys',
@@ -2023,16 +2026,23 @@ input[type="range"] {
   const RULE = k => st.mode === 'simple' || (st.rr || {})[k] !== 0;
   const playsLower = R => (st.mode === 'simple' || !!st.keepLow) && R >= 34;
   const effIv = (x, R) => (playsLower(R) && typeof x === 'number' && x >= 7 && x < 12 ? x - 12 : x);
+  // Mood: in a psy bass the scale only decides the note next to the root (the bass is a root pedal with a few
+  // neighbours; root, octave, 5th, minor 7th and the half step below fit under any lead). Morning: a whole-step 2nd
+  // (natural minor). Psy: the half-step 2nd (Phrygian), the classic psy colour. Dark: Phrygian plus the tritone (b5)
+  // as a neighbour note and a dive start. The scale here also feeds the preview synths and slide starts.
   const SCALES = {
-    phr: [0, 1, 3, 5, 7, 8, 10],
-    phrdom: [0, 1, 4, 5, 7, 8, 10],
-    hm: [0, 2, 3, 5, 7, 8, 11],
-    nm: [0, 2, 3, 5, 7, 8, 10]
+    morning: [0, 2, 3, 5, 7, 8, 10],
+    psy: [0, 1, 3, 5, 7, 8, 10],
+    dark: [0, 1, 3, 5, 7, 8, 10]
   };
-  const SCALE_NAMES = { phr: 'Phrygian', phrdom: 'Phrygian dominant', hm: 'Harmonic minor', nm: 'Natural minor' };
-  const thirdIv = () => (st.scale === 'phrdom' ? 4 : 3),
-    seventhIv = () => (st.scale === 'hm' ? 11 : 10);
-  const inScale = iv => (SCALES[st.scale] || SCALES.phr).includes(((iv % 12) + 12) % 12);
+  const MOOD_NAMES = { morning: 'Morning', psy: 'Psy', dark: 'Dark' };
+  const MOOD_SCALE = { morning: 'natural minor', psy: 'Phrygian', dark: 'Phrygian + tritone' };
+  const scaleOf = () => SCALES[st.mood] || SCALES.psy;
+  const isDark = () => st.mood === 'dark';
+  // the 3rd and the 7th are always minor now (the major 3rd and 7th sounded wrong under the bass)
+  const thirdIv = () => 3,
+    seventhIv = () => 10;
+  const inScale = iv => scaleOf().includes(((iv % 12) + 12) % 12) || (isDark() && ((iv % 12) + 12) % 12 === 6);
   // Rise: glides up into the root (or root to octave); settings come from the chip's gear
   function makeRise(R, j) {
     const m = cc(j, 'rise_from'),
@@ -2042,9 +2052,9 @@ input[type="range"] {
     return { rise: { beat: j, from: up ? -i2 : 0, to: up ? 0 : 12, entry } };
   }
 
-  // semitones from an interval up to the next note of the lead scale
+  // semitones from an interval up to the next note of the Mood's scale
   const scaleStepUp = iv => {
-    const sc = SCALES[st.scale] || SCALES.phr,
+    const sc = scaleOf(),
       pc = ((iv % 12) + 12) % 12;
     const nx = sc.find(x => x > pc);
     return (nx === undefined ? 12 : nx) - pc;
@@ -2064,15 +2074,15 @@ input[type="range"] {
       b0 = m === 'random' ? [12, 12, 7, seventhIv()][Math.floor(R() * 4)] : (dhSecond(m) ?? 12),
       b = b0 === a ? 0 : b0;
     // shape: low->high (classic), high->low (the two notes swapped), the same note twice,
-    // or a step up to the next note of the lead scale (½ step above the root in Phrygian)
+    // or a step up to the next note of the scale (½ step above the root in Psy and Dark)
     let sh = cc(j, 'dh_shape');
-    // the mix gives the octave (up, down) and the 2nd (step up, step down) the same share
+    // the mix favours the octave flick (up, down), the psy idiom; the 2nd (step up, step down) about one in five
     if (sh === 'random')
       sh = pickW(R, [
-        ['up', 20 * gravF(effIv(b, rootOf(st.key)))],
-        ['down', 15 * gravF(effIv(b, rootOf(st.key)))],
-        ['step', 20 * gravF(scaleStepUp(a))],
-        ['stepdown', 15 * gravF(scaleStepUp(a))],
+        ['up', 25 * gravF(effIv(b, rootOf(st.key)))],
+        ['down', 18 * gravF(effIv(b, rootOf(st.key)))],
+        ['step', 10 * gravF(scaleStepUp(a))],
+        ['stepdown', 8 * gravF(scaleStepUp(a))],
         ['same', 15]
       ]);
     if (sh === 'updown') sh = R() < 0.6 ? 'up' : 'down';
@@ -2154,15 +2164,26 @@ input[type="range"] {
     if (k === 'rest') return 'rest';
     if (k === 'dive')
       return {
-        // random depth: the octave and the 5th most (the classic drops), the 6th and the tritone now and then
+        // random depth: the octave and the 5th most (the classic drops), the 6th and the tritone now and then; Dark
+        // falls from the tritone as often as from the octave
         d:
           cc(j, 'dive') === '0'
-            ? pickW(R, [
-                [12, 40],
-                [7, 30],
-                [8, 15],
-                [6, 15]
-              ])
+            ? pickW(
+                R,
+                isDark()
+                  ? [
+                      [12, 35],
+                      [6, 35],
+                      [7, 15],
+                      [8, 15]
+                    ]
+                  : [
+                      [12, 40],
+                      [7, 30],
+                      [8, 15],
+                      [6, 15]
+                    ]
+              )
             : +cc(j, 'dive'),
         sh: cc(j, 'dshape') === 'random' ? SHAPES[Math.floor(R() * 3)] : cc(j, 'dshape')
       };
@@ -2178,12 +2199,12 @@ input[type="range"] {
   const slideOf = x => (x && typeof x === 'object' && x.s !== undefined && x.d === undefined ? x : null);
   const ivOf = x => (typeof x === 'number' ? x : slideOf(x) ? x.n || 0 : null);
   const isRoot = x => ivOf(x) === 0;
-  // the Leading tone as it sounds: the chip, or a major 7th that Keep low moved an octave down (harmonic minor, A#0+)
+  // the Leading tone as it sounds (a half step below the root)
   const isLT = v => typeof v === 'number' && soundIv(v) === -1;
-  const isLeadKey = k => k === 'leading' || (k === 'seventh' && soundIv(seventhIv()) === -1);
-  // tensions: the leading tone, the 3rd and the 2nd (they want to move on, two in a row sound unresolved)
+  const isLeadKey = k => k === 'leading';
+  // tensions: the leading tone, the 3rd, the 2nd and the tritone (they want to move on, two in a row sound unresolved)
   const isTension = x => {
-    const t = v => isLT(v) || v === thirdIv() || v === secondIv();
+    const t = v => isLT(v) || v === thirdIv() || v === secondIv() || v === 6;
     return ivOf(x) !== null && t(ivOf(x));
   };
   // judged on the pitch that really sounds (after effIv), not on the chip's nominal interval
@@ -2266,10 +2287,14 @@ input[type="range"] {
         forceHigh = true;
       cand = keep;
     }
-    const pk = RULE('rep') ? keyOf(prev) : null;
+    const pk = RULE('rep') ? keyOf(prev) : null,
+      after2nd = ivOf(prev) === secondIv();
+    // the 2nd is a neighbour that goes back to the root: right after a 2nd it is drawn much less
     cand = cand.map(([k, w]) => [
       k,
-      gravW(k, j, w, prev) * (k === pk && k !== 'root' && NOTE_KEYS.includes(k) ? TUNE.repeatSame : 1)
+      gravW(k, j, w, prev) *
+        (k === pk && k !== 'root' && NOTE_KEYS.includes(k) ? TUNE.repeatSame : 1) *
+        (k === 'second' && after2nd ? TUNE.secondAgain : 1)
     ]);
     const k = cand.length ? pickW(R, cand) : 'root';
     const p = cand.length ? pctOf(cand, k) : 100;
@@ -2377,7 +2402,7 @@ input[type="range"] {
       }
       if (b - last < 2 || (b + 1 < bars.length && keep(b + 1) && hasDive(b + 1))) return;
       const R = RB(b),
-        boost = b % PL === 0 ? 2 : 1;
+        boost = b % PL === 0 ? 2.4 : 0.75; // a long note opens the phrase: glides lean to phrase starts
       // the decisions ignore fills (a fill bar just does not get its rise), so turning fills on or off never moves
       // the dives of other bars
       const canRise = !!pR,
@@ -2778,7 +2803,7 @@ input[type="range"] {
         }
         if (x && x.fill) {
           const ft = x.fill;
-          const II = (SCALES[st.scale] || SCALES.phr)[1];
+          const II = scaleOf()[1];
           (FILL_NOTES[ft] || FILL_NOTES.eighths).forEach(([a, e, iv]) =>
             pl.push({ s: b * 16 + a, e: b * 16 + e, p: R + (iv === 'II' ? II : iv) })
           );
@@ -2902,7 +2927,7 @@ input[type="range"] {
     stairs: 'octave stairs',
     triplets: 'triplets',
     walk: 'walk on the 2nd',
-    gap: 'gap on beat 4',
+    gap: 'cut on beat 4',
     stutter: '32nd stutter',
     callresp: 'call and answer'
   };
@@ -3225,9 +3250,11 @@ input[type="range"] {
     renderWhy();
     const sixteen = (60 / st.bpm / 4) * 1000;
     const R0 = song.root,
-      esc = (SCALES[st.scale] || SCALES.phr).map(i => NAMES[(R0 + i) % 12]).join(' ');
+      esc = scaleOf()
+        .map(i => NAMES[(R0 + i) % 12])
+        .join(' ');
     $('info').textContent =
-      `${NAMES[R0 % 12]} ${SCALE_NAMES[st.scale] || 'Phrygian'}: ${esc}${R0 >= 34 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${diveInfo(dv, sixteen)}${
+      `${NAMES[R0 % 12]} · Mood ${MOOD_NAMES[st.mood] || 'Psy'} (${MOOD_SCALE[st.mood] || 'Phrygian'}): ${esc}${R0 >= 34 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${diveInfo(dv, sixteen)}${
         slidesIn(song).length
           ? ' · slides from above: ' +
             slidesIn(song)
@@ -3601,7 +3628,7 @@ input[type="range"] {
     return out;
   }
   // ---------- experimental synths (preview only) ----------
-  // Pluck and Acid follow the key and lead scale, sit above the bass (high-passed) and come from the seed,
+  // Pluck and Acid follow the key and the Mood's scale, sit above the bass (high-passed) and come from the seed,
   // so the same line always gets the same parts. Each layer has its own re-roll counter (synSeed).
   // Follow the bass: each beat is built on the scale degree of the bass note on that beat, and the pluck gets
   // sparser in busy bars. Free: everything on the root; fill bars get a second pattern.
@@ -3632,13 +3659,13 @@ input[type="range"] {
     [0, 2, 0, 4, 0, 0, 7, 1]
   ];
   const degSemi = d => {
-    const sc = SCALES[st.scale] || SCALES.phr,
+    const sc = scaleOf(),
       o = Math.floor(d / 7);
     return o * 12 + sc[((d % 7) + 7) % 7];
   };
   // scale degree of an interval from the root (nearest scale note), 0-6
   const degOf = iv => {
-    const sc = SCALES[st.scale] || SCALES.phr,
+    const sc = scaleOf(),
       pc = ((iv % 12) + 12) % 12;
     for (const x of [0, -1, 1, -2, 2]) {
       const i = sc.indexOf((((pc + x) % 12) + 12) % 12);
@@ -3654,7 +3681,7 @@ input[type="range"] {
     return (b + 1) % (2 * phraseLen()) === 0;
   }
   function synthEvents(sg) {
-    const key = JSON.stringify([sg.bars, sg.root, st.seed, st.scale, st.synMode, st.synSeed, st.end, st.phrase]);
+    const key = JSON.stringify([sg.bars, sg.root, st.seed, st.mood, st.synMode, st.synSeed, st.end, st.phrase]);
     if (synCache.key === key) return synCache.ev;
     const R = sg.root,
       N = sg.bars.length,
@@ -4318,7 +4345,7 @@ input[type="range"] {
     endfill: 'fill',
     fixed: 'fixed position (settings)',
     density: 'Density (a note left out for air)',
-    dives: 'Dives (drawn now and then, more at phrase starts)'
+    dives: 'Glides (drawn now and then, more at phrase starts)'
   };
   let addOpen = null,
     edOpen = null;
@@ -4410,7 +4437,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     $('rgroups').innerHTML = [
       ['mel', 'Melody'],
       ['range', 'Range'],
-      ['bend', 'Bends']
+      ['bend', 'Slides']
     ]
       .map(
         ([g, title]) =>
@@ -4452,18 +4479,24 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       ['none', 'rare', 'some', 'lots'],
       'Double hit chips on beats 2-4, shapes mixed at random (⚙ Shape)'
     ],
-    ['col', 'Color', '7th and leading tone', ['none', 'a touch', 'some', 'lots'], '7th and Leading tone chips'],
+    [
+      'col',
+      'Color',
+      '7th and leading tone (and the tritone in Dark)',
+      ['none', 'a touch', 'some', 'lots'],
+      '7th and Leading tone chips'
+    ],
     [
       'sl',
-      'Bends',
-      'Slides and scoops inside the notes (orange)',
+      'Slides',
+      'Short slides into a note (from above or below) or a small bend at its end (orange)',
       ['straight', 'a few', 'some', 'slippery'],
       '⚙ Entry, Ending and How often of every note chip'
     ],
     [
       'dv',
-      'Dives',
-      'Dives and rises that replace a beat (teal)',
+      'Glides',
+      'Long pitch sweeps that replace a beat: a dive falls into the root, a rise climbs to it (teal)',
       ['none', 'rare', 'some', 'lots'],
       'use the Dive and Rise chips (here they are drawn bar by bar, more at phrase starts)'
     ]
@@ -4477,43 +4510,54 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         if (c) c.w = Math.max(c.w, w);
         else l.push({ k, w });
       };
-    // movement: the 2nd (½ or 1 step up, the sweetest move in psy) and the octave, then the 5th. Higher levels lean on
-    // the octave (movement that stays on the root) more than on the 2nd, and beat 1 never gets the 2nd: with the kick
-    // it is the anchor (root, octave or a dive)
+    // movement: the octave first (movement that stays on the root), then the 2nd and the 5th. The colour notes are
+    // balanced so the 2nd is about a third of them, the 5th and the 7th a quarter each (sources on psy bass: the
+    // root is a pedal, the 2nd a neighbour, the 5th and 7th the stable jumps). Beat 1 never gets the 2nd: with the
+    // kick it is the anchor (root, octave or a dive)
     if (m.mv >= 1) {
-      add(1, 'second', 25);
-      add(3, 'second', 15);
+      add(1, 'second', 15);
+      add(3, 'second', 8);
       add(2, 'octave', 15);
       add(3, 'octave', 10);
+      add(3, 'fifth', 6);
     }
     if (m.mv >= 2) {
-      add(1, 'second', 28);
-      add(2, 'second', 15);
-      add(3, 'second', 20);
+      add(1, 'second', 14);
+      add(2, 'second', 8);
+      add(3, 'second', 10);
       add(1, 'octave', 25);
       add(2, 'octave', 30);
-      add(3, 'fifth', 10);
+      add(2, 'fifth', 10);
+      add(3, 'fifth', 15);
     }
     if (m.mv >= 3) {
-      [1, 2, 3].forEach(j => add(j, 'second', 28));
+      [1, 2, 3].forEach(j => add(j, 'second', 13));
       [0, 1, 2, 3].forEach(j => add(j, 'octave', 25));
-      [1, 2, 3].forEach(j => add(j, 'fifth', 15));
+      [1, 2, 3].forEach(j => add(j, 'fifth', 25));
       [1, 2, 3].forEach(j => {
         ch[j][0].w = 60;
       });
     }
-    // color: the notes that carry the scale
-    // (no 3rd here: it is an Advanced-only chip)
+    // color: the minor 7th and the leading tone (no 3rd here: it is an Advanced-only chip); Dark adds the tritone
     if (m.col >= 1) add(2, 'seventh', 25);
     if (m.col >= 2) {
       add(1, 'seventh', 15);
-      add(3, 'leading', 10);
+      add(3, 'seventh', 10);
+      add(3, 'leading', 15);
     }
     if (m.col >= 3) {
       add(1, 'seventh', 30);
       add(2, 'seventh', 40);
-      add(3, 'seventh', 15);
-      add(3, 'leading', 20);
+      add(3, 'seventh', 25);
+      add(3, 'leading', 25);
+    }
+    if (isDark() && m.col >= 1) {
+      add(3, 'tritone', 10);
+      if (m.col >= 2) {
+        add(1, 'tritone', 10);
+        add(3, 'tritone', 15);
+      }
+      if (m.col >= 3) add(2, 'tritone', 15);
     }
     // bends: every level mixes all the kinds (slide from above, scoop from below, rise at the end), each beat its own kind;
     // the level only sets how often they happen (rare 20% -> sometimes 50% -> always) and which notes get them
@@ -5396,7 +5440,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   }
   function toUI() {
     $('key').value = st.key;
-    $('scale').value = st.scale || 'phr';
+    segSet('moodSeg', st.mood || 'psy');
     $('bpm').value = st.bpm;
     $('seedIn').value = st.seed;
     segSet('barsSeg', st.bars);
@@ -5881,7 +5925,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   };
   $('reset').onclick = () => {
     pushHist();
-    st = { ...clone(DEF), mOct: st.mOct, key: st.key, bpm: st.bpm, scale: st.scale, seed: st.seed };
+    st = { ...clone(DEF), mOct: st.mOct, key: st.key, bpm: st.bpm, mood: st.mood, seed: st.seed };
     applyMacros();
     selBar = null;
     edOpen = null;
@@ -5929,13 +5973,26 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     toUI();
     regen(true);
   });
-  $('scale').addEventListener('change', () => {
+  $('moodSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b || b.dataset.v === st.mood) return;
     pushHist();
-    st.scale = $('scale').value;
+    st.mood = b.dataset.v;
+    segSet('moodSeg', st.mood);
+    if (st.mode === 'simple') applyMacros();
     renderRows();
     regen(true);
     say(
-      `Lead scale: ${SCALE_NAMES[st.scale]}. The 2nd is ${CHIPS.second[0].toLowerCase()}, the 3rd ${CHIPS.third[0].toLowerCase()}, the 7th ${CHIPS.seventh[0].toLowerCase()}${RULE('slide') ? ', and slides from above start on a note of the scale' : ''}.`
+      {
+        morning: 'Mood: Morning. The 2nd is a whole step above the root: softer, brighter.',
+        psy: 'Mood: Psy. The 2nd is a half step above the root: the classic psy colour.',
+        dark: 'Mood: Dark. Half-step 2nd plus the tritone as a passing note and a dive start.'
+      }[st.mood],
+      {
+        morning: 'Mood: Morning · whole-step 2nd',
+        psy: 'Mood: Psy · half-step 2nd',
+        dark: 'Mood: Dark · half-step 2nd + tritone'
+      }[st.mood]
     );
   });
   $('bpm').addEventListener('change', () => {
@@ -6374,7 +6431,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         : Number.isFinite(+s.key) && +s.key >= 0 && +s.key <= 11
           ? rootOf(+s.key | 0)
           : DEF.key;
-    o.scale = ['phr', 'phrdom', 'hm', 'nm'].includes(s.scale) ? s.scale : 'phr';
+    o.mood = MOOD_NAMES[s.mood] ? s.mood : 'psy';
     o.bpm = num(s.bpm, 90, 200, DEF.bpm);
     o.bars = [8, 16].includes(+s.bars) ? +s.bars : DEF.bars;
     o.seed = Math.floor(num(s.seed, 1, 2147483647, DEF.seed));
@@ -6543,7 +6600,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     isTurnBar: (b, n) => isTurnBar(b, n),
     scale: () => ({ second: secondIv(), third: thirdIv(), seventh: seventhIv() }),
     synths: sg => synthEvents(sg || song),
-    scaleSet: () => [...(SCALES[st.scale] || SCALES.phr)],
+    scaleSet: () => [...scaleOf()],
+    // the tritone is a colour note of Dark (not part of the synths' scale)
     // renders the first bars of the experimental synths offline (for tests): returns the left channel
     synthAudio: async (nb = 2) => {
       const sx = sixteenth(),

@@ -32,6 +32,8 @@
 - Simple Movement (Dec 24): beat 1 never gets the 2nd (root, octave or a dive with the kick); levels 2-3 lean on the octave more than the 2nd. Wild: root share 71% -> 74%, runs of 3+ beats away in 39% -> 25% of lines, movement unchanged. A hard "max 2 beats away" rule was considered and left out (too blocking).
 - UI review (Dec 24): short status line with the full text in its tooltip; open/closed phrase lock; Undo/Redo dim when empty; Energy arrow keys apply once; No fill in the F menu; saved lines with delete, no duplicates, 24 max; phones: sticky bar in two rows, press and hold for tooltips; piano roll is one tab stop (arrows move inside, focus survives redraws, popover and fill menu return focus); Body is a switch; h1 and main landmarks.
 
+- Mood replaces Lead scale (Dec 24): Morning (whole-step 2nd), Psy (half-step 2nd, default), Dark (Psy + tritone as passing note and dive start). Research (≈50 sources): a psy bass is a root pedal with neighbours, the scale only picks the 2nd; Phrygian dominant / harmonic minor added nothing useful in the bass. Dives → Glides, Bends → Slides. Colour notes rebalanced (Wild: 2nd ~38%, 5th ~30%, b7 ~26%, LT ~7% of the colour notes; double hits favour the octave flick); a 2nd rarely follows a 2nd; glides lean to phrase starts (same amount). "Gap on beat 4" fill renamed "cut on beat 4" (it is the pre-drop cut).
+
 ## Refactoring
 Done (Dec 2026): one output chain for live and offline audio (`buildOut`, `withContext`); the 3rd and 7th follow the scale through getters (no more `applyScale()` mutation); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); dead code removed.
 
