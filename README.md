@@ -2,18 +2,18 @@
 
 A small browser tool for learning how full on psytrance offbeat basslines are built.
 
-You choose what can happen on each beat (root, octave jumps, dives, slides, double hits…) and how often. Offbeater builds a repeating motif with an ending gesture closing each phrase, and explains why each note is there and which options were left out because they usually don't sound good.
+You choose what can happen on each beat (root, octave jumps, dives, slides, double hits…) and how often. Offbeater draws each phrase, echoes its first half in the second half, and closes phrases with fills, and explains why each note is there and which options were left out because they usually don't sound good.
 
 **Try it:** open `index.html` in any browser, or use the GitHub Pages link of this repo.
 
 ## What it does
 
-- Per-beat options with weights for the motif, plus fills that close the phrases
+- Per-beat options with weights; each phrase (2, 4 or 8 bars, in Settings) is drawn in its first half and echoed in its second half with a few beats changed
 - Lead scale (Phrygian, Phrygian dominant, Harmonic minor, Natural minor): the bass adapts its 2nd, 3rd, 7th and slides to your melody; roots from D0 to D#1 (Ableton names)
 - Preview drums (kick, hat, clap, shaker) and a Reset button in the play bar
 - Experimental synths in the preview only (pluck and acid), in the collapsed Sound section (with the body and the drums): they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
-- Beats in two modes: Simple (seven controls: Movement, Gravity, Density (rests for air, never on beat 1), Double hits, Color, Bends, Dives build the line; the dice moves them around the chosen energy) and Advanced (one box per beat with the motif; weights in words)
-- Fills have their own section with an on/off switch in its title (visible when closed): phrase length (2, 4 or 8 bars), when (every 1, 2 or 4 phrases, or the end of the loop) and which of the 11 types; fills contrast with the motif (busy motif, sparse fill), never repeat twice in a row, and the F of a fill bar picks that bar's fill
+- Beats in two modes: Simple (seven controls: Movement, Gravity, Density (rests for air, never on beat 1), Double hits, Color, Bends, Dives (drawn bar by bar, more at phrase starts, never two bars in a row) build the line; the dice moves them around the chosen energy) and Advanced (one box per beat with the motif; weights in words)
+- Fills have their own section with an on/off switch in its title (visible when closed): every 2, 4, 8 or 16 bars or the end of the loop, an Energy (soft, mixed, strong: dots show each type's strength) and which of the 11 types; fills contrast with the bar they close, never repeat twice in a row, and the F of a fill bar picks that bar's fill
 - Accents (Off / Groove / Strong): velocity per note in the MIDI and the preview
 - Drag a part (Line, Dive, Body) straight into Ableton as a 1-track MIDI (Chrome and Edge)
 - Generate (a new line with the same controls) and the Energy slider (Calm to Wild): in Simple, letting go of it rolls the Beats controls around that energy, and the face (happier as the energy goes up) rolls them again at the same energy; in Advanced the slider only sets how hard the face shakes your chips (Calm and Low change 1-2 beats, Mid and up shuffle chips and settings). Undo and Redo; the seed lives in Presets
@@ -32,7 +32,7 @@ This was built with a lot of help from AI by someone who is new to psytrance pro
 Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts). Rough map of the script:
 
 - **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`
-- **Engine**: `generate()` builds the motif, repeats it, applies variations and endings (`endKind()`); `drawOne()` / `drawBar4()` do the weighted draw per beat; `fixAll()` is the final musical-rules pass
+- **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds dives (Simple), fills (`endKind()`), the rules (`fixAll()`) and rests (Density); `drawOne()` / `drawBar4()` do the weighted draw per beat musical-rules pass
 - **Experimental synths**: `synthEvents()` builds the pluck and acid parts (2-bar cells, phrases twice the bass phrase) from the seed; `scheduleSynths()` plays them with the bass (preview only)
 - **Sound**: `events()` turns bars into notes; `voice()` / `bodyVoice()` and the drum functions are the preview synth; `renderLayer()` renders the WAV stems
 - **Export**: `midiFile()` and a tiny `zip()` writer
