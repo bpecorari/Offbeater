@@ -1036,7 +1036,7 @@ header.top .mini {
 .rtools {
   display: flex;
   justify-content: flex-end;
-  padding: 2px 2px 6px;
+  padding: 2px 2px 14px; /* clear of the first row's bar numbers and icons */
 }
 .legend {
   display: flex;
@@ -2754,6 +2754,11 @@ input[type="range"] {
     return { bars, log: logs, root: rootOf(st.key), apMain };
   }
   // events in 16th steps (abs). kinds: pluck {s,e,p,bend:[[step,semis]...]} ; dive layer
+  // how far a bend up at the end of a note goes: to the nearest root or 5th above (at least 2 semitones)
+  const upTo = iv => {
+    for (let d = 2; d <= 12; d++) if ([0, 7].includes((((iv + d) % 12) + 12) % 12)) return d;
+    return 12;
+  };
   function slideStart(st0, iv) {
     return Math.max(st0 + 2.2, st0 + 4 - iv / (RATE[iv] || 2));
   }
@@ -2810,7 +2815,7 @@ input[type="range"] {
           return;
         }
         if (x && x.drop) {
-          pl.push({ s: s + 2, e: s + 3.9, p: R + 12, dn: 6, tag: j + ':drop' });
+          pl.push({ s: s + 2, e: s + 3.9, p: R + 12, dn: 5, tag: j + ':drop' }); // falls from the octave to the 5th
           return;
         }
         if (x && x.dh) {
@@ -2818,7 +2823,7 @@ input[type="range"] {
           pl.push({ s: s + 2, e: s + 2.9, p: R + effIv(q.a, R), tag: j + ':double' });
           const n2 = { s: s + 3, e: s + 3.9, p: R + effIv(q.b, R), tag: j + ':double' };
           if (q.up) {
-            n2.up = 4;
+            n2.up = upTo(effIv(q.b, R));
             n2.upLen = 0.7;
           }
           pl.push(n2);
@@ -2845,9 +2850,11 @@ input[type="range"] {
           tag: j + ':' + (x === 0 ? 'root' : IV_TO_KEY[x] || 'note')
         };
         const tk = (art[j] || '').split('+');
+        // a scoop from a whole step below starts on a note of the scale (else from the half step below, a chromatic
+        // approach that fits anywhere); a bend up at the end lands on the root or the 5th, never on an odd note
         if (tk.includes('sc')) n.sc = 1;
-        if (tk.includes('sc2')) n.sc = 2;
-        if (tk.includes('up')) n.up = 6;
+        if (tk.includes('sc2')) n.sc = RULE('slide') && !inScale(x - 2) ? 1 : 2;
+        if (tk.includes('up')) n.up = upTo(effIv(x, R));
         if (n.sc || n.up) n.tag2 = j + ':art';
         pl.push(n);
       });
