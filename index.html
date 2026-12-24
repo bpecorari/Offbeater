@@ -63,10 +63,6 @@ input {
     transition: none !important;
   }
 }
-</style>
-</head>
-<body>
-<style>
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -168,50 +164,6 @@ input {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
-.endc {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  background: var(--well);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px;
-}
-.endc.big {
-  border-color: rgba(255, 179, 71, 0.45);
-}
-.endc .eh small {
-  color: var(--mute);
-  margin-left: 8px;
-  font-size: 12px;
-}
-.endc .f {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--mute);
-}
-.endc .seg button {
-  height: 28px;
-  font-size: 12px;
-}
-.echip {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--dev);
-  padding: 6px 8px;
-}
-.echip .x {
-  border: 0;
-  background: none;
-  color: var(--mute);
-  cursor: pointer;
-  width: 26px;
-}
-.echip .w {
-  width: 100%;
-}
 .fills summary {
   cursor: pointer;
   font-size: 12px;
@@ -228,6 +180,7 @@ input {
 }
 .fills .f {
   display: flex;
+  flex-wrap: wrap;
   flex-direction: row;
   align-items: center;
   gap: 8px;
@@ -300,6 +253,10 @@ input {
 .fills .f .seg button {
   height: 28px;
   font-size: 12px;
+  white-space: nowrap;
+}
+.fills .f .seg {
+  flex-wrap: wrap;
 }
 .fills .pills {
   display: flex;
@@ -332,20 +289,6 @@ input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
-}
-.echip .ctop {
-  display: flex;
-  align-items: center;
-}
-.echip .cm {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  flex: 1;
-}
-.echip .cm small {
-  color: var(--mute);
-  font-size: 12px;
 }
 .fills .nt {
   font-size: 12px;
@@ -1084,17 +1027,6 @@ header.top .mini {
 .simple.brief .mac {
   min-height: 0;
 }
-</style>
-<div class="wrap">
-<header class="top">
-  <div class="brand"><b>Offbeater</b><span>full on bassline generator · offbeat · slides into the kick</span></div>
-  <div class="exp" role="group" aria-label="Export"><span class="xl">Export</span>
-    <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
-    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, dive and body separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
-    <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
-  </div>
-</header>
-<style>
 .roll {
   background: var(--dev);
   border: 1px solid var(--line);
@@ -1748,6 +1680,17 @@ input[type="range"] {
   color: var(--ink);
 }
 </style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand"><b>Offbeater</b><span>full on bassline generator · offbeat · slides into the kick</span></div>
+  <div class="exp" role="group" aria-label="Export"><span class="xl">Export</span>
+    <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
+    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, dive and body separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
+    <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
+  </div>
+</header>
 <div class="dev topset"><div class="sechead"><h2>Settings</h2></div><div class="main" aria-label="Song settings">
     <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 2nd (½ or 1 step above), the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
@@ -1760,7 +1703,7 @@ input[type="range"] {
   <div class="chipsIn">
     <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
-    <span class="dicebox" role="group" aria-label="Dice: changes the controls at this energy"><button class="ib chaos" id="chaos" aria-label="Roll the controls" data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" id="faceIco" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"></svg></button><label class="energy" data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips.">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label></span>
+    <span class="dicebox" role="group" aria-label="Energy: rolls the Beats controls"><button class="ib chaos" id="chaos" aria-label="Roll the controls" data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" id="faceIco" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"></svg></button><label class="energy" data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips.">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label></span>
     <span class="vsep" aria-hidden="true"></span>
     <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="ib" id="redo" aria-label="Redo" data-tip="Forward again, after going back (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -4552,7 +4495,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const note = $('simpleNote');
     note.hidden = !custom;
     note.textContent = custom
-      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these seven.'
+      ? 'The current chips came from a preset or from Advanced. Moving any control rebuilds them from these seven.'
       : '';
   }
   let details = false;
@@ -5467,7 +5410,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   }
 
   $('play').onclick = play;
-  // Surprise: shuffles chips and settings (keeps key, scale, BPM and bars) to discover new ideas
+  // Full shake (the face in Advanced from Mid energy up): shuffles chips and settings (keeps key, scale, BPM and bars)
   function chaos() {
     const r = Math.random,
       pick = a => a[Math.floor(r() * a.length)],
@@ -5525,7 +5468,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     st.end = { fill: pick(['1', '2', '2', '4', 'loop']) };
     st.seed = Math.floor(r() * 99999) + 1;
   }
-  // Mild chaos (the dice at Calm or Low energy in Advanced): changes 1-2 beats of the current setup, with rules that keep the result musical:
+  // Mild shake (the face in Advanced at Calm or Low energy): changes 1-2 beats of the current setup, with rules that keep the result musical:
   // - the root stays the strongest chip on at least 3 of the 4 beats
   // - at most one effect (dive, rise, drop, double hit, rest) in the whole motif
   // - safe notes are preferred (octave and 5th over 7th and leading tone); the 3rd is never added (Advanced-only chip)
@@ -5645,7 +5588,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     st.seed = Math.floor(r() * 99999) + 1;
     return beats;
   }
-  // The dice roll at an energy (Calm .. Wild). In Simple it moves the controls instead of the chips: each one is drawn
+  // The Energy roll (slider + face), Calm .. Wild. In Simple it moves the controls instead of the chips: each one is drawn
   // around the energy (a spread of about one level); Gravity and Density the other way round
   const ENERGY = ['Calm', 'Low', 'Mid', 'High', 'Wild'];
   function showEnergy() {
@@ -6145,7 +6088,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     },
     true
   );
-  // shortcuts: Space play/stop · G generate · Shift+G surprise · R re-roll bar · Shift+R re-roll phrase · Ctrl/Cmd+Z undo · Ctrl/Cmd+C/V copy/paste bar
+  // shortcuts: Space play/stop · G generate · Shift+G energy roll · R re-roll bar · Shift+R re-roll phrase · Ctrl/Cmd+Z undo ·
+  // Ctrl/Cmd+Shift+Z or Ctrl+Y redo · Ctrl/Cmd+C/V copy/paste bar
   document.addEventListener('keydown', e => {
     const t = e.target,
       tag = t && t.tagName;
