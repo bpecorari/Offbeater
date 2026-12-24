@@ -1160,6 +1160,24 @@ header.top .mini {
   flex-direction: column;
   gap: 12px;
 }
+.ing.acc .lab {
+  margin-top: 0;
+}
+.ing.acc {
+  margin-top: 12px;
+}
+.accb {
+  padding: 2px 16px 16px;
+}
+.row h2.tbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.row h2.tbar small {
+  margin-left: 0;
+}
 .cols {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1712,13 +1730,13 @@ input[type="range"] {
   <div id="msg" role="status"></div>
   <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>Reset</button>
 </div>
-<div class="dev">
-  <div class="main" aria-label="Main controls">
-    <div class="ing" aria-label="Beats and fills">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><label class="rt"><input type="checkbox" id="rules"><b>Musical rules</b></label><small>off = the draw follows the weights only · always on in Simple, where the Gravity card sets the pull</small></div><div class="rgroups" id="rgroups"><div class="rgrp"><span class="gl">Melody</span><div class="subr" data-g="mel"></div></div><div class="rgrp"><span class="gl">Range</span><div class="subr"><label class="ck" data-tip="With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good."><input type="checkbox" id="keepLow">Keep the line low in high keys</label><span class="ck grav"><label class="ck" data-tip="Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2."><input type="checkbox" id="gravity">Stay close to the root</label><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></span></div></div><div class="rgrp"><span class="gl">Bends</span><div class="subr" data-g="bend"></div></div></div></div><div class="cols" id="cols"></div></div>
-      <div class="row ends" id="endsRow"><h2>Fills <small id="fillsHelp">the types a fill can be</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="endg" id="ends"></div></div>
-    </div>
-  </div>
+<div class="ing acc" aria-label="Beats and fills">
+  <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
+      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><label class="rt"><input type="checkbox" id="rules"><b>Musical rules</b></label><small>off = the draw follows the weights only · always on in Simple, where the Gravity card sets the pull</small></div><div class="rgroups" id="rgroups"><div class="rgrp"><span class="gl">Melody</span><div class="subr" data-g="mel"></div></div><div class="rgrp"><span class="gl">Range</span><div class="subr"><label class="ck" data-tip="With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good."><input type="checkbox" id="keepLow">Keep the line low in high keys</label><span class="ck grav"><label class="ck" data-tip="Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2."><input type="checkbox" id="gravity">Stay close to the root</label><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></span></div></div><div class="rgrp"><span class="gl">Bends</span><div class="subr" data-g="bend"></div></div></div></div><div class="cols" id="cols"></div></div>
+  </div></details>
+  <details class="lab" id="fillsAcc"><summary>Fills <small id="fillsSum"></small></summary><div class="accb">
+      <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp">the types a fill can be</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="endg" id="ends"></div></div>
+  </div></details>
 </div>
 <div class="roll">
   <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span>click a bar to select · drag to copy (Alt swaps)</span>
@@ -4441,7 +4459,14 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       ? 'seven controls build the chips; Advanced shows and edits them'
       : 'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
     $('simpleNote').hidden = true;
-    if (!simple) return;
+    // the closed accordion says what is set
+    if (!simple) {
+      const n = st.ch.reduce((t, l) => t + l.length, 0);
+      $('beatsSum').textContent =
+        `Advanced · ${n} chip${n === 1 ? '' : 's'} · musical rules ${st.rules ? 'on' : 'off'}`;
+      return;
+    }
+    $('beatsSum').textContent = 'Simple · ' + MACROS.map(([k, nm, , lv]) => `${nm} ${lv[macroOf()[k]]}`).join(', ');
     const m = macroOf(),
       custom = !macrosMatch();
     el.innerHTML = MACROS.map(
@@ -4523,9 +4548,23 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       ? `<div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span></div>`
       : '';
     const now = (opts.find(([v]) => v === E.fill) || [0, 'never'])[1];
+    $('fillsSum').textContent = `${now} · ${st.pool.length} of ${FILL_RAND.length} types`;
     el.innerHTML = `<div class="fills">${when}<div class="pills">${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div>
       <div class="fdet"${fillDetails ? '' : ' hidden'}><p>A fill takes beats 3 and 4 without the kick, at the end of a phrase (a phrase is ${phraseLen()} bars)${adv ? '' : `: now ${now}, set by the Fills card`}. It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}).</p><p>Click F on a fill bar of the piano roll to choose that bar's fill. Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
   }
+  // Beats and Fills are accordions; the app remembers which are open
+  try {
+    const o = JSON.parse(localStorage.getItem('offbeater_acc') || '{}');
+    $('beatsAcc').open = !!o.beats;
+    $('fillsAcc').open = !!o.fills;
+  } catch (e) {}
+  ['beatsAcc', 'fillsAcc'].forEach(id =>
+    $(id).addEventListener('toggle', () => {
+      try {
+        localStorage.setItem('offbeater_acc', JSON.stringify({ beats: $('beatsAcc').open, fills: $('fillsAcc').open }));
+      } catch (e) {}
+    })
+  );
   let fillDetails = false;
   try {
     fillDetails = localStorage.getItem('offbeater_fdetails') === '1';
