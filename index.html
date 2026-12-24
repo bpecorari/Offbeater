@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Offbeater</title>
-<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus endings that close the phrases, per-beat weighted options, musical rules, a reese layer, a looping preview and MIDI/WAV export.">
+<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus turnovers that close the phrases, per-beat weighted options, musical rules, a reese layer, a looping preview and MIDI/WAV export.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -1674,7 +1674,7 @@ input[type="range"] {
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
     <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, glides prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span></div>
     <div class="f" data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way.">Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"><button type="button" data-v="free">Free</button><button type="button" data-v="loose">Loose</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="locked">Locked</button></span></div>
-    <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, endings grow towards the next 1 and stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
+    <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, turnovers grow towards the next 1 and stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
 <div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
   <div class="chipsIn">
@@ -1689,18 +1689,18 @@ input[type="range"] {
   <div id="msg" role="status"></div>
   <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, Mood, BPM, seed and MIDI octave stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span class="lbl">Reset</span></button>
 </div>
-<div class="ing acc" aria-label="Beats and endings">
+<div class="ing acc" aria-label="Beats and turnovers">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
       <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="reesectl" data-tip="Reese: a third bass layer, one soft root note per beat (detuned saws + triangle, ducked by the kick). It goes to the MIDI and its own WAV. The slider is its volume.">Reese<label class="sw"><input type="checkbox" id="reeseOn" aria-label="Reese layer on"><span></span></label><input type="range" id="reeseLvl" min="0" max="1.5" step="0.05" aria-label="Reese volume"><output id="reeseLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><details class="advRules" id="advRules"><summary>Rules <small id="rulesSum"></small></summary><div id="rgroups"></div></details><div class="cols" id="cols"></div></div>
   </div></details>
-  <details class="lab" id="fillsAcc"><summary>Endings <label class="sw" data-tip="Endings on or off"><input type="checkbox" id="fillOn" aria-label="Endings on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
-      <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp" data-tip="">how often a phrase ending comes, and which ones</small></h2><div class="endg" id="ends"></div></div>
+  <details class="lab" id="fillsAcc"><summary>Turnover <label class="sw" data-tip="Turnovers on or off"><input type="checkbox" id="fillOn" aria-label="Turnovers on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
+      <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp" data-tip="">how often a turnover comes, and which ones</small></h2><div class="endg" id="ends"></div></div>
   </div></details>
 </div>
 <div class="roll">
   <div class="rtools"><span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the face keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="group" aria-roledescription="piano roll" aria-label="Piano roll of the generated bassline"></svg>
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide</span><span><i style="background:var(--glide)"></i>glide (dive / rise)</span><span><i style="background:var(--reese)"></i>reese</span><span><i style="background:var(--turn)"></i>E = ending</span><span class="lhint">click a bar to select · drag to copy (Alt swaps)</span></div>
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide</span><span><i style="background:var(--glide)"></i>glide (dive / rise)</span><span><i style="background:var(--reese)"></i>reese</span><span><i style="background:var(--turn)"></i>T = turnover</span><span class="lhint">click a bar to select · drag to copy (Alt swaps)</span></div>
 </div>
 <p id="info"></p>
 
@@ -1720,7 +1720,7 @@ input[type="range"] {
 </main>
 </div>
 <div id="why" class="why pop" role="dialog" aria-label="Why this bar" hidden></div>
-<div id="fillMenu" class="fmenu" role="menu" aria-label="Ending types" hidden></div>
+<div id="fillMenu" class="fmenu" role="menu" aria-label="Turnover types" hidden></div>
 <script>
 {
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -1747,7 +1747,7 @@ input[type="range"] {
     double: ['Double hit', '3rd and 4th 16ths'],
     drop: ['Octave drop', 'octave falling at the end'],
     rest: ['Rest', 'silence'],
-    fill: ['Ending', 'beats 3 and 4, no kick'],
+    fill: ['Turnover', 'beats 3 and 4, no kick'],
     ...Object.fromEntries(NOTES.map(([k, , n, t]) => [k, [n, t]]))
   };
   // the 2nd follows the Mood (½ or 1 step): a getter, so nothing is rewritten on a change (the 3rd and 7th are minor)
@@ -1807,14 +1807,14 @@ input[type="range"] {
   const PRESETS = {
     double: {
       name: 'Double hit',
-      desc: 'Root rising at the end, double hit on beat 4; an ending every 16 bars',
+      desc: 'Root rising at the end, double hit on beat 4; a turnover every 16 bars',
       ch: presetChips([[['root', 100]], [['root', 100]], [['root', 100]], [['double', 100]]]),
       end: { fill: '16' },
       art: mkArt([{ root: { end: 'up' } }, { root: { end: 'up' } }, { root: { end: 'up' } }, {}])
     },
     dive: {
       name: 'Dive',
-      desc: 'Dive, octave jump and slides; an ending at the end of the loop',
+      desc: 'Dive, octave jump and slides; a turnover at the end of the loop',
       ch: presetChips([
         [
           ['root', 75],
@@ -1836,7 +1836,7 @@ input[type="range"] {
     },
     groove: {
       name: 'Groove',
-      desc: 'The 2nd, rise at the end and scoop from below; an ending every 8 bars',
+      desc: 'The 2nd, rise at the end and scoop from below; a turnover every 8 bars',
       ch: presetChips([
         [
           ['root', 70],
@@ -3199,7 +3199,7 @@ input[type="range"] {
           sel = selBar === b,
           drop = dropBar === b && dragSrc !== b;
         const tb = !!endKind(b, song.bars.length);
-        o += `<rect data-bar="${b}" tabindex="0" role="button" aria-label="Bar ${b + 1}${tb ? ', ending' : ''}${sel ? ', selected' : ''}: Enter selects" x="${bx}" y="-24" width="${16 * sw}" height="${RH + 24}" fill="${sel ? 'rgba(255,107,74,.07)' : 'transparent'}" style="cursor:grab"/>`;
+        o += `<rect data-bar="${b}" tabindex="0" role="button" aria-label="Bar ${b + 1}${tb ? ', turnover' : ''}${sel ? ', selected' : ''}: Enter selects" x="${bx}" y="-24" width="${16 * sw}" height="${RH + 24}" fill="${sel ? 'rgba(255,107,74,.07)' : 'transparent'}" style="cursor:grab"/>`;
         if (tb)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="var(--turn)" opacity="0.2" pointer-events="none"/>`;
         o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${sel ? 'var(--acc)' : lk ? 'var(--lock)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}</text>`;
@@ -3208,7 +3208,7 @@ input[type="range"] {
           xE = bx + 10 + 7 * String(b + 1).length,
           xL = tb ? xE + 34 : xE;
         if (tb)
-          o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="Choose the ending of bar ${b + 1}" class="fpick" transform="translate(${xE},-21)" data-tip="Choose the ending of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">E▾</text></g>`;
+          o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="Choose the turnover of bar ${b + 1}" class="fpick" transform="translate(${xE},-21)" data-tip="Choose the turnover of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">T▾</text></g>`;
         o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${xL},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="${coarse ? -7 : -4}" y="${coarse ? -7 : -4}" width="${step}" height="${step}" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--lock)' : 'none'}" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/></g>`;
         o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${xL + step},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
         o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${xL + 2 * step},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
@@ -4390,7 +4390,7 @@ input[type="range"] {
     draw: 'drawn from the chips',
     echo: 'first half of the phrase',
     riff: 'riff of the first phrase',
-    endfill: 'ending',
+    endfill: 'turnover',
     fixed: 'fixed position (settings)',
     density: 'Density (a note left out for air)',
     dives: 'Glides (drawn now and then, more at phrase starts)'
@@ -4757,7 +4757,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const on = E.fill !== '0';
     if (on) fillLast = E.fill;
     $('fillsHelp').dataset.tip =
-      `An ending closes the phrase: it takes beats 3 and 4 without the kick, in the last bar of every 2, 4, 8 or 16 bars (or only at the end of the loop). It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}). Click E on an ending bar of the piano roll to choose that bar's ending. Busy bars get sparser endings, simple ones denser, and the same ending never comes twice in a row. Dots show how strong a type is; Strength favours soft or strong ones.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}`;
+      `A turnover closes the phrase: it takes beats 3 and 4 without the kick, in the last bar of every 2, 4, 8 or 16 bars (or only at the end of the loop). It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}). Click T on a turnover bar of the piano roll to choose that bar's turnover. Busy bars get sparser turnovers, simple ones denser, and the same turnover never comes twice in a row. Dots show how strong a type is; Strength favours soft or strong ones.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}`;
 
     $('fillsSum').textContent = on
       ? `${(opts.find(([v]) => v === E.fill) || [0, ''])[1]} · ${st.pool.length} of ${FILL_RAND.length} types`
@@ -4782,7 +4782,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       )
       .join(
         ''
-      )}</span></div><div class="pills">${FILL_RAND.map(v => `<label class="ck" data-tip="${['Soft', 'Medium', 'Strong'][(FILL_STRENGTH[v] || 2) - 1]} ending"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}<i class="fst">${'•'.repeat(FILL_STRENGTH[v] || 2)}</i></label>`).join('')}</div></div>`;
+      )}</span></div><div class="pills">${FILL_RAND.map(v => `<label class="ck" data-tip="${['Soft', 'Medium', 'Strong'][(FILL_STRENGTH[v] || 2) - 1]} turnover"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}<i class="fst">${'•'.repeat(FILL_STRENGTH[v] || 2)}</i></label>`).join('')}</div></div>`;
   }
   let fillLast = '8'; // the 'Every' that On brings back
   // Beats and Fills are accordions; the app remembers which are open
@@ -4806,8 +4806,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     regen(true);
     say(
       e.target.checked
-        ? 'Endings on. Open Endings to set them.'
-        : 'Endings off: every bar keeps the kick on all four beats.'
+        ? 'Turnovers on. Open Turnover to set them.'
+        : 'Turnovers off: every bar keeps the kick on all four beats.'
     );
   });
   $('fillsAcc')
@@ -4816,7 +4816,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       if (e.target.closest('.sw')) return;
       if (st.end.fill === '0') {
         e.preventDefault();
-        say('Endings are off: turn them on to set them.');
+        say('Turnovers are off: turn them on to set them.');
       }
     });
   $('ends').addEventListener('click', e => {
@@ -4828,9 +4828,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       regen(true);
       say(
         {
-          soft: 'Soft endings: gaps, silences and walks come more often.',
-          mixed: 'Mixed endings: every type as likely.',
-          strong: 'Strong endings: rolls, stutters and octave stairs come more often.'
+          soft: 'Soft turnovers: gaps, silences and walks come more often.',
+          mixed: 'Mixed turnovers: every type as likely.',
+          strong: 'Strong turnovers: rolls, stutters and octave stairs come more often.'
         }[st.fillEnergy]
       );
       return;
@@ -4841,7 +4841,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     st.end = { fill: per.dataset.v };
     renderEnds();
     regen(true);
-    say(`Endings: ${per.textContent}.`);
+    say(`Turnovers: ${per.textContent}.`);
   });
   function setCh(j, list, msg) {
     pushHist();
@@ -5102,13 +5102,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const L = (song.log && song.log[B]) || [],
       bars = song.bars[B];
     el.innerHTML =
-      `<div class="wh"><b>Bar ${B + 1}${endKind(B, song.bars.length) ? ' · ending' : ''}</b><span>${st.locked[B] ? 'locked' : 'changing a beat locks the bar'}</span><button type="button" class="x2" data-close aria-label="Close">×</button></div><ul>` +
+      `<div class="wh"><b>Bar ${B + 1}${endKind(B, song.bars.length) ? ' · turnover' : ''}</b><span>${st.locked[B] ? 'locked' : 'changing a beat locks the bar'}</span><button type="button" class="x2" data-close aria-label="Close">×</button></div><ul>` +
       [0, 1, 2, 3]
         .map(j => {
           const l = L[j],
             x = bars[j];
           let how;
-          if (x === 'skip') how = 'ending continues';
+          if (x === 'skip') how = 'turnover continues';
           else if (!l) how = `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · changed by hand`;
           else {
             const nm = CHIPS[l.k] ? CHIPS[l.k][0] : l.k;
@@ -5418,14 +5418,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       const on = FILL_RAND.filter(v => (v === t.dataset.pool ? t.checked : st.pool.includes(v)));
       if (!on.length) {
         t.checked = true;
-        say('Keep at least one ending type checked.');
+        say('Keep at least one turnover type checked.');
         return;
       }
       pushHist();
       st.pool = on;
       renderEnds();
       regen(true);
-      say('Endings pick from: ' + on.map(v => cap(FILL_NAMES[v])).join(', ') + '.');
+      say('Turnovers pick from: ' + on.map(v => cap(FILL_NAMES[v])).join(', ') + '.');
       return;
     }
     if (t.dataset.cc) {
@@ -6335,7 +6335,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const m = $('fillMenu'),
       bars = song.bars[b],
       cur = bars[2] && bars[2].fill ? bars[2].fill : null;
-    m.innerHTML = `<div class="fmh">Ending of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}</button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No ending</button>`;
+    m.innerHTML = `<div class="fmh">Turnover of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}</button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No turnover</button>`;
     m.dataset.bar = b;
     m.hidden = false;
     const r = anchor.getBoundingClientRect(),
@@ -6379,7 +6379,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       bars[4][3] = src && src[4] ? src[4][3] : '';
       if (song.log && song.log[b]) song.log[b][2] = song.log[b][3] = null;
       st.locked[b] = true;
-      afterEdit(`Bar ${b + 1}: no ending (bar locked). Ctrl/Cmd+Z undoes.`);
+      afterEdit(`Bar ${b + 1}: no turnover (bar locked). Ctrl/Cmd+Z undoes.`);
       rovSet(svg.querySelector(`[data-bar="${b}"]`), true);
       return;
     }
@@ -6388,7 +6388,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     selBar = keep;
     if (song.log && song.log[b]) song.log[b][2] = song.log[b][3] = null;
     st.locked[b] = true;
-    afterEdit(`Bar ${b + 1}: ${FILL_NAMES[k.dataset.fk]} ending (bar locked). Ctrl/Cmd+Z undoes.`);
+    afterEdit(`Bar ${b + 1}: ${FILL_NAMES[k.dataset.fk]} turnover (bar locked). Ctrl/Cmd+Z undoes.`);
     rovSet(svg.querySelector(`[data-fillpick="${b}"]`), true);
   });
   $('fillMenu').addEventListener('keydown', e => {
