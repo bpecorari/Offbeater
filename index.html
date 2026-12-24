@@ -1988,7 +1988,7 @@ input[type="range"] {
             </div>
             <label
               class="f"
-              data-tip="The scale of the Lead and the Acid, on the root of the key (the bass keeps the Mood). Harmonic minor: the leading tone pulls into the root, the psy and Goa classic. Minor pentatonic: no tension. Natural minor: western, melodic. Dorian: a brighter minor. Phrygian: the classic dark psy. Phrygian dominant: Goa, exotic."
+              data-tip="The scale of the Lead and the Acid, on the root of the key (the bass keeps the Mood). Phrygian dominant: Goa, exotic, the flat 2nd falls into the root. Phrygian: the classic dark psy. Harmonic minor: the leading tone pulls up into the root."
               >Lead scale<select id="leadScale"></select
             ></label>
             <div
@@ -2240,7 +2240,7 @@ input[type="range"] {
     syn: { lead: 0, acid: 0 },
     synLvl: 0.6,
     synMode: 'follow',
-    leadScale: 'harm',
+    leadScale: 'phrydom',
     leadSpace: 'medium',
     synSeed: { lead: 1, acid: 1 },
     cc: [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT })),
@@ -4270,27 +4270,18 @@ input[type="range"] {
   };
   // the melody's own scale (Lead and Acid), on the root of the main key; the bass keeps the Mood's scale
   const LEAD_SCALES = {
-    pent: [0, 3, 5, 7, 10],
-    minor: [0, 2, 3, 5, 7, 8, 10],
-    dorian: [0, 2, 3, 5, 7, 9, 10],
     phrygian: [0, 1, 3, 5, 7, 8, 10],
     phrydom: [0, 1, 4, 5, 7, 8, 10],
     harm: [0, 2, 3, 5, 7, 8, 11]
   };
   const LEAD_SCALE_NAMES = {
-    harm: 'Harmonic minor',
-    pent: 'Minor pentatonic',
-    minor: 'Natural minor',
-    dorian: 'Dorian',
+    phrydom: 'Phrygian dominant',
     phrygian: 'Phrygian',
-    phrydom: 'Phrygian dominant'
+    harm: 'Harmonic minor'
   };
-  const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.harm;
+  const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.phrydom;
   // the note that gives each scale its colour (it gets a long note now and then, resolving by step)
   const LEAD_COLOR = {
-    pent: 3,
-    minor: 8,
-    dorian: 9,
     phrygian: 1,
     phrydom: 4,
     harm: 11
@@ -4345,28 +4336,8 @@ input[type="range"] {
   };
   // implied harmony over the root pedal: each 4-bar phrase walks i -> X -> Y -> cadence (the cadence kind gives bar
   // 4 its chord: i, v on a half cadence, VI on a deceptive one). Chords are named by the interval of their root; a
-  // chord is the triad built in the lead scale (natural minor for the pentatonic) and only its notes in the scale.
+  // chord is the triad built in the lead scale.
   const LEAD_PROG = {
-    pent: [
-      [0, 10, 5],
-      [0, 3, 10],
-      [0, 10, 3],
-      [0, 5, 10]
-    ],
-    minor: [
-      [0, 10, 8],
-      [0, 8, 10],
-      [0, 8, 3],
-      [0, 5, 10],
-      [0, 3, 10],
-      [0, 10, 5]
-    ],
-    dorian: [
-      [0, 10, 5],
-      [0, 5, 10],
-      [0, 3, 5],
-      [0, 5, 0]
-    ],
     phrygian: [
       [0, 1, 0],
       [0, 10, 1],
@@ -4462,7 +4433,7 @@ input[type="range"] {
         inRange = d => d >= -2 && d <= 14,
         up1 = d => lsIv(lsIndex(d) + 1),
         dn1 = d => lsIv(lsIndex(d) - 1),
-        color = LEAD_COLOR[st.leadScale] ?? 11,
+        color = LEAD_COLOR[st.leadScale] ?? 4,
         pc = d => ((d % 12) + 12) % 12,
         near = (d, cs) => cs.reduce((x, y) => (Math.abs(y - d) < Math.abs(x - d) ? y : x)),
         // smooth leaps: never more than an octave, and after an octave leap the next note stays within a 5th
@@ -4537,13 +4508,13 @@ input[type="range"] {
         varB = smooth(vars.find(v => v.join() !== varA.join()) || varA),
         // implied harmony (a separate stream): progression A for phrases 1, 2 and 4, B for phrase 3 (A A B A)
         har = rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed).lead * 7919 + 4242),
-        progs = LEAD_PROG[st.leadScale] || LEAD_PROG.harm,
+        progs = LEAD_PROG[st.leadScale] || LEAD_PROG.phrydom,
         progA = pick(har, progs),
         progB = har() < 0.6 ? pick(har, progs) : progA,
         seqOn = har() < 0.65,
         seq2On = har() < 0.5,
         chordOf = rt => {
-          const base = sc.length === 7 ? sc : LEAD_SCALES.minor,
+          const base = sc,
             i = base.indexOf(rt);
           return [base[i], base[(i + 2) % 7], base[(i + 4) % 7]].filter(x => sc.includes(x));
         },
@@ -4922,7 +4893,6 @@ input[type="range"] {
           bars[lb] = [[15, 1, inRange(dn1(tgt)) ? dn1(tgt) : up1(tgt)]];
         }
       }
-      const chordAt = b => (Math.floor(b / 4) % 4 === 2 ? HB : HA).chords[b % 4] || chordOf(0);
       // the bar line after bars 2 and 3: a leap of more than a 3rd into the next bar (more than a 5th into a new phrase;
       // never from a held cadence note; the hook bar is closed in its line, so it comes back the same) is closed:
       // the last note moves an octave, or becomes a step that leads into the next note
@@ -4951,39 +4921,92 @@ input[type="range"] {
           );
         if (c !== undefined) A[A.length - 1] = [x[0], x[1], c];
       }
-      // a chromatic approach (about one in 8 bars, in bars 6-8 of each 8: the hook comes back clean in bar 5): a 16th from outside the scale, half
-      // a step below (or above) a chord note on a strong beat, the next bar's one first; it resolves at once
+      // tension and resolution over the root drone: the bass never leaves the root, so the drone is the harmony. The
+      // root, the 3rd of the scale and the 5th are rest; every other note is tension that wants to move by step to the
+      // nearest rest (the flat 2nd falls to the root, the 4th to the 3rd, the flat 6th to the 5th, the 7th up to the root)
+      const third = sc.includes(4) ? 4 : 3,
+        isRest = d => [0, third, 7].includes(pc(d)),
+        resOf = d => [d - 1, d + 1, d - 2, d + 2].find(x => isRest(x) && sc.includes(pc(x)) && inRange(x)) ?? snapLS(0),
+        // a tension that gives way: the nearest rest that does not repeat the notes around it (the 3rd and the 5th
+        // keep the line moving instead of piling onto the root)
+        restNear = (d, ...avoid) =>
+          [d - 1, d + 1, d - 2, d + 2, d - 3, d + 3, d - 4, d + 4].find(
+            x => isRest(x) && sc.includes(pc(x)) && inRange(x) && !avoid.includes(x)
+          ) ?? resOf(d),
+        flat = [],
+        before = bars.map(A => JSON.stringify(A.map(n => [n[0], n[2]]))),
+        lastEnd = bars.map(A => (A.length ? A[A.length - 1][0] + A[A.length - 1][1] : 0));
+      bars.forEach((A, b) => A.forEach((n, k) => flat.push([b, k])));
+      const nAt = i => (flat[i] ? bars[flat[i][0]][flat[i][1]] : null),
+        tAt = i => flat[i][0] * 16 + nAt(i)[0];
+      // 1. a tension note moves on by step: to its rest at once, or through one more step to a rest. If the line goes
+      // elsewhere, the next note (in the same bar) becomes the resolution; else the tension gives way to its rest
+      for (let i = 0; i < flat.length; i++) {
+        const n = nAt(i);
+        if (n[3] || isRest(n[2])) continue;
+        const a = nAt(i + 1),
+          c = nAt(i + 2),
+          close = a && tAt(i + 1) - (tAt(i) + n[1]) < 4,
+          ok =
+            near && Math.abs(a[2] - n[2]) <= 2 && (isRest(a[2]) || (c && Math.abs(c[2] - a[2]) <= 2 && isRest(c[2])));
+        if (ok) continue;
+        if (close && flat[i + 1][0] === flat[i][0] && !a[3])
+          bars[flat[i + 1][0]][flat[i + 1][1]] = [a[0], a[1], resOf(n[2])];
+        else {
+          const p = nAt(i - 1);
+          bars[flat[i][0]][flat[i][1]] = [n[0], n[1], restNear(n[2], p && p[2], a && a[2])];
+        }
+      }
+      // 2. where the line stops (before air, or a held note) it rests: a held tension note sings first and resolves on
+      // its second half (an appoggiatura); a short one is its rest
+      for (let i = 0; i < flat.length; i++) {
+        const n = nAt(i);
+        if (n[3] || isRest(n[2])) continue;
+        const a = nAt(i + 1),
+          end = !a || tAt(i + 1) - (tAt(i) + n[1]) >= 4 || n[1] >= 6;
+        if (!end && n[1] < 4) continue;
+        const [b, k] = flat[i],
+          r = resOf(n[2]);
+        if (n[1] >= 3) {
+          const s1 = Math.min(2, Math.floor(n[1] / 2));
+          bars[b].splice(k, 1, [n[0], s1, n[2]], [n[0] + s1, n[1] - s1, r]);
+          flat.splice(i + 1, 0, [b, k + 1]);
+          for (let m = i + 2; m < flat.length && flat[m][0] === b; m++) flat[m] = [b, flat[m][1] + 1];
+          i++;
+        } else {
+          const p = nAt(i - 1);
+          bars[b][k] = [n[0], n[1], p && p[2] === r ? restNear(n[2], r) : r];
+        }
+      }
+      // the hook resolves the same way every time it comes back (its own next bar may differ between phrases)
+      for (let b = 4; b < N; b += 4)
+        if (before[b] === before[0] && bars[0].length) {
+          bars[b] = bars[0].map(n => [...n]);
+          const l = bars[b][bars[b].length - 1];
+          if (lastEnd[b] > l[0] + l[1]) l[1] = lastEnd[b] - l[0];
+        }
+      // a chromatic approach (in about 4 of 5 cadence bars that close 8 bars): a 16th from outside the scale, half a
+      // step below a rest note on a strong beat (the cadence note, or the next bar's one), resolving at once; never the
+      // other 3rd (it would clash with the scale's own)
       chrom.forEach((c8, i) => {
         if (!c8.on) return;
-        const inLS = iv => sc.includes(pc(iv)),
-          from = t => [t - 1, t + 1].find(x => !inLS(x) && x >= -2 && x <= 14);
-        for (let o = 0; o < 4; o++) {
-          const b = i * 8 + 5 + ((c8.bar - 5 + o) % 3);
-          if (b >= N) continue;
-          const A = bars[b];
-          if (!A.length || A.length >= 5) continue;
-          const nb = bars[b + 1],
-            last = A[A.length - 1],
-            opts = [];
-          if (nb && nb.length && nb[0][0] === 0 && isCT(nb[0][2], chordAt(b + 1)) && last[0] < 15 && !last[3])
-            opts.push([A.length, 15, nb[0][2]]);
-          A.forEach(([st, len, d], k) => {
-            if (
-              [4, 8, 12].includes(st) &&
-              len >= 2 &&
-              isCT(d, chordAt(b)) &&
-              (!k || A[k - 1][0] < st - 1) &&
-              !(k && A[k - 1][3])
-            )
-              opts.push([k, st - 1, d]);
-          });
-          const ok =
-            opts.find(([, , t]) => from(t) !== undefined && [0, 7, 12].includes(t)) ||
-            opts.find(([, , t]) => from(t) !== undefined);
-          if (!ok) continue;
-          A.splice(ok[0], 0, [ok[1], 1, from(ok[2]), 1]);
-          break;
-        }
+        const b = i * 8 + 7;
+        if (b >= N) return;
+        const A = bars[b];
+        if (!A.length || A.length >= 5) return;
+        const from = t =>
+            !sc.includes(pc(t - 1)) && ![3, 4].includes(pc(t - 1)) && inRange(t - 1) ? t - 1 : undefined,
+          nb = bars[b + 1],
+          last = A[A.length - 1],
+          opts = [];
+        if (nb && nb.length && nb[0][0] === 0 && isRest(nb[0][2]) && last[0] < 15 && !last[3])
+          opts.push([A.length, 15, nb[0][2]]);
+        A.forEach(([st, len, d], k) => {
+          if ([4, 8, 12].includes(st) && len >= 2 && isRest(d) && (!k || A[k - 1][0] < st - 1))
+            opts.push([k, st - 1, d]);
+        });
+        const ok = opts.find(([, , t]) => from(t) !== undefined);
+        if (ok) A.splice(ok[0], 0, [ok[1], 1, from(ok[2]), 1]);
       });
       for (let b = 0; b < N; b++) {
         let notes = bars[b];
@@ -6931,7 +6954,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     $('synLvl').value = st.synLvl ?? DEF.synLvl;
     showSynLvl();
     segSet('synModeSeg', st.synMode || 'follow');
-    $('leadScale').value = st.leadScale || 'harm';
+    $('leadScale').value = st.leadScale || 'phrydom';
     segSet('leadSpaceSeg', st.leadSpace || 'medium');
     $('reeseOn').checked = !!st.reese;
     $('reeseLvl').value = st.reeseLvl ?? DEF.reeseLvl;
@@ -8002,7 +8025,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.syn = Object.fromEntries(SYN_KEYS.map(k => [k, s.syn && s.syn[k] ? 1 : 0]));
     o.synLvl = num(s.synLvl, 0, 1.5, DEF.synLvl);
     o.synMode = s.synMode === 'free' ? 'free' : 'follow';
-    o.leadScale = LEAD_SCALES[s.leadScale] ? s.leadScale : 'harm';
+    o.leadScale = LEAD_SCALES[s.leadScale] ? s.leadScale : 'phrydom';
     o.leadSpace = LEAD_SPACE[s.leadSpace] ? s.leadSpace : 'medium';
     o.synSeed = Object.fromEntries(SYN_KEYS.map(k => [k, Math.floor(num(s.synSeed && s.synSeed[k], 1, 1e9, 1))]));
     const okCh = (l, j) => {

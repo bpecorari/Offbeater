@@ -330,8 +330,8 @@ function runChecks(){
     for(const k of ['mv','dn','dh','col','sl','dv'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
-  check('Experimental synths: every note in the Lead scale, above the bass and not too high, the lead half-time (5 notes a bar at most) and alive (at least 5 different bars in 16, the repeat ends open), the same seed gives the same parts',()=>{
-    const bad=[];for(const [sc,ls] of [['psy','pent'],['morning','minor'],['dark','phrygian'],['psy','dorian'],['dark','phrydom'],['psy','harm']])for(const mode of ['follow','free']){O.setState({mood:sc,leadScale:ls,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
+  check('Experimental synths: every note in the Lead scale, above the bass and not too high, the lead half-time (5 notes a bar at most) and alive (at least 5 different bars in 16, the repeat ends open, the varied bar keeps 3 in 4 of its onsets), the same seed gives the same parts',()=>{
+    const bad=[];for(const [sc,ls] of [['psy','phrydom'],['morning','harm'],['dark','phrygian'],['psy','phrygian'],['dark','phrydom'],['morning','phrydom']])for(const mode of ['follow','free']){O.setState({mood:sc,leadScale:ls,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
       const sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.leadScaleSet(),ok=p=>SC.includes(((p-sg.root)%12+12)%12);
       const notes=[...ev.lead.filter(n=>!n.chroma).map(n=>n.p),...ev.acid.map(n=>n.p)];
       ev.lead.forEach((n,i)=>{if(!n.chroma)return;const nx=ev.lead[i+1];if(!nx||nx.s!==n.e||Math.abs(nx.p-n.p)!==1||!ok(nx.p)||n.e-n.s>1)bad.push(sc+'/'+mode+': a chromatic note that does not resolve by half a step')});
@@ -341,7 +341,7 @@ function runChecks(){
       if(ev.acid.some(n=>n.p>sg.root+36))bad.push(sc+'/'+mode+': acid above two octaves and a half step');
       for(let b=0;b<sg.bars.length;b++){const k=ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).length;if(k>5){bad.push(sc+'/'+mode+': lead with '+k+' notes in bar '+(b+1));break}}
       const lb=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>[n.s-b*16,n.p]));const rs=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>n.s-b*16));
-      if(!ev.leadCell&&rs(0)!==rs(2))bad.push(sc+'/'+mode+': the varied bar lost the rhythm');if(lb(0)===lb(2))bad.push(sc+'/'+mode+': the varied bar does not vary');if(lb(0)!==lb(4))bad.push(sc+'/'+mode+': the phrase does not come back');
+      {const r0=JSON.parse(rs(0)),r2=JSON.parse(rs(2));if(!ev.leadCell&&r0.filter(x=>r2.includes(x)).length<0.75*r0.length)bad.push(sc+'/'+mode+': the varied bar lost the rhythm')}if(lb(0)===lb(2))bad.push(sc+'/'+mode+': the varied bar does not vary');if(lb(0)!==lb(4))bad.push(sc+'/'+mode+': the phrase does not come back');
       {const L=sg.bars.length*16,b4=ev.lead.filter(n=>n.s>=L-16&&n.s<L),l4=b4.reduce((x,y)=>(y.e-y.s>x.e-x.s?y:x),b4[0]);if(!l4||((l4.p-sg.root)%12+12)%12!==0||l4.e-l4.s<6)bad.push(sc+'/'+mode+': the last bar does not resolve on a long root')}
       if(sg.bars.length>=16){const kb=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>[n.s-b*16,n.p]));const set=new Set();for(let b=0;b<16;b++)set.add(kb(b));if(set.size<5)bad.push(sc+'/'+mode+': only '+set.size+' different lead bars in 16');if(kb(1)===kb(0))bad.push(sc+'/'+mode+': the repeat bar does not end open')}
       if(ev.lead.some(n=>n.p>sg.root+38))bad.push(sc+'/'+mode+': lead above two octaves and a step');
