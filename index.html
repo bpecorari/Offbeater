@@ -1579,6 +1579,7 @@ input[type="range"] {
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI.">Synths<span class="ckg"><label><input type="checkbox" data-syn="lead">Lead</label><button type="button" class="sdice" data-synroll="lead" aria-label="New lead pattern" data-tip="New lead pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
+    <div class="f" data-tip="How much the Lead breathes: in each 4-bar phrase the 2nd and 3rd bars may play only their start (the echo answers) or nothing. The hook (1st bar) and the cadence (4th) always play. Sparse: lots of air. Medium: some. Busy: every bar plays.">Lead space<span class="seg" id="leadSpaceSeg" role="group" aria-label="Lead space"><button type="button" data-v="sparse">Sparse</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="busy">Busy</button></span></div>
     <label class="f" data-tip="The scale of the Lead and the Acid, on the root of the key (the bass keeps the Mood). Minor pentatonic: no tension, the easiest to remember. Natural minor: western, melodic. Dorian: a brighter minor. Phrygian: the classic dark psy. Phrygian dominant: Goa, exotic.">Lead scale<select id="leadScale"></select></label>
     <div class="f" data-tip="Follow the bass: the acid takes the note of each bass beat (root, 5th, 7th...). Free: the acid plays on the root, changing only at phrase ends. The lead always sits on the root.">Acid patterns<span class="seg" id="synModeSeg" role="group" aria-label="Acid patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
@@ -1749,6 +1750,7 @@ input[type="range"] {
     synLvl: 0.6,
     synMode: 'follow',
     leadScale: 'pent',
+    leadSpace: 'medium',
     synSeed: { lead: 1, acid: 1 },
     cc: [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT })),
     reese: 1,
@@ -3610,6 +3612,25 @@ input[type="range"] {
   const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.pent;
   // the note that gives each scale its colour (it gets a long note now and then, resolving by step)
   const LEAD_COLOR = { pent: 3, minor: 8, dorian: 9, phrygian: 1, phrydom: 4 };
+  // Lead space: how much the lead breathes. Each 4-bar phrase gets a form for its bars 2 and 3 ('full' as built,
+  // 'head' = only the first note of the bar, then the echo, 'rest' = an empty bar); bars 1 (the hook) and 4 (the
+  // cadence) always play. The first phrase only breathes in bar 2, so the hook is heard whole.
+  const LEAD_SPACE = {
+    sparse: [
+      ['rest', 'rest'],
+      ['rest', 'head'],
+      ['head', 'rest'],
+      ['rest', 'rest']
+    ],
+    medium: [
+      ['head', 'full'],
+      ['rest', 'full'],
+      ['head', 'head'],
+      ['rest', 'head']
+    ],
+    busy: [['full', 'full']]
+  };
+  const LEAD_SPACE_NAMES = { sparse: 'Sparse', medium: 'Medium', busy: 'Busy' };
   // the nearest note of the melody's scale (the lower one on a tie), in any octave
   const snapLS = iv => {
     const o = Math.floor(iv / 12) * 12,
@@ -3646,7 +3667,17 @@ input[type="range"] {
     return (b + 1) % (2 * phraseLen()) === 0;
   }
   function synthEvents(sg) {
-    const key = JSON.stringify([sg.bars, sg.root, st.seed, st.leadScale, st.synMode, st.synSeed, st.end, st.phrase]);
+    const key = JSON.stringify([
+      sg.bars,
+      sg.root,
+      st.seed,
+      st.leadScale,
+      st.leadSpace,
+      st.synMode,
+      st.synSeed,
+      st.end,
+      st.phrase
+    ]);
     if (synCache.key === key) return synCache.ev;
     const R = sg.root,
       N = sg.bars.length,
@@ -3715,11 +3746,19 @@ input[type="range"] {
         dn1 = d => lsIv(lsIndex(d) - 1),
         color = LEAD_COLOR[st.leadScale] ?? 3,
         // per phrase: colour note (bar 2 or 3), pickup at its end; per 16-bar cycle: which surprises are on
-        plan = [...Array(Math.ceil(N / 4))].map(() => ({
-          color: life() < 0.5 ? (life() < 0.5 ? 1 : 2) : -1,
-          pickup: life() < 0.5,
-          orn: life()
-        })),
+        space = LEAD_SPACE[st.leadSpace] || LEAD_SPACE.medium,
+        plan = [...Array(Math.ceil(N / 4))].map((_, i) => {
+          const f = pick(life, space);
+          return {
+            color: life() < 0.5 ? (life() < 0.5 ? 1 : 2) : -1,
+            pickup: life() < 0.5,
+            orn: life(),
+            // the first phrase keeps bar 3 whole (the hook and its variation are heard once in full)
+            form: i ? f : [f[0] === 'full' ? f[1] : f[0], 'full']
+          };
+        }),
+        // one chromatic approach per 8 bars (from the second phrase on): which bar, and whether it plays
+        chrom = [...Array(Math.ceil(N / 8))].map(() => ({ bar: 4 + Math.floor(life() * 4), on: life() < 0.8 })),
         surprise = [...Array(Math.ceil(N / 16))].map(() => ({
           9: life() < 0.75,
           10: life() < 0.75,
@@ -3798,18 +3837,46 @@ input[type="range"] {
             notes.push([15, 1, pk]);
           }
         }
+        // breathing: bars 2 and 3 of the phrase may play only their start (the echo answers) or nothing
+        const mode = q === 1 || q === 2 ? plan[ph].form[q - 1] : 'full';
+        if (mode === 'rest') notes = [];
+        else if (mode === 'head') {
+          notes = notes.filter(n => n[0] < 6).slice(0, st.leadSpace === 'busy' ? 2 : 1);
+          if (notes.length) {
+            const l = notes[notes.length - 1];
+            notes[notes.length - 1] = [l[0], Math.max(l[1], 4), l[2]];
+          }
+        }
+        // a chromatic approach: a 16th half a step below (now and then above) a note of the scale, outside the
+        // scale, resolving at once; the anchor notes (root, 5th, octave) are the preferred targets
+        const ch8 = chrom[Math.floor(b / 8)];
+        if (ch8 && ch8.on && b % 8 === ch8.bar && notes.length) {
+          const inLS = iv => leadScale().includes(((iv % 12) + 12) % 12),
+            cand = notes
+              .map((n, k) => k)
+              .filter(k => notes[k][1] >= 2 && notes[k][0] >= 1 && (!k || notes[k][0] - 1 > notes[k - 1][0]))
+              .sort((x, y) => +![0, 7, 12].includes(notes[x][2]) - +![0, 7, 12].includes(notes[y][2]));
+          for (const k of cand) {
+            const t = notes[k][2],
+              from = [t - 1, t + 1].find(x => !inLS(x) && x >= -2 && x <= 14 && (x === t - 1 || life() < 0.3));
+            if (from === undefined) continue;
+            notes.splice(k, 0, [notes[k][0] - 1, 1, from, 1]);
+            break;
+          }
+        }
         notes = notes.sort((x, y) => x[0] - y[0]).filter((n, i, a) => !i || n[0] !== a[i - 1][0]);
         // dynamics: the repeat softer, the variation stronger, the cadence in between; the first note leads, short notes
         // on the 'e' and 'a' 16ths are lighter (ghosts); a small seeded wobble
         const role = [0.9, 0.8, 1, 0.85][q];
-        notes.forEach(([st, len, d], k) => {
+        notes.forEach(([st, len, d, chroma], k) => {
           const nx = k + 1 < notes.length ? notes[k + 1][0] : 16,
             acc = role * (k === 0 ? 1.1 : 1) * (st % 2 && len < 3 ? 0.72 : 1) * (0.94 + 0.12 * life());
           ev.lead.push({
             s: b * 16 + st,
             e: b * 16 + Math.min(st + len, nx),
             p: R + 24 + d,
-            acc: Math.max(0.4, Math.min(1.1, acc))
+            acc: Math.max(0.4, Math.min(1.1, acc)),
+            ...(chroma ? { chroma: 1 } : {})
           });
         });
       }
@@ -4030,6 +4097,7 @@ input[type="range"] {
       st.syn,
       st.synMode,
       st.leadScale,
+      st.leadSpace,
       st.synSeed,
       st.synLvl,
       st.accent,
@@ -5334,6 +5402,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   $('leadScale').innerHTML = Object.entries(LEAD_SCALE_NAMES)
     .map(([k, n]) => `<option value="${k}">${n}</option>`)
     .join('');
+  $('leadSpaceSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    st.leadSpace = b.dataset.v;
+    segSet('leadSpaceSeg', st.leadSpace);
+    snap();
+    say(`Lead space: ${LEAD_SPACE_NAMES[st.leadSpace]} (from the next bar).`);
+  });
   $('leadScale').addEventListener('change', () => {
     st.leadScale = $('leadScale').value;
     snap();
@@ -5637,6 +5713,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     showSynLvl();
     segSet('synModeSeg', st.synMode || 'follow');
     $('leadScale').value = st.leadScale || 'pent';
+    segSet('leadSpaceSeg', st.leadSpace || 'medium');
     $('reeseOn').checked = !!st.reese;
     $('reeseLvl').value = st.reeseLvl ?? DEF.reeseLvl;
     showReeseLvl();
@@ -5678,7 +5755,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     histUI();
   }
   // preferences, not part of the line: undo, Reset and restoring a saved line all keep them as they are
-  const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'leadScale', 'synSeed', 'reeseLvl'];
+  const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'leadScale', 'leadSpace', 'synSeed', 'reeseLvl'];
   const prefs = () => Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]));
   function restore(h) {
     st = { ...h.st, ...prefs() };
@@ -6167,7 +6244,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       // the MIDI octave do not count)
       lineKey = x => {
         const y = sanitize(x);
-        ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'leadScale', 'synSeed', 'energy', 'reeseLvl'].forEach(
+        ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'leadScale', 'leadSpace', 'synSeed', 'energy', 'reeseLvl'].forEach(
           k => delete y[k]
         );
         return JSON.stringify(y);
@@ -6685,6 +6762,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.synLvl = num(s.synLvl, 0, 1.5, DEF.synLvl);
     o.synMode = s.synMode === 'free' ? 'free' : 'follow';
     o.leadScale = LEAD_SCALES[s.leadScale] ? s.leadScale : 'pent';
+    o.leadSpace = LEAD_SPACE[s.leadSpace] ? s.leadSpace : 'medium';
     o.synSeed = Object.fromEntries(SYN_KEYS.map(k => [k, Math.floor(num(s.synSeed && s.synSeed[k], 1, 1e9, 1))]));
     const okCh = (l, j) => {
       if (!Array.isArray(l)) return null;

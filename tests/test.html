@@ -333,7 +333,8 @@ function runChecks(){
   check('Experimental synths: every note in the Lead scale, above the bass and not too high, the lead half-time (5 notes a bar at most) and alive (at least 5 different bars in 16, the repeat ends open), the same seed gives the same parts',()=>{
     const bad=[];for(const [sc,ls] of [['psy','pent'],['morning','minor'],['dark','phrygian'],['psy','dorian'],['dark','phrydom']])for(const mode of ['follow','free']){O.setState({mood:sc,leadScale:ls,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
       const sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.leadScaleSet(),ok=p=>SC.includes(((p-sg.root)%12+12)%12);
-      const notes=[...ev.lead.map(n=>n.p),...ev.acid.map(n=>n.p)];
+      const notes=[...ev.lead.filter(n=>!n.chroma).map(n=>n.p),...ev.acid.map(n=>n.p)];
+      ev.lead.forEach((n,i)=>{if(!n.chroma)return;const nx=ev.lead[i+1];if(!nx||nx.s!==n.e||Math.abs(nx.p-n.p)!==1||!ok(nx.p)||n.e-n.s>1)bad.push(sc+'/'+mode+': a chromatic note that does not resolve by half a step')});
       if(!ev.lead.length||!ev.acid.length)bad.push(sc+'/'+mode+': empty layer');
       const off=notes.filter(p=>!ok(p));if(off.length)bad.push(sc+'/'+mode+': '+off.length+' notes out of scale');
       if(notes.some(p=>p<sg.root+22))bad.push(sc+'/'+mode+': note in the bass range');
@@ -347,6 +348,10 @@ function runChecks(){
       O.setState({seed:O.state.seed});if(JSON.stringify(O.synths())!==one)bad.push(sc+'/'+mode+': not deterministic')}
     return bad.length?bad.join('; '):true});
 
+  check('Lead space: Sparse leaves more air than Medium, Medium more than Busy; the hook bar and the cadence always play',()=>{const share=sp=>{let on=0,bad=0;for(let sd=1;sd<=40;sd++){O.setState({seed:sd,leadSpace:sp,bars:16});const L=O.synths().lead;
+      L.forEach(n=>on+=n.e-n.s);for(let b=0;b<16;b+=4)if(!L.some(n=>n.s>=b*16&&n.s<b*16+16)||!L.some(n=>n.s>=(b+3)*16&&n.s<(b+4)*16))bad++}return {t:on/(40*256),bad}};
+    const a=share('sparse'),m=share('medium'),b=share('busy');O.setState({leadSpace:'medium'});
+    return (a.t<m.t&&m.t<b.t&&!a.bad&&!m.bad&&!b.bad)||`sounding ${a.t.toFixed(2)} / ${m.t.toFixed(2)} / ${b.t.toFixed(2)}, missing hook or cadence ${a.bad}/${m.bad}/${b.bad}`});
   check('Keyboard: Enter on a bar selects it, Enter on a lock locks it',()=>{const key=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.focus();el.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}))};
     O.setState({locked:[]});key('[data-bar="1"]');const t=D.getElementById('msg').textContent;key('[data-lock="1"]');const ok=/Bar 2 selected/.test(t)&&O.state.locked[1]===true;O.setState({locked:[]});return ok||t});
 
