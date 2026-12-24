@@ -610,10 +610,6 @@ input {
 .why.pop.peek .trc {
   display: none;
 }
-.topset .ckr {
-  align-self: flex-end;
-  height: 36px;
-}
 .lab {
   margin-top: 12px;
   background: var(--dev);
@@ -637,9 +633,6 @@ input {
   gap: 14px 24px;
   padding: 4px 16px 14px;
   border: 0;
-}
-.ckr input {
-  accent-color: var(--acc);
 }
 .sdice {
   width: 22px;
@@ -1456,17 +1449,6 @@ input[type="range"] {
   color: var(--mute);
   font-size: 11px;
 }
-.ckr {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  cursor: pointer;
-}
-.ckr input {
-  width: 18px;
-  height: 18px;
-}
 .why {
   background: var(--well);
   border: 1px solid var(--line);
@@ -1695,7 +1677,7 @@ input[type="range"] {
 </div>
 <div class="dev">
   <div class="main" aria-label="Main controls">
-    <div class="ing" aria-label="Motif and endings">
+    <div class="ing" aria-label="Beats and fills">
       <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>always on in Simple, where the Gravity card sets the pull</small></div><div class="rgrid"><div class="rule wide"><label class="rt"><input type="checkbox" id="rules"><b>Follow musical rules</b></label><div class="subr" id="subRules"></div></div><label class="rule"><span class="rt"><input type="checkbox" id="keepLow"><b>Keep the line low in high keys</b></span><p>With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good.</p></label><div class="rule"><label class="rt"><input type="checkbox" id="gravity"><b>Stay close to the root</b></label><p>Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2.</p><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></div></div></div><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
@@ -1779,7 +1761,7 @@ input[type="range"] {
           ? secondIv()
           : (NOTES.find(n => n[0] === k) || [0, 0])[1];
   const ALL = ['root', ...NOTES.map(n => n[0]), 'dive', 'rise', 'double', 'drop', 'rest'];
-  // the motif has no fills: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in Endings
+  // the motif has no fills: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in the Fills section
   const COLS = [ALL, ALL, ALL, ALL];
   const NOTE_KEYS = ['root', ...NOTES.map(n => n[0])];
   const HAS_SETTINGS = { dive: 1, rise: 1, drop: 1, double: 1, ...Object.fromEntries(NOTE_KEYS.map(k => [k, 1])) };
@@ -1815,7 +1797,7 @@ input[type="range"] {
     11: 'seventh',
     2: 'second'
   };
-  // presets: motif chips per beat as [key, weight] plus the endings
+  // presets: motif chips per beat as [key, weight] plus the fill setting
   const presetChips = mot => mot.map(l => l.map(([k, w]) => ({ k, v: 0, w })));
   const PRESETS = {
     double: {
@@ -2154,7 +2136,7 @@ input[type="range"] {
     }
     return a;
   };
-  // ---------- engine: structure (motif + endings) -> weighted draw per beat with musical rules ----------
+  // ---------- engine: structure (motif + fills) -> weighted draw per beat with musical rules ----------
   // draw lists: [key, weight] pairs from the motif chips (v=0; v=1 only exists in old saves, converted by sanitize)
   const chipList = (j, v) =>
     (st.ch[j] || [])
@@ -2337,7 +2319,7 @@ input[type="range"] {
         b[j] = base ? clone(base[j]) : 0;
         plain[j] = base ? 2 : 1;
         log[j] = {
-          src: src === 'turn' || src === 'end' || src === 'endfill' || src === 'endbig' ? 'motif' : src,
+          src: src === 'endfill' ? 'motif' : src,
           k: keyOf(b[j], j) || 'root',
           keep: 1
         };
@@ -2372,7 +2354,7 @@ input[type="range"] {
     b.push(art);
     return { b, log };
   }
-  // final rules pass over the whole line (motif repeats and endings change each beat's neighbours)
+  // final rules pass over the whole line (motif repeats and fills change each beat's neighbours)
   // how many notes on top (5th and up) may follow each other: Gravity off = no limit, light 3, medium and strong 2
   const gravLevel = () => (st.mode === 'simple' ? macroOf().gr : +st.gravity || 0);
   const topLimit = () => [0, 3, 2, 2][gravLevel()];
@@ -2927,10 +2909,9 @@ input[type="range"] {
     song.bars.forEach((bar, b) =>
       bar.slice(0, 4).forEach((x, j) => {
         const l = song.log && song.log[b] && song.log[b][j];
-        const r = l && (l.src === 'turn' || l.src === 'end' || l.src === 'endfill' || l.src === 'endbig') ? 'v' : 'm';
+        const r = l && l.src === 'endfill' ? 'v' : 'm';
         const k = l && !l.keep && l.src !== 'motif' ? l.k : keyOf(x, j);
         if (k) cnt[r + j + ':' + k] = (cnt[r + j + ':' + k] || 0) + 1;
-        if (l && l.src === 'turn' && l.k === 'motif') cnt['v' + j + ':motif'] = (cnt['v' + j + ':motif'] || 0) + 1;
       })
     );
     document.querySelectorAll('[data-cnt]').forEach(el => (el.textContent = (cnt[el.dataset.cnt] || 0) + '×'));
@@ -3453,7 +3434,7 @@ input[type="range"] {
   // Pluck and Acid follow the key and lead scale, sit above the bass (high-passed) and come from the seed,
   // so the same line always gets the same parts. Each layer has its own re-roll counter (synSeed).
   // Follow the bass: each beat is built on the scale degree of the bass note on that beat, and the pluck gets
-  // sparser in busy bars. Free: everything on the root; big endings get a second pattern.
+  // sparser in busy bars. Free: everything on the root; fill bars get a second pattern.
   const SYN_KEYS = ['pluck', 'acid'];
   const PLUCK_RH = [
     'x.xx.xx.x.xx.xx.',
@@ -3524,7 +3505,7 @@ input[type="range"] {
       roll = k => rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed)[k] * 7919 + SYN_KEYS.indexOf(k) * 104729),
       pick = (r, a) => a[Math.floor(r() * a.length)];
     {
-      // pluck: rhythm x melody, around 3 octaves above the bass root; a second pattern on the big endings
+      // pluck: rhythm x melody, around 3 octaves above the bass root; a second pattern on the fill bars
       // each pattern is a 2-bar cell: two rhythms, one melody that runs on across both bars, the 2nd bar a step higher
       const r = roll('pluck'),
         mk = () => ({
@@ -4099,10 +4080,7 @@ input[type="range"] {
   const BEAT_NAMES = ['Beat 1', 'Beat 2', 'Beat 3', 'Beat 4'];
   const SRC_NAMES = {
     motif: 'motif',
-    turn: 'turnaround',
-    end: 'phrase ending',
     endfill: 'fill',
-    endbig: 'fill',
     variation: 'motif variation',
     loose: 'loose draw',
     fixed: 'fixed position (settings)'
@@ -4200,7 +4178,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     if (song) updateChipInfo(null, song.root, null);
   }
   // ---------- Simple mode ----------
-  // Four controls (0-3 each) build the chips, weights and slides behind the scenes; Advanced shows what they built.
+  // Seven controls (0-3 each) build the chips, weights and slides behind the scenes; Advanced shows what they built.
   const MACROS = [
     // [key, name, what it does, levels, what it sets in Advanced]
     [
@@ -4328,7 +4306,6 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     // dives: the teal gestures. They use fixed positions (gear 'Where'), so they come now and then instead of
     // every bar (with Identical variation a chip drawn into the motif would repeat in all bars)
     const cc = [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT }));
-    // double hits from Movement mix their shapes (low->high, high->low, same note, step up)
     // double hits: how many beats get one and how often (never beat 1: it would weaken the downbeat)
     if (m.dh === 1) add(3, 'double', 25);
     if (m.dh === 2) {
@@ -4340,7 +4317,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       add(2, 'double', 30);
       add(3, 'double', 70);
     }
-    // ...always a random mix of the four shapes (low->high, high->low, same note, step up)
+    // ...always a random mix of the shapes (up, down, same note, steps)
     cc.forEach(c => (c.dh_shape = 'random'));
     if (m.dv === 1) {
       add(0, 'dive', 10);
@@ -4358,7 +4335,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       add(2, 'rise', 15);
       cc[2].pos_rise = 'start';
     }
-    // endings: small gesture on the last beat, big one (fills) less often
+    // fills: how often a phrase ends with one
     const end = [{ fill: '0' }, { fill: 'loop' }, { fill: '2' }, { fill: '1' }][m.tn];
     return { ch, art, end, cc };
   }
@@ -4455,7 +4432,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const el = document.querySelector(`[data-mac="${t.dataset.mac}"]`);
     if (el) el.focus();
   });
-  // ---------- Endings panel ----------
+  // ---------- Fills panel ----------
   // ---------- Fill panel (Advanced) ----------
   // the Fills row shows in both modes: the fill types are the same in Simple and Advanced; 'When' comes from the
   // Fills card in Simple and is set here in Advanced
@@ -4685,7 +4662,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     regen(true);
     say(
       [
-        'Identical motif in every bar (except turnarounds).',
+        'Identical motif in every bar (except fill bars).',
         'Some variation: now and then one motif beat changes.',
         'Loose: every bar rolled from scratch, like the old generator.'
       ][st.variation]
@@ -4811,7 +4788,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
             how = l.keep
               ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · repeats the ${SRC_NAMES[l.src] || l.src}`
               : l.keptMotif
-                ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · turnaround kept the motif${l.p != null ? ` (${l.p}%)` : ''}`
+                ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · kept the motif${l.p != null ? ` (${l.p}%)` : ''}`
                 : `${nm} · ${SRC_NAMES[l.src] || l.src}${l.p != null && l.p < 100 ? ` (${l.p}%)` : ''}${l.fb ? ' · everything vetoed, root used' : ''}${l.swapped ? ' · swapped by a rule' : ''}`;
           }
           const vt = l
@@ -5372,13 +5349,13 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     st.end = { fill: pick(['1', '2', '2', '4', 'loop']) };
     st.seed = Math.floor(r() * 99999) + 1;
   }
-  // Mild chaos: changes 1-2 beats of the current setup, with rules that keep the result musical:
+  // Mild chaos (the dice at Calm or Low energy in Advanced): changes 1-2 beats of the current setup, with rules that keep the result musical:
   // - the root stays the strongest chip on at least 3 of the 4 beats
   // - at most one effect (dive, rise, drop, double hit, rest) in the whole motif
   // - safe notes are preferred (octave and 5th over 7th, 3rd and leading tone)
   // - a leading tone is only added if the next beat can resolve it (root or a higher note)
   // - the root never slides or bends; at most one other note does, only "sometimes"
-  // - the endings change at most one thing
+  // - the fill setting changes at most one thing
   const EFFECTS = ['dive', 'rise', 'drop', 'double', 'rest'];
   function mildChaos() {
     const r = Math.random,
