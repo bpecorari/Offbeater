@@ -46,7 +46,7 @@ function run(){
   const DEFS=O.sanitize({}),hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
   const GOLD_CFG=[];
   for(const seed of [1,7,42,1234,99999])for(const [mode,mac] of [['simple',null],['simple',{mv:3,dn:2,dh:3,col:3,sl:3,dv:3}],['simple',{mv:0,dn:0,dh:0,col:0,sl:0,dv:0}],['advanced',null]])
-    for(const riff of ['free','tight','locked'])GOLD_CFG.push({seed,mode,mac,riff,bars:seed%2?16:32,phrase:seed%3?4:8,scale:['phr','min','hmin'][seed%3]});
+    for(const riff of ['free','tight','locked'])GOLD_CFG.push({seed,mode,mac,riff,bars:seed%2?16:8,phrase:seed%3?4:8,scale:['phr','min','hmin'][seed%3]});
   const goldOf=c=>{O.setState({...DEFS,mode:c.mode,riff:c.riff,bars:c.bars,phrase:c.phrase,scale:c.scale,seed:c.seed,locked:[]});
     // Advanced starts from the chips that the busiest Simple setting builds, so it has something to play
     // (the slider is looked up after setState, which redraws the Simple panel)
@@ -90,7 +90,7 @@ function run(){
     const pat=()=>O.generate({seed:4}).bars.map(b=>b[2]&&b[2].fill?'F':'.').join('');const a=pat();O.setState({end:{fill:'2'}});const b=pat();O.setState({end:{fill:'8'}});
     return (a==='...............F'&&b==='.F.F.F.F.F.F.F.F')||a+' / '+b});
   check('Fills: never the same twice in a row; every fill type builds valid notes and MIDI',()=>{const bad=[];
-    O.setState({bars:32,end:{fill:'8'},pool:['eighths','roll','octaveup','gallop','silence','stairs','triplets','walk','gap','stutter','callresp']});
+    O.setState({bars:16,end:{fill:'4'},pool:['eighths','roll','octaveup','gallop','silence','stairs','triplets','walk','gap','stutter','callresp']});
     for(let sd=1;sd<=20;sd++){const g=O.generate({seed:sd}),f=g.bars.filter(b=>b[2]&&b[2].fill).map(b=>b[2].fill);if(f.length!==4)bad.push('seed '+sd+': '+f.length+' fills');f.forEach((x,i)=>{if(i&&x===f[i-1])bad.push('seed '+sd+': '+x+' twice')})}
     for(const ft of O.state.pool){O.setState({pool:[ft]});const ev=O.events();if(ev.pl.some(n=>!Number.isFinite(n.p)||!(n.e>n.s)))bad.push(ft+': bad note');const m=O.midi(false);if(m[0]!==0x4D)bad.push(ft+': midi')}
     O.setState({bars:16});return bad.length?bad.slice(0,4).join('; '):true});
@@ -196,8 +196,8 @@ function run(){
     const ok=JSON.stringify(O.song.bars[2])===edited&&O.state.locked[2]===true&&after===before+2;
     return ok||`edit kept: ${JSON.stringify(O.song.bars[2])===edited}, lock kept: ${O.state.locked[2]}, favorites +${after-before} (want +2)`});
 
-  check('Going from 32 to 8 bars with bar 21 selected clears the selection; paste makes no holes',()=>{
-    O.setState({bars:32});w.eval('void 0');D.querySelector('[data-bar="20"]').dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerId:1,clientX:0,clientY:0}));D.getElementById('svg').dispatchEvent(new w.PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:0,clientY:0}));click('#cpy');
+  check('Going from 16 to 8 bars with bar 13 selected clears the selection; paste makes no holes',()=>{
+    O.setState({bars:16});w.eval('void 0');D.querySelector('[data-bar="12"]').dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerId:1,clientX:0,clientY:0}));D.getElementById('svg').dispatchEvent(new w.PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:0,clientY:0}));click('#cpy');
     click('#barsSeg button[data-v="8"]');click('#pst');
     const s=O.song;return (s.bars.length===8&&s.bars.every(Boolean)&&D.getElementById('why').hidden)||`bars ${s.bars.length}, holes ${s.bars.some(b=>!b)}`});
 

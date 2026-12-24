@@ -5442,7 +5442,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (l) setHl(l.dataset.hl);
   });
   beatsBox.addEventListener('focusout', () => setHl(null));
-  $('barsSeg').innerHTML = [8, 16, 32].map(v => `<button type="button" data-v="${v}">${v}</button>`).join('');
+  $('barsSeg').innerHTML = [8, 16].map(v => `<button type="button" data-v="${v}">${v}</button>`).join('');
   $('moct').innerHTML = [0, 1, 2, 3]
     .map(v => `<button type="button" data-v="${v}">${v ? '+' + v : '0'}</button>`)
     .join('');
@@ -6451,7 +6451,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
           : DEF.key;
     o.scale = ['phr', 'phrdom', 'hm', 'nm'].includes(s.scale) ? s.scale : 'phr';
     o.bpm = num(s.bpm, 90, 200, DEF.bpm);
-    o.bars = [8, 16, 32].includes(+s.bars) ? +s.bars : DEF.bars;
+    o.bars = [8, 16].includes(+s.bars) ? +s.bars : DEF.bars;
     o.seed = Math.floor(num(s.seed, 1, 2147483647, DEF.seed));
     o.mOct = num(s.mOct, 0, 3, 0) | 0;
     o.keepLow = s.keepLow === undefined || s.keepLow ? 1 : 0;
