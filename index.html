@@ -80,31 +80,7 @@ input {
   margin-right: auto;
   padding-left: 4px;
 }
-.brand h1 {
-  margin: 0;
-  font:
-    700 18px "Space Grotesk",
-    Inter,
-    sans-serif;
-}
-.brand span {
-  font-size: 12px;
-  color: var(--mute);
-}
-.chipsIn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.sep {
-  width: 1px;
-  height: 32px;
-  background: var(--line);
-}
 @media (max-width: 700px) {
-  .sep {
-    display: none;
-  }
 }
 .ib {
   width: 44px;
@@ -185,10 +161,6 @@ input {
   color: var(--mute);
   margin-bottom: 8px;
 }
-.fills .f .seg button {
-  height: 28px;
-  font-size: 12px;
-}
 .sw {
   position: relative;
   display: inline-block;
@@ -238,15 +210,6 @@ input {
 #fillsAcc.is-off summary {
   cursor: default;
 }
-.f.frow {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.frow .seg button,
 .fills .f .seg button {
   height: 28px;
   font-size: 12px;
@@ -339,17 +302,8 @@ input {
   gap: 12px;
   margin-top: 8px;
 }
-.mac {
-  background: var(--well);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-}
 .mac b {
   font-size: 14px;
-}
-.mac input {
-  width: 100%;
 }
 .mac .lv {
   display: flex;
@@ -357,15 +311,15 @@ input {
   font-size: 11px;
   color: var(--mute);
 }
-.mac output {
-  font-size: 12px;
-  color: var(--acc);
-}
 .cols[hidden],
 .simple[hidden] {
   display: none;
 }
 .mac {
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -380,9 +334,12 @@ input {
   min-width: 0;
 }
 .mac output {
+  font-size: 12px;
+  color: var(--acc);
   white-space: nowrap;
 }
 .mac input {
+  width: 100%;
   margin-top: auto;
 }
 /* the note sits outside the grid: inside it, it kept a 6th empty column open and squeezed the five cards */
@@ -859,6 +816,8 @@ input {
   border-radius: 10px;
 }
 .chipsIn {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 .chipsIn .vsep {
@@ -883,13 +842,6 @@ input {
   background: var(--well);
   padding: 0 2px 0 10px;
   font-size: 12px;
-}
-.bar .seed input {
-  border: 0;
-  background: transparent;
-  height: 36px;
-  width: 66px;
-  padding: 0 4px;
 }
 .bar .seed input:focus {
   outline: none;
@@ -923,14 +875,18 @@ input {
   color: var(--mute);
   margin-right: 4px;
 }
-.bar .sep {
-  display: none;
-}
 .brand h1 {
+  margin: 0;
+  font:
+    700 18px "Space Grotesk",
+    Inter,
+    sans-serif;
   font-size: 20px;
   letter-spacing: -0.01em;
 }
 .brand span {
+  font-size: 12px;
+  color: var(--mute);
   margin-top: 2px;
 }
 @media (max-width: 700px) {
@@ -1076,6 +1032,10 @@ header.top .mini {
   }
 }
 .bar .seed input {
+  border: 0;
+  background: transparent;
+  height: 36px;
+  padding: 0 4px;
   width: 74px;
   -moz-appearance: textfield;
   appearance: textfield;
@@ -1111,14 +1071,6 @@ header.top .mini {
   display: block;
   width: 100%;
 }
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  color: var(--mute);
-  font-size: 12px;
-  padding: 2px 2px 6px;
-}
 .rb {
   margin-left: auto;
   display: flex;
@@ -1138,6 +1090,12 @@ header.top .mini {
   border-color: var(--mute);
 }
 .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--mute);
+  font-size: 12px;
+  padding: 2px 2px 6px;
   align-items: center;
 }
 .legend i {
@@ -1414,36 +1372,6 @@ header.top .mini {
   font-size: 11px;
   color: var(--mute);
 }
-.knob {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 78px;
-  font-size: 12px;
-  color: var(--mute);
-  cursor: ns-resize;
-  user-select: none;
-  touch-action: none;
-  border-radius: 10px;
-  padding: 2px 0;
-}
-.knob svg {
-  width: 58px;
-  height: 58px;
-  display: block;
-}
-.knob .v {
-  font-size: 12px;
-  color: var(--acc);
-  font-weight: 600;
-  min-height: 16px;
-}
-.knob .n {
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 13px;
-}
 .grow {
   flex: 1 1 260px;
 }
@@ -1495,15 +1423,6 @@ input[type="range"] {
   cursor: pointer;
   font-size: 14px;
 }
-.fh {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.fh b {
-  font-size: 15px;
-}
 .row h2 {
   font-size: 15px;
   margin: 0 0 8px;
@@ -1514,9 +1433,6 @@ input[type="range"] {
   font-size: 12px;
   color: var(--mute);
   margin-left: 6px;
-}
-.row.vir .col {
-  border-color: rgba(255, 107, 74, 0.35);
 }
 .chip.on .x {
   border: 0;
@@ -1529,9 +1445,6 @@ input[type="range"] {
 }
 .chip.on .x:hover {
   color: var(--ink);
-}
-.chip.drg {
-  opacity: 0.4;
 }
 .offs {
   display: flex;
@@ -1571,13 +1484,6 @@ input[type="range"] {
   border-radius: 12px;
   padding: 10px 12px;
   font-size: 13px;
-}
-.why ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-}
-.why li {
-  margin: 3px 0;
 }
 .why .vt {
   color: #e88;
@@ -1635,10 +1541,13 @@ input[type="range"] {
   cursor: pointer;
 }
 .why ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
   list-style: none;
   padding: 0;
 }
 .why li {
+  margin: 3px 0;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
@@ -1684,11 +1593,6 @@ input[type="range"] {
 .topset {
   margin: 0 0 10px;
 }
-.topset .main {
-  border-bottom: 0;
-  padding: 10px 16px;
-  align-items: center;
-}
 .area {
   display: flex;
   flex-direction: column;
@@ -1704,15 +1608,6 @@ input[type="range"] {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
   border-radius: 10px;
-}
-.ah2 {
-  font-size: 11px;
-  color: var(--mute);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.ta .ah2 {
-  color: var(--acc);
 }
 .ckg {
   display: flex;
@@ -1745,6 +1640,9 @@ input[type="range"] {
   min-width: 34px;
 }
 .topset .main {
+  border-bottom: 0;
+  padding: 10px 16px;
+  align-items: center;
   position: relative;
 }
 .rst {
