@@ -216,14 +216,37 @@ input {
   font-size: 12px;
   color: var(--mute);
 }
+.fills .pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
 .fills .ck {
   display: inline-flex;
-  gap: 4px;
-  margin: 4px 10px 0 0;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
   font-size: 12px;
+  color: var(--mute);
+  cursor: pointer;
+  user-select: none;
 }
-#endsRow[hidden] {
-  display: none;
+.fills .ck:has(input:checked) {
+  border-color: rgba(255, 179, 71, 0.6);
+  background: rgba(255, 179, 71, 0.12);
+  color: var(--ink, #eee);
+}
+.fills .ck:has(input:focus-visible) {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.fills .ck input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 .echip .ctop {
   display: flex;
@@ -502,6 +525,59 @@ input {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   max-height: 70vh;
   overflow: auto;
+}
+.fpick {
+  cursor: pointer;
+}
+.fpick rect {
+  fill: rgba(255, 179, 71, 0.18);
+  stroke: rgba(255, 179, 71, 0.6);
+}
+.fpick text {
+  fill: var(--turn);
+}
+.fpick:hover rect,
+.fpick:focus-visible rect {
+  fill: rgba(255, 179, 71, 0.35);
+}
+.fmenu {
+  position: absolute;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 6px;
+  background: var(--dev);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+.fmenu[hidden] {
+  display: none;
+}
+.fmenu .fmh {
+  font-size: 11px;
+  color: var(--mute);
+  padding: 2px 8px 6px;
+}
+.fmenu button {
+  text-align: left;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.fmenu button:hover,
+.fmenu button:focus-visible {
+  background: rgba(255, 255, 255, 0.07);
+  outline: none;
+}
+.fmenu button[aria-checked="true"] {
+  color: var(--turn);
+  font-weight: 700;
 }
 .why.pop.peek .trc {
   display: none;
@@ -1620,6 +1696,7 @@ input[type="range"] {
 </div></details>
 </div>
 <div id="why" class="why pop" role="dialog" aria-label="Why this bar" hidden></div>
+<div id="fillMenu" class="fmenu" role="menu" aria-label="Fill types" hidden></div>
 <script>
 {
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -2884,10 +2961,12 @@ input[type="range"] {
         o += `<rect data-bar="${b}" tabindex="0" role="button" aria-label="Bar ${b + 1}${tb ? ', fill' : ''}${sel ? ', selected' : ''}: Enter selects" x="${bx}" y="-24" width="${16 * sw}" height="${RH + 24}" fill="${sel ? 'rgba(255,107,74,.07)' : 'transparent'}" style="cursor:grab"/>`;
         if (tb)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="var(--turn)" opacity="${ekd === 'fill' ? 0.2 : 0.08}" pointer-events="none"/>`;
-        o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${lk || sel ? 'var(--acc)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}${tb ? `<tspan font-weight="700"> ${ekd === 'fill' ? 'F' : 'e'}</tspan>` : ''}</text>`;
-        o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${bx + (tb ? 34 : 22)},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--acc)' : 'none'}" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/></g>`;
-        o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${bx + (tb ? 54 : 42)},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
-        o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${bx + (tb ? 74 : 62)},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
+        o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${lk || sel ? 'var(--acc)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}${tb && ekd !== 'fill' ? '<tspan font-weight="700"> e</tspan>' : ''}</text>`;
+        if (ekd === 'fill')
+          o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="Choose the fill of bar ${b + 1}" class="fpick" transform="translate(${bx + 8 + 7 * String(b + 1).length},-21)" data-tip="Choose the fill of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">F▾</text></g>`;
+        o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${bx + (tb ? 48 : 22)},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--acc)' : 'none'}" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/></g>`;
+        o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${bx + (tb ? 68 : 42)},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
+        o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${bx + (tb ? 88 : 62)},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
         const PLn = phraseLen();
         if (b % PLn === PLn - 1 || b === song.bars.length - 1) {
           const a = b - (b % PLn),
@@ -2933,7 +3012,9 @@ input[type="range"] {
     const fa = document.activeElement,
       fk =
         fa && svg.contains(fa)
-          ? ['data-bar', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp'].find(a => fa.hasAttribute(a))
+          ? ['data-bar', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp', 'data-fillpick'].find(a =>
+              fa.hasAttribute(a)
+            )
           : null,
       fv = fk && fa.getAttribute(fk);
     svg.innerHTML = o;
@@ -4320,13 +4401,13 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
   });
   // ---------- Endings panel ----------
   // ---------- Fill panel (Advanced) ----------
+  // the Fills row shows in both modes: the fill types are the same in Simple and Advanced; 'When' comes from the
+  // Fills card in Simple and is set here in Advanced
   function renderEnds() {
     const el = $('ends');
     if (!el) return;
     const E = endOf(),
       adv = st.mode !== 'simple';
-    $('endsRow').hidden = !adv;
-    if (!adv) return;
     const opts = [
       ['1', 'every phrase'],
       ['2', 'every 2 phrases'],
@@ -4334,9 +4415,12 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       ['loop', 'end of loop'],
       ['0', 'never']
     ];
+    const when = adv
+      ? `<div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span></div>`
+      : `<div class="f">When: ${(opts.find(([v]) => v === E.fill) || [0, 'never'])[1]}, from the Fills card</div>`;
     el.innerHTML = `<div class="endc big"><div class="eh"><b>Fill</b><small>beats 3 and 4 without the kick, at the end of a phrase (${phraseLen()} bars)</small></div>
-      <div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span></div>
-      <div class="fills"><span class="nt">Fill types (${st.pool.length})</span><div>${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div><p class="nt">Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row. To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.</p></div></div>`;
+      ${when}
+      <div class="fills"><span class="nt">Types it picks from (${st.pool.length} of ${FILL_RAND.length}) · click F on a bar of the piano roll to choose that bar's fill</span><div class="pills">${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div><p class="nt">Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
   }
   $('ends').addEventListener('click', e => {
     const per = e.target.closest('[data-endper] button');
@@ -5564,6 +5648,11 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       say(`Bar ${b + 1} ${st.locked[b] ? 'locked' : 'unlocked'}.`);
       return true;
     }
+    const fp = t.closest && t.closest('[data-fillpick]');
+    if (fp) {
+      openFillMenu(+fp.dataset.fillpick, fp);
+      return true;
+    }
     const ic = t.closest && t.closest('[data-rb],[data-rp],[data-lp],[data-info]');
     if (ic) {
       const d = ic.dataset;
@@ -5675,6 +5764,46 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       z = row ? Math.min(a + PLn - 1, song.bars.length - 1) : selBar;
     rerollBars(a, z);
   }
+  // the F of a fill bar opens a menu of fill types: the pick goes into that bar (and locks it, like an edit)
+  function openFillMenu(b, anchor) {
+    const m = $('fillMenu'),
+      bars = song.bars[b],
+      cur = bars[2] && bars[2].fill ? bars[2].fill : bars[2] === 'fill' ? song.fill : null;
+    m.innerHTML = `<div class="fmh">Fill of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}</button>`).join('')}`;
+    m.dataset.bar = b;
+    m.hidden = false;
+    const r = anchor.getBoundingClientRect();
+    m.style.left = Math.min(r.left + scrollX, scrollX + innerWidth - m.offsetWidth - 12) + 'px';
+    m.style.top = r.bottom + scrollY + 6 + 'px';
+    (m.querySelector('[aria-checked="true"]') || m.querySelector('button')).focus();
+  }
+  const closeFillMenu = () => ($('fillMenu').hidden = true);
+  $('fillMenu').addEventListener('click', e => {
+    const k = e.target.closest('[data-fk]');
+    if (!k) return;
+    const b = +$('fillMenu').dataset.bar,
+      keep = selBar;
+    closeFillMenu();
+    pushHist();
+    selBar = b;
+    edApply(2, 'f:' + k.dataset.fk);
+    selBar = keep;
+    if (song.log && song.log[b]) song.log[b][2] = song.log[b][3] = null;
+    st.locked[b] = true;
+    afterEdit(`Bar ${b + 1}: ${FILL_NAMES[k.dataset.fk]} fill (bar locked). Ctrl/Cmd+Z undoes.`);
+  });
+  $('fillMenu').addEventListener('keydown', e => {
+    const bs = [...$('fillMenu').querySelectorAll('button')],
+      i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape') closeFillMenu();
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus();
+    }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!$('fillMenu').hidden && !e.target.closest('#fillMenu,[data-fillpick]')) closeFillMenu();
+  });
   function rerollBars(a, z) {
     const row = z > a;
     const targets = [];
