@@ -25,10 +25,11 @@
 - Fill types in both modes; F menu on fill bars; the musical rules in one group.
 - The motif is retired: phrase echo (first half drawn, second half echoes it, TUNE.echoChange); Motif variation removed.
 - Simple dives drawn bar by bar (more at phrase starts, never two bars in a row); fixed positions stay for Advanced.
-- Fills every 2/4/8/16 bars or end of loop, with a fill Energy (soft/mixed/strong); Phrase back in Settings.
+- Fills every 2/4/8/16 bars or end of loop, with a fill Strength (soft/mixed/strong); Phrase back in Settings.
 - Density card (Simple): rests on beats 2-4 for air; Energy goes the other way (Calm leaves more gaps).
 - Gravity card removed from Simple (fixed at medium there); Riff setting (Free/Loose/Tight/Locked, in the Beats bar) for the phrase echo and riff; Vary the double hits only looks 2 beats back.
 - The 3rd is an Advanced-only chip (Simple Color and the dice never use it); Color is the 7th and the Leading tone.
+- UI review (Dec 24): short status line with the full text in its tooltip; open/closed phrase lock; Undo/Redo dim when empty; Energy arrow keys apply once; No fill in the F menu; saved lines with delete, no duplicates, 24 max; phones: sticky bar in two rows, press and hold for tooltips; piano roll is one tab stop (arrows move inside, focus survives redraws, popover and fill menu return focus); Body is a switch; h1 and main landmarks.
 
 ## Refactoring
 Done (Dec 2026): one output chain for live and offline audio (`buildOut`, `withContext`); the 3rd and 7th follow the scale through getters (no more `applyScale()` mutation); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); dead code removed.

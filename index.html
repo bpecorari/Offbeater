@@ -80,7 +80,8 @@ input {
   margin-right: auto;
   padding-left: 4px;
 }
-.brand b {
+.brand h1 {
+  margin: 0;
   font:
     700 18px "Space Grotesk",
     Inter,
@@ -686,14 +687,14 @@ input {
   font-size: 13px;
   font-weight: 600;
 }
-.bodyctl .seg button {
-  height: 28px;
-  font-size: 12px;
-}
-.bodyctl .seg {
+.bodyctl .sw {
   flex-shrink: 0;
 }
-.bodyctl input {
+.bodyctl:has(#bodyOn:not(:checked)) input[type="range"],
+.bodyctl:has(#bodyOn:not(:checked)) output {
+  opacity: 0.4;
+}
+.bodyctl input[type="range"] {
   flex: 0 0 90px;
   width: 90px;
 }
@@ -923,14 +924,12 @@ input {
 .bar .exp .xl {
   font-size: 12px;
   color: var(--mute);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   margin-right: 4px;
 }
 .bar .sep {
   display: none;
 }
-.brand b {
+.brand h1 {
   font-size: 20px;
   letter-spacing: -0.01em;
 }
@@ -965,10 +964,9 @@ header.top .exp {
   flex-wrap: wrap;
 }
 header.top .exp .xl {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--mute);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 header.top .ib.wide,
 header.top .drag {
@@ -1777,13 +1775,14 @@ input[type="range"] {
 <body>
 <div class="wrap">
 <header class="top">
-  <div class="brand"><b>Offbeater</b><span>full on bassline generator · offbeat · slides into the kick</span></div>
+  <div class="brand"><h1>Offbeater</h1><span>full on bassline generator · offbeat · slides into the kick</span></div>
   <div class="exp" role="group" aria-label="Export"><span class="xl">Export</span>
     <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
     <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI (pitch bend ±12 and legato) and the preview audio as WAV: line, dive and body separately, no kick"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
     <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
   </div>
 </header>
+<main>
 <div class="dev topset"><div class="sechead"><h2>Settings</h2></div><div class="main" aria-label="Song settings">
     <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 2nd (½ or 1 step above), the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
@@ -1807,7 +1806,7 @@ input[type="range"] {
 </div>
 <div class="ing acc" aria-label="Beats and fills">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
-      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="riffctl" data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way.">Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"><button type="button" data-v="free">Free</button><button type="button" data-v="loose">Loose</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="locked">Locked</button></span></span><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="riffctl" data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way.">Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"><button type="button" data-v="free">Free</button><button type="button" data-v="loose">Loose</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="locked">Locked</button></span></span><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<label class="sw"><input type="checkbox" id="bodyOn" aria-label="Body layer on"><span></span></label><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Fills <label class="sw" data-tip="Fills on or off"><input type="checkbox" id="fillOn" aria-label="Fills on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
       <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp" data-tip="">how often a fill comes, and which ones</small></h2><div class="endg" id="ends"></div></div>
@@ -1816,7 +1815,7 @@ input[type="range"] {
 <div class="roll">
   <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span>click a bar to select · drag to copy (Alt swaps)</span>
     <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the dice keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
-  <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
+  <svg id="svg" role="group" aria-roledescription="piano roll" aria-label="Piano roll of the generated bassline"></svg>
 </div>
 <p id="info"></p>
 
@@ -1833,6 +1832,7 @@ input[type="range"] {
       <div class="f grow">Your saved lines<div id="favs"></div></div>
       <div class="f grow" data-tip="Copies everything (settings, chips and the line exactly as it is now) as text, to send when something sounds wrong.">Debug<span><button type="button" class="tb" id="dbg">Copy setup</button></span><textarea id="dbgTxt" readonly hidden rows="4" style="width:100%;margin-top:6px;font:11px monospace;background:var(--well);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea></div>
 </div></details>
+</main>
 </div>
 <div id="why" class="why pop" role="dialog" aria-label="Why this bar" hidden></div>
 <div id="fillMenu" class="fmenu" role="menu" aria-label="Fill types" hidden></div>
@@ -3279,6 +3279,7 @@ input[type="range"] {
     });
   }
   const svg = $('svg');
+  let rovKey = null; // the piano roll's tab stop (roving tabindex), kept across redraws
   // small icons of the piano roll header (16x16 boxes)
   const IC_ROLL =
     '<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M12.5 4.5A5.5 5.5 0 1 0 13 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 4.5h3.5V1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -3412,7 +3413,16 @@ input[type="range"] {
             )
           : null,
       fv = fk && fa.getAttribute(fk);
+    // keyboard: the piano roll is one tab stop; arrows move between its controls (roving tabindex), and the focused
+    // control survives the redraw
+    const KEYS = ['data-bar', 'data-fillpick', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp'],
+      rovOf = el => {
+        const a = el && el.getAttribute && KEYS.find(k => el.hasAttribute(k));
+        return a ? `[${a}="${el.getAttribute(a)}"]` : null;
+      },
+      had = svg.contains(document.activeElement) ? rovOf(document.activeElement) : null;
     svg.innerHTML = o;
+    rovSet(svg.querySelector(had || rovKey || '[data-bar]'), !!had);
     if (fk) {
       const el = svg.querySelector(`[${fk}="${fv}"]`);
       if (el) el.focus({ preventScroll: true });
@@ -5149,10 +5159,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   function closeWhy() {
     clearTimeout(whyT);
     if (whyBar == null) return;
+    const b = whyBar,
+      inside = $('why').contains(document.activeElement);
     whyBar = null;
     whyPinned = false;
     edOpen = null;
     draw();
+    // focus was in the popover: back to its (i) icon
+    if (inside) rovSet(svg.querySelector(`[data-info="${b}"]`), true);
   }
   function placeWhy() {
     const el = $('why'),
@@ -5264,12 +5278,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   $('presets').innerHTML = Object.entries(PRESETS)
     .map(([k, v]) => `<button type="button" data-p="${k}">${v.name}<small>${v.desc}</small></button>`)
     .join('');
-  $('bodySeg').addEventListener('click', e => {
-    const b = e.target.closest('button[data-v]');
-    if (!b) return;
+  $('bodyOn').addEventListener('change', () => {
     pushHist();
-    st.body = +b.dataset.v;
-    segSet('bodySeg', st.body);
+    st.body = $('bodyOn').checked ? 1 : 0;
     renderSimple();
     draw();
     snap();
@@ -5584,7 +5595,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     $('synLvl').value = st.synLvl ?? DEF.synLvl;
     showSynLvl();
     segSet('synModeSeg', st.synMode || 'follow');
-    segSet('bodySeg', st.body ? 1 : 0);
+    $('bodyOn').checked = !!st.body;
     $('bodyLvl').value = st.bodyLvl ?? DEF.bodyLvl;
     showBodyLvl();
     document.querySelectorAll('[data-perc]').forEach(c => (c.checked = !!(st.perc || DEF.perc)[c.dataset.perc]));
@@ -6215,6 +6226,33 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     py0 = 0,
     moved = false;
   // icons of the roll header: the same action from a click or from Enter/Space on the focused icon
+  function rovSet(el, focus) {
+    const all = [...svg.querySelectorAll('[tabindex]')];
+    if (!all.length) return;
+    if (!el || !all.includes(el)) el = all[0];
+    all.forEach(x => x.setAttribute('tabindex', x === el ? '0' : '-1'));
+    const a = ['data-bar', 'data-fillpick', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp'].find(k =>
+      el.hasAttribute(k)
+    );
+    rovKey = a ? `[${a}="${el.getAttribute(a)}"]` : null;
+    if (focus) el.focus();
+  }
+  svg.addEventListener('keydown', e => {
+    const all = [...svg.querySelectorAll('[tabindex]')],
+      i = all.indexOf(e.target);
+    if (i < 0) return;
+    let j = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = Math.min(all.length - 1, i + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = Math.max(0, i - 1);
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = all.length - 1;
+    if (j == null) return;
+    e.preventDefault();
+    rovSet(all[j], true);
+  });
+  svg.addEventListener('focusin', e => {
+    if (e.target.getAttribute && e.target.getAttribute('tabindex') === '-1') rovSet(e.target, false);
+  });
   function rollIcon(t) {
     const lk = t.closest && t.closest('[data-lock]');
     if (lk) {
@@ -6253,7 +6291,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const t = e.target;
     e.preventDefault();
     e.stopPropagation();
-    if (rollIcon(t)) return;
+    if (rollIcon(t)) {
+      // opened from the keyboard: focus goes into the popover
+      if (t.closest('[data-info]') && whyPinned) {
+        const f = $('why').querySelector('button,select,input,[tabindex="0"]');
+        if (f) f.focus();
+      }
+      return;
+    }
     const r = t.closest && t.closest('[data-bar]');
     if (r) {
       const b = +r.dataset.bar;
@@ -6354,7 +6399,17 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     m.style.top = r.bottom + scrollY + 6 + 'px';
     (m.querySelector('[aria-checked="true"]') || m.querySelector('button')).focus();
   }
-  const closeFillMenu = () => ($('fillMenu').hidden = true);
+  // back: focus returns to the bar's F (after a pick, the redrawn one)
+  const closeFillMenu = back => {
+    const m = $('fillMenu');
+    if (m.hidden) return;
+    m.hidden = true;
+    if (back)
+      rovSet(
+        svg.querySelector(`[data-fillpick="${m.dataset.bar}"]`) || svg.querySelector(`[data-bar="${m.dataset.bar}"]`),
+        true
+      );
+  };
   $('fillMenu').addEventListener('click', e => {
     const k = e.target.closest('[data-fk]');
     if (!k) return;
@@ -6378,6 +6433,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       if (song.log && song.log[b]) song.log[b][2] = song.log[b][3] = null;
       st.locked[b] = true;
       afterEdit(`Bar ${b + 1}: no fill (bar locked). Ctrl/Cmd+Z undoes.`);
+      rovSet(svg.querySelector(`[data-bar="${b}"]`), true);
       return;
     }
     selBar = b;
@@ -6386,11 +6442,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (song.log && song.log[b]) song.log[b][2] = song.log[b][3] = null;
     st.locked[b] = true;
     afterEdit(`Bar ${b + 1}: ${FILL_NAMES[k.dataset.fk]} fill (bar locked). Ctrl/Cmd+Z undoes.`);
+    rovSet(svg.querySelector(`[data-fillpick="${b}"]`), true);
   });
   $('fillMenu').addEventListener('keydown', e => {
     const bs = [...$('fillMenu').querySelectorAll('button')],
       i = bs.indexOf(document.activeElement);
-    if (e.key === 'Escape') closeFillMenu();
+    if (e.key === 'Escape') closeFillMenu(true);
+    else if (e.key === 'Tab') closeFillMenu(false);
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus();
