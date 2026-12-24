@@ -144,15 +144,20 @@ input {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
-.fills .f {
+.fills .fsets {
   display: flex;
   flex-wrap: wrap;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
+  gap: 14px 22px;
+  margin-bottom: 12px;
+}
+/* labels above the controls, like Settings */
+.fills .f {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   font-size: 12px;
   color: var(--mute);
-  margin-bottom: 8px;
 }
 .sw {
   position: relative;
@@ -319,11 +324,6 @@ input {
 .mac input {
   width: 100%;
   margin-top: auto;
-}
-/* the note sits outside the grid: inside it, it kept a 6th empty column open and squeezed the five cards */
-.lab .brk {
-  flex-basis: 100%;
-  height: 0;
 }
 .lab .main.pres {
   display: grid;
@@ -1025,6 +1025,17 @@ header.top .mini {
   border-bottom: 1px solid var(--line);
   align-items: flex-start;
 }
+/* narrower windows: Settings keeps to one row (down to about 930 px) */
+@media (max-width: 1200px) {
+  .main {
+    column-gap: 10px;
+  }
+  .main .seg button {
+    min-width: 32px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+}
 .f {
   display: flex;
   flex-direction: column;
@@ -1554,7 +1565,7 @@ input[type="range"] {
       <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="reesectl" data-tip="Reese: a third bass layer, one soft root note per beat (detuned saws + triangle, ducked by the kick). It goes to the MIDI as its own track. The slider is its volume.">Reese<label class="sw"><input type="checkbox" id="reeseOn" aria-label="Reese layer on"><span></span></label><input type="range" id="reeseLvl" min="0" max="1.5" step="0.05" aria-label="Reese volume"><output id="reeseLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><details class="advRules" id="advRules"><summary>Rules <small id="rulesSum"></small></summary><div id="rgroups"></div></details><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Turnaround <label class="sw" data-tip="Turnarounds on or off"><input type="checkbox" id="fillOn" aria-label="Turnarounds on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
-      <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp" data-tip="">how often a turnaround comes, and which ones</small></h2><div class="endg" id="ends"></div></div>
+      <div class="row ends" id="endsRow"><div class="endg" id="ends"></div></div>
   </div></details>
 </div>
 <div class="roll">
@@ -1566,7 +1577,6 @@ input[type="range"] {
 
 <details class="lab" id="soundBox"><summary>Backing <small>drums and synths that play along · preview only · <span id="soundSum"></span></small></summary><div class="main">
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
-    <div class="brk" aria-hidden="true"></div>
     <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
     <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only at phrase ends.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
@@ -3114,8 +3124,18 @@ input[type="range"] {
         if (hit(n))
           o += `<rect x="${G + (n.s - s0) * sw - 3}" y="${Y(n.p + (n.iv || 0)) - 3}" width="${(n.e - n.s) * sw + 6}" height="${ph + 6}" rx="4" fill="none" stroke="#fff" stroke-width="1.5" pointer-events="none"/>`;
         if (n.iv) o += `<g${dim(n)}>${path(n, 'var(--acc)', ph * 0.85)}</g>`;
-        else if (n.sc || n.up || n.dn) o += `<g${dim(n)}>${path(n, hit(n) ? '#fff' : 'var(--acc)', ph * 0.8)}</g>`;
-        else
+        else if (n.sc || n.up || n.dn) {
+          // a bend at the end (up or down) gets an arrow tip, so it reads as a move and not a stray line
+          const col = hit(n) ? '#fff' : 'var(--acc)';
+          let tip = '';
+          if (n.up || n.dn) {
+            const X = G + (n.e - s0) * sw,
+              Yv = Y(n.p + bendAt(n, n.e)) + ph / 2,
+              k = n.up ? -1 : 1;
+            tip = `<path d="M${(X - 5).toFixed(1)} ${(Yv + k).toFixed(1)}L${X.toFixed(1)} ${(Yv + 10 * k).toFixed(1)}L${(X + 5).toFixed(1)} ${(Yv + k).toFixed(1)}Z" fill="${col}" pointer-events="none"/>`;
+          }
+          o += `<g${dim(n)}>${path(n, col, ph * 0.8)}${tip}</g>`;
+        } else
           o += `<rect x="${G + (n.s - s0) * sw}" y="${Y(n.p) + 1}" width="${(n.e - n.s) * sw}" height="${ph - 2}" rx="2" fill="${hit(n) ? '#fff' : 'var(--note)'}"${hl ? dim(n) : ` opacity="${(0.45 + 0.55 * Math.min(1, (n.v || 100) / 115)).toFixed(2)}"`} pointer-events="none"/>`;
       });
       dv.filter(inRow).forEach(n => (o += `<g${dim(n)}>${path(n, 'var(--glide)', ph * 0.85)}</g>`));
@@ -4211,15 +4231,19 @@ input[type="range"] {
     tipFor = null;
     tipBox.classList.remove('on');
   }
+  let tipDone = null; // the element just clicked: its tip waits until the pointer leaves it
   document.addEventListener('pointerover', e => {
     const el = e.target.closest && e.target.closest('[data-tip]');
-    if (el === tipFor) return;
+    if (el === tipFor || (el && el === tipDone)) return;
     hideTip();
     if (el) tipT = setTimeout(() => showTip(el), 250);
   });
   document.addEventListener('pointerout', e => {
     const el = e.target.closest && e.target.closest('[data-tip]');
-    if (el && !el.contains(e.relatedTarget)) hideTip();
+    if (el && !el.contains(e.relatedTarget)) {
+      hideTip();
+      if (el === tipDone) tipDone = null;
+    }
   });
   document.addEventListener('focusin', e => {
     const el = e.target.closest && e.target.closest('[data-tip]');
@@ -4228,7 +4252,10 @@ input[type="range"] {
   });
   document.addEventListener('focusout', hideTip);
   addEventListener('scroll', hideTip, true);
-  document.addEventListener('pointerdown', hideTip);
+  document.addEventListener('pointerdown', e => {
+    hideTip();
+    tipDone = e.target.closest && e.target.closest('[data-tip]');
+  });
   $('key').innerHTML = Array.from({ length: 14 }, (_, i) => 26 + i)
     .map(m => `<option value="${m}">${abletonName(m)}</option>`)
     .join('');
@@ -4566,7 +4593,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         ? macrosMatch()
           ? 'Simple mode.'
           : 'Simple mode: your chips stay until you move a control.'
-        : 'Advanced: these are the chips the controls built (their glides and gaps stay until you edit a chip).'
+        : 'Advanced: chips from the controls (their glides and gaps stay until you edit a chip).'
     );
   });
   $('simple').addEventListener('input', e => {
@@ -4604,7 +4631,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     ];
     const on = E.fill !== '0';
     if (on) fillLast = E.fill;
-    $('fillsHelp').dataset.tip =
+    $('fillsSum').dataset.tip =
       `A turnaround closes the phrase: it takes beats 3 and 4 without the kick, in the last bar of every 2, 4, 8 or 16 bars (or only at the end of the loop). It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}). Click T on a turnaround bar of the piano roll to choose that bar's turnaround. Busy bars get sparser turnarounds, simple ones denser, and the same turnaround never comes twice in a row. Dots show how strong a type is; Strength favours soft or strong ones.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}`;
 
     $('fillsSum').textContent = on
@@ -4613,7 +4640,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     $('fillOn').checked = on;
     $('fillsAcc').classList.toggle('is-off', !on);
     if (!on) $('fillsAcc').open = false;
-    el.innerHTML = `<div class="fills"><div class="f">Every<span class="seg" data-endper="fill">${opts
+    el.innerHTML = `<div class="fills"><div class="fsets"><div class="f">Every<span class="seg" data-endper="fill">${opts
       .filter(([v]) => v !== '0')
       .map(
         ([v, l]) =>
@@ -4630,7 +4657,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       )
       .join(
         ''
-      )}</span></div><div class="pills">${FILL_RAND.map(v => `<label class="ck" data-tip="${['Soft', 'Medium', 'Strong'][(FILL_STRENGTH[v] || 2) - 1]} turnaround"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}<i class="fst">${'•'.repeat(FILL_STRENGTH[v] || 2)}</i></label>`).join('')}</div></div>`;
+      )}</span></div></div><div class="pills">${FILL_RAND.map(v => `<label class="ck" data-tip="${['Soft', 'Medium', 'Strong'][(FILL_STRENGTH[v] || 2) - 1]} turnaround"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}<i class="fst">${'•'.repeat(FILL_STRENGTH[v] || 2)}</i></label>`).join('')}</div></div>`;
   }
   let fillLast = '8'; // the 'Every' that On brings back
   // Beats and Fills are accordions; the app remembers which are open
@@ -5444,7 +5471,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   function drawFavs() {
     const el = $('favs');
     if (!favs.length) {
-      el.innerHTML = '<span class="note">None yet. Use the star in the top bar to save a line.</span>';
+      el.innerHTML = '<span class="note">None yet. Use the ☆ next to Undo and Redo to save a line.</span>';
       return;
     }
     el.innerHTML = '';
@@ -5498,7 +5525,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   // the status line shows a short version (no 'Ctrl/Cmd+Z undoes', the first sentence of long messages); the full
   // message is its tooltip
   function say(t, short) {
-    let s = short || t.replace(/\s*Ctrl\/Cmd\+Z[^.]*\./g, '').trim();
+    // the status line stays short: no Ctrl/Cmd+Z hints, nothing in parentheses, the first sentence (all in the tooltip)
+    let s =
+      short ||
+      t
+        .replace(/\s*Ctrl\/Cmd\+Z[^.]*\./g, '')
+        .replace(/\s*\([^)]*\)/g, '')
+        .trim();
     if (!short && s.length > 70 && /\.\s/.test(s)) s = s.slice(0, s.search(/\.\s/) + 1);
     $('msg').textContent = s;
     $('msg').dataset.tip = t;
@@ -6179,14 +6212,17 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const m = $('fillMenu'),
       bars = song.bars[b],
       cur = bars[2] && bars[2].fill ? bars[2].fill : null;
-    m.innerHTML = `<div class="fmh">Turnaround of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}</button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No turnaround</button>`;
+    m.innerHTML = `<div class="fmh">Turnaround of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}<i class="fst">${'•'.repeat(FILL_STRENGTH[k] || 2)}</i></button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No turnaround</button>`;
     m.dataset.bar = b;
     m.hidden = false;
+    // beside the badge (right, else left), starting at its top and kept inside the window
     const r = anchor.getBoundingClientRect(),
       h = m.offsetHeight,
-      up = r.bottom + 6 + h > innerHeight - 8 && r.top - 6 - h >= 8;
-    m.style.left = Math.min(r.left + scrollX, scrollX + innerWidth - m.offsetWidth - 12) + 'px';
-    m.style.top = (up ? r.top - 6 - h : r.bottom + 6) + scrollY + 'px';
+      w = m.offsetWidth,
+      x = r.right + 8 + w <= innerWidth - 8 ? r.right + 8 : Math.max(8, r.left - 8 - w),
+      y = Math.max(8, Math.min(r.top - 8, innerHeight - 8 - h));
+    m.style.left = x + scrollX + 'px';
+    m.style.top = y + scrollY + 'px';
     (m.querySelector('[aria-checked="true"]') || m.querySelector('button')).focus();
   }
   // back: focus returns to the bar's F (after a pick, the redrawn one)
