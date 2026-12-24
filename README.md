@@ -32,7 +32,7 @@ This was built with a lot of help from AI by someone who is new to psytrance pro
 Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts). Rough map of the script:
 
 - **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`
-- **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds dives (Simple), fills (`endKind()`), the rules (`fixAll()`) and rests (Density); `drawOne()` / `drawBar4()` do the weighted draw per beat musical-rules pass
+- **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds dives (Simple), fills (`endKind()`), the rules (`fixAll()`) and rests (Density); `drawOne()` / `drawBar4()` do the weighted draw per beat.
 - **Experimental synths**: `synthEvents()` builds the pluck and acid parts (2-bar cells, phrases twice the bass phrase) from the seed; `scheduleSynths()` plays them with the bass (preview only)
 - **Sound**: `events()` turns bars into notes; `voice()` / `bodyVoice()` and the drum functions are the preview synth; `renderLayer()` renders the WAV stems
 - **Export**: `midiFile()` and a tiny `zip()` writer
