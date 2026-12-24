@@ -341,7 +341,7 @@ function runChecks(){
       if(ev.acid.some(n=>n.p>sg.root+36))bad.push(sc+'/'+mode+': acid above two octaves and a half step');
       for(let b=0;b<sg.bars.length;b++){const k=ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).length;if(k>5){bad.push(sc+'/'+mode+': lead with '+k+' notes in bar '+(b+1));break}}
       const lb=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>[n.s-b*16,n.p]));const rs=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>n.s-b*16));
-      if(rs(0)!==rs(2))bad.push(sc+'/'+mode+': the varied bar lost the rhythm');if(lb(0)===lb(2))bad.push(sc+'/'+mode+': the varied bar does not vary');if(lb(0)!==lb(4))bad.push(sc+'/'+mode+': the phrase does not come back');
+      if(!ev.leadCell&&rs(0)!==rs(2))bad.push(sc+'/'+mode+': the varied bar lost the rhythm');if(lb(0)===lb(2))bad.push(sc+'/'+mode+': the varied bar does not vary');if(lb(0)!==lb(4))bad.push(sc+'/'+mode+': the phrase does not come back');
       {const L=sg.bars.length*16,b4=ev.lead.filter(n=>n.s>=L-16&&n.s<L),l4=b4.reduce((x,y)=>(y.e-y.s>x.e-x.s?y:x),b4[0]);if(!l4||((l4.p-sg.root)%12+12)%12!==0||l4.e-l4.s<6)bad.push(sc+'/'+mode+': the last bar does not resolve on a long root')}
       if(sg.bars.length>=16){const kb=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>[n.s-b*16,n.p]));const set=new Set();for(let b=0;b<16;b++)set.add(kb(b));if(set.size<5)bad.push(sc+'/'+mode+': only '+set.size+' different lead bars in 16');if(kb(1)===kb(0))bad.push(sc+'/'+mode+': the repeat bar does not end open')}
       if(ev.lead.some(n=>n.p>sg.root+38))bad.push(sc+'/'+mode+': lead above two octaves and a step');

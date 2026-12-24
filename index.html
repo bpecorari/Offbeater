@@ -1,13 +1,19 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=1100">
-<title>Offbeat Beginner's Workbench</title>
-<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus turnarounds that close the phrases, per-beat weighted options, musical rules, a reese layer, a looping preview and MIDI export.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1100" />
+    <title>Offbeat Beginner's Workbench</title>
+    <meta
+      name="claude:search"
+      content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus turnarounds that close the phrases, per-beat weighted options, musical rules, a reese layer, a looping preview and MIDI export."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
 :root {
   --turn: #ffb347;
   --lock: #9fb0cc;
@@ -1526,74 +1532,545 @@ input[type="range"] {
   align-self: center;
 }
 </style>
-</head>
-<body>
-<div class="wrap">
-<header class="top">
-  <div class="brand"><h1>Offbeat Beginner's Workbench</h1><span>full on bassline generator · offbeat · slides into the kick</span></div>
-  <div class="exp" role="group" aria-label="Export"><span class="xl">Export</span>
-    <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
-    <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI: one file with pitch bend ±12 and one legato, each with a Line track, a Glide track when the line has glides and a Reese track when it is on"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
-    <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Glide</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Reese</span></span>
-  </div>
-</header>
-<main>
-<div class="dev topset"><div class="sechead"><h2>Settings</h2></div><div class="main" aria-label="Song settings">
-    <label class="f tl" data-tip="Root note of the line: the note that dominates and where every glide lands.">Key<select id="key"></select></label>
-    <div class="f" data-tip="The colour of the line. A psy bass is a root pedal with a few neighbour notes, so only the note next to the root changes: Morning, a whole step above (softer, brighter); Psy, a half step above (the classic psy colour); Dark, the half step plus the tritone (b5) as a passing note and a dive start. Root, octave, 5th and 7th fit under any lead.">Mood<span class="seg" id="moodSeg" role="group" aria-label="Mood"><button type="button" data-v="morning">Morning</button><button type="button" data-v="psy">Psy</button><button type="button" data-v="dark">Dark</button></span></div>
-    <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
-    <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
-    <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, glides prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span></div>
-    <div class="f" data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way.">Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"><button type="button" data-v="free">Free</button><button type="button" data-v="loose">Loose</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="locked">Locked</button></span></div>
-    <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, turnarounds grow towards the next 1 and stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
-</div></div>
-<div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
-  <div class="chipsIn">
-    <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
-    <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span class="lbl">Generate</span></button>
-    <span class="dicebox" role="group" aria-label="Energy: rolls the Beats controls"><button class="ib chaos" id="chaos" aria-label="Roll the controls" data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, Mood, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" id="faceIco" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"></svg></button><label class="energy" data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips.">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Energy"></label></span>
-    <span class="vsep" aria-hidden="true"></span>
-    <button class="ib" id="undo" aria-label="Undo" disabled data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-    <button class="ib" id="redo" aria-label="Redo" disabled data-tip="Forward again, after going back (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-    <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
-  </div>
-  <div id="msg" role="status"></div>
-  <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, Mood, BPM, seed, MIDI octave and Backing stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span class="lbl">Reset</span></button>
-</div>
-<div class="ing acc" aria-label="Beats and turnarounds">
-  <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
-      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="reesectl" data-tip="Reese: a third bass layer, one soft root note per beat (detuned saws + triangle, ducked by the kick). It goes to the MIDI as its own track. The slider is its volume.">Reese<label class="sw"><input type="checkbox" id="reeseOn" aria-label="Reese layer on"><span></span></label><input type="range" id="reeseLvl" min="0" max="1.5" step="0.05" aria-label="Reese volume"><output id="reeseLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><details class="advRules" id="advRules"><summary>Rules <small id="rulesSum"></small></summary><div id="rgroups"></div></details><div class="cols" id="cols"></div></div>
-  </div></details>
-  <details class="lab" id="fillsAcc"><summary>Turnaround <label class="sw" data-tip="Turnarounds on or off"><input type="checkbox" id="fillOn" aria-label="Turnarounds on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
-      <div class="row ends" id="endsRow"><div class="endg" id="ends"></div></div>
-  </div></details>
-</div>
-<div class="roll">
-  <div class="rtools"><span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the face keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
-  <svg id="svg" role="group" aria-roledescription="piano roll" aria-label="Piano roll of the generated bassline"></svg>
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide</span><span><i style="background:var(--glide)"></i>glide (dive / rise)</span><span><i style="background:var(--reese)"></i>reese</span><span><i style="background:var(--turn)"></i>T = turnaround</span><span class="lhint">click a bar to select · drag to copy (Alt swaps)</span></div>
-</div>
-<p id="info"></p>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="brand">
+          <h1>Offbeat Beginner's Workbench</h1>
+          <span
+            >full on bassline generator · offbeat · slides into the kick</span
+          >
+        </div>
+        <div class="exp" role="group" aria-label="Export">
+          <span class="xl">Export</span>
+          <div
+            class="mini tr"
+            data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same."
+          >
+            Octave<span
+              class="seg"
+              id="moct"
+              role="group"
+              aria-label="MIDI octave"
+            ></span>
+          </div>
+          <button
+            class="ib wide tr"
+            id="dl"
+            data-tip="Downloads a .zip with the MIDI: one file with pitch bend ±12 and one legato, each with a Line track, a Glide track when the line has glides and a Reese track when it is on"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg
+            >MIDI
+          </button>
+          <span
+            class="drag"
+            id="dragMidi"
+            data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."
+            ><span class="dh" aria-hidden="true">⠿</span
+            ><span draggable="true" data-drag="pl" role="button" tabindex="0"
+              >Line</span
+            ><span draggable="true" data-drag="dv" role="button" tabindex="0"
+              >Glide</span
+            ><span draggable="true" data-drag="cp" role="button" tabindex="0"
+              >Reese</span
+            ></span
+          >
+        </div>
+      </header>
+      <main>
+        <div class="dev topset">
+          <div class="sechead"><h2>Settings</h2></div>
+          <div class="main" aria-label="Song settings">
+            <label
+              class="f tl"
+              data-tip="Root note of the line: the note that dominates and where every glide lands."
+              >Key<select id="key"></select
+            ></label>
+            <div
+              class="f"
+              data-tip="The colour of the line. A psy bass is a root pedal with a few neighbour notes, so only the note next to the root changes: Morning, a whole step above (softer, brighter); Psy, a half step above (the classic psy colour); Dark, the half step plus the tritone (b5) as a passing note and a dive start. Root, octave, 5th and 7th fit under any lead."
+            >
+              Mood<span class="seg" id="moodSeg" role="group" aria-label="Mood"
+                ><button type="button" data-v="morning">Morning</button
+                ><button type="button" data-v="psy">Psy</button
+                ><button type="button" data-v="dark">Dark</button></span
+              >
+            </div>
+            <label
+              class="f"
+              data-tip="Tempo of the preview and the exported MIDI."
+              >BPM<input
+                id="bpm"
+                type="number"
+                min="90"
+                max="200"
+                inputmode="numeric"
+            /></label>
+            <div class="f" data-tip="Length of the generated loop.">
+              Bars<span
+                class="seg"
+                id="barsSeg"
+                role="group"
+                aria-label="Bars"
+              ></span>
+            </div>
+            <div
+              class="f"
+              data-tip="How many bars a phrase has: the second half of each phrase echoes the first, glides prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase)."
+            >
+              Phrase<span
+                class="seg"
+                id="phraseSeg"
+                role="group"
+                aria-label="Phrase length"
+                ><button type="button" data-v="2">2</button
+                ><button type="button" data-v="4">4</button
+                ><button type="button" data-v="8">8</button></span
+              >
+            </div>
+            <div
+              class="f"
+              data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way."
+            >
+              Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"
+                ><button type="button" data-v="free">Free</button
+                ><button type="button" data-v="loose">Loose</button
+                ><button type="button" data-v="tight">Tight</button
+                ><button type="button" data-v="locked">Locked</button></span
+              >
+            </div>
+            <div
+              class="f"
+              data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, turnarounds grow towards the next 1 and stand out."
+            >
+              Accents<span
+                class="seg"
+                id="accentSeg"
+                role="group"
+                aria-label="Accents"
+                ><button type="button" data-v="off">Off</button
+                ><button type="button" data-v="groove">Groove</button
+                ><button type="button" data-v="strong">Strong</button></span
+              >
+            </div>
+          </div>
+        </div>
+        <div
+          class="bar"
+          id="transport"
+          role="toolbar"
+          aria-label="Play and generate"
+        >
+          <div class="chipsIn">
+            <button
+              class="ib play"
+              id="play"
+              aria-label="Play"
+              data-tip="Play / stop the preview (Space)"
+            >
+              <svg viewBox="0 0 24 24" id="playIco">
+                <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+            <button
+              class="ib go"
+              id="gen"
+              data-tip="Generates a new line, keeping locked bars (G)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                style="
+                  width: 22px;
+                  height: 22px;
+                  stroke: currentColor;
+                  fill: none;
+                  stroke-width: 2;
+                "
+              >
+                <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+                <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" />
+                <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" />
+                <circle cx="12" cy="12" r="1.3" fill="currentColor" /></svg
+              ><span class="lbl">Generate</span>
+            </button>
+            <span
+              class="dicebox"
+              role="group"
+              aria-label="Energy: rolls the Beats controls"
+              ><button
+                class="ib chaos"
+                id="chaos"
+                aria-label="Roll the controls"
+                data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, Mood, BPM and bars. Ctrl/Cmd+Z undoes."
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  id="faceIco"
+                  style="
+                    width: 22px;
+                    height: 22px;
+                    stroke: currentColor;
+                    fill: none;
+                    stroke-width: 2;
+                  "
+                ></svg></button
+              ><label
+                class="energy"
+                data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips."
+                >Energy <output id="energyOut"></output
+                ><input
+                  type="range"
+                  id="energy"
+                  min="0"
+                  max="4"
+                  step="1"
+                  aria-label="Energy" /></label
+            ></span>
+            <span class="vsep" aria-hidden="true"></span>
+            <button
+              class="ib"
+              id="undo"
+              aria-label="Undo"
+              disabled
+              data-tip="Back to the previous line (Ctrl/Cmd+Z)"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+              </svg>
+            </button>
+            <button
+              class="ib"
+              id="redo"
+              aria-label="Redo"
+              disabled
+              data-tip="Forward again, after going back (Ctrl/Cmd+Shift+Z)"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M15 14l5-5-5-5" />
+                <path d="M20 9H10a6 6 0 0 0 0 12h3" />
+              </svg>
+            </button>
+            <button
+              class="ib"
+              id="fav"
+              aria-label="Save"
+              data-tip="Saves this line in Presets and saved lines (bottom of the page)"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"
+                />
+              </svg>
+            </button>
+          </div>
+          <div id="msg" role="status"></div>
+          <button
+            type="button"
+            class="ib wide rst"
+            id="reset"
+            data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, Mood, BPM, seed, MIDI octave and Backing stay. Ctrl/Cmd+Z undoes."
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+              <path d="M4 4v5h5" /></svg
+            ><span class="lbl">Reset</span>
+          </button>
+        </div>
+        <div class="ing acc" aria-label="Beats and turnarounds">
+          <details class="lab" id="beatsAcc">
+            <summary>Beats <small id="beatsSum"></small></summary>
+            <div class="accb">
+              <div class="row">
+                <h2 class="tbar">
+                  <span
+                    class="seg"
+                    id="modeSeg"
+                    role="group"
+                    aria-label="Beats mode"
+                    ><button type="button" data-v="simple">Simple</button
+                    ><button type="button" data-v="advanced">
+                      Advanced
+                    </button></span
+                  >
+                  <small id="beatsHelp"></small
+                  ><span
+                    class="reesectl"
+                    data-tip="Reese: a third bass layer, one soft root note per beat (detuned saws + triangle, ducked by the kick). It goes to the MIDI as its own track. The slider is its volume."
+                    >Reese<label class="sw"
+                      ><input
+                        type="checkbox"
+                        id="reeseOn"
+                        aria-label="Reese layer on" /><span></span></label
+                    ><input
+                      type="range"
+                      id="reeseLvl"
+                      min="0"
+                      max="1.5"
+                      step="0.05"
+                      aria-label="Reese volume"
+                    /><output id="reeseLvlOut">100%</output></span
+                  >
+                </h2>
+                <div id="simple" class="simple" hidden></div>
+                <p id="simpleNote" class="snote" hidden></p>
+                <details class="advRules" id="advRules">
+                  <summary>Rules <small id="rulesSum"></small></summary>
+                  <div id="rgroups"></div>
+                </details>
+                <div class="cols" id="cols"></div>
+              </div>
+            </div>
+          </details>
+          <details class="lab" id="fillsAcc">
+            <summary>
+              Turnaround
+              <label class="sw" data-tip="Turnarounds on or off"
+                ><input
+                  type="checkbox"
+                  id="fillOn"
+                  aria-label="Turnarounds on" /><span></span></label
+              ><small id="fillsSum"></small>
+            </summary>
+            <div class="accb">
+              <div class="row ends" id="endsRow">
+                <div class="endg" id="ends"></div>
+              </div>
+            </div>
+          </details>
+        </div>
+        <div class="roll">
+          <div class="rtools">
+            <span class="rb"
+              ><button
+                type="button"
+                class="tb"
+                id="compact"
+                aria-pressed="false"
+                data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row"
+              >
+                Compact</button
+              ><button
+                type="button"
+                class="tb"
+                id="cpy"
+                data-tip="Copies the selected bar (Ctrl/Cmd+C)"
+              >
+                Copy</button
+              ><button
+                type="button"
+                class="tb"
+                id="pst"
+                data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)"
+              >
+                Paste</button
+              ><button
+                type="button"
+                class="tb tr"
+                id="lockAll"
+                data-tip="Locks every bar: Generate and the face keep them"
+              >
+                Lock all</button
+              ><button
+                type="button"
+                class="tb tr"
+                id="unl"
+                data-tip="Unlocks every bar"
+              >
+                Unlock all
+              </button></span
+            >
+          </div>
+          <svg
+            id="svg"
+            role="group"
+            aria-roledescription="piano roll"
+            aria-label="Piano roll of the generated bassline"
+          ></svg>
+          <div class="legend">
+            <span><i style="background: var(--note)"></i>note</span
+            ><span><i style="background: var(--acc)"></i>slide</span
+            ><span
+              ><i style="background: var(--glide)"></i>glide (dive / rise)</span
+            ><span><i style="background: var(--reese)"></i>reese</span
+            ><span><i style="background: var(--turn)"></i>T = turnaround</span
+            ><span class="lhint"
+              >click a bar to select · drag to copy (Alt swaps)</span
+            >
+          </div>
+        </div>
+        <p id="info"></p>
 
-<details class="lab" id="soundBox"><summary>Backing <small>drums and synths that play along · preview only · <span id="soundSum"></span></small></summary><div class="main">
-    <div class="f" data-tip="Drums in the preview only (they never go to the MIDI).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
-    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI.">Synths<span class="ckg"><label><input type="checkbox" data-syn="lead">Lead</label><button type="button" class="sdice" data-synroll="lead" aria-label="New lead pattern" data-tip="New lead pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
-    <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
-    <div class="f" data-tip="How much the Lead breathes: in each 4-bar phrase the 2nd and 3rd bars may play only their start (the echo answers) or nothing. The hook (1st bar) and the cadence (4th) always play. Sparse: lots of air. Medium: some. Busy: every bar plays.">Lead space<span class="seg" id="leadSpaceSeg" role="group" aria-label="Lead space"><button type="button" data-v="sparse">Sparse</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="busy">Busy</button></span></div>
-    <label class="f" data-tip="The scale of the Lead and the Acid, on the root of the key (the bass keeps the Mood). Harmonic minor: the leading tone pulls into the root, the psy and Goa classic. Minor pentatonic: no tension. Natural minor: western, melodic. Dorian: a brighter minor. Phrygian: the classic dark psy. Phrygian dominant: Goa, exotic.">Lead scale<select id="leadScale"></select></label>
-    <div class="f" data-tip="Follow the bass: the acid takes the note of each bass beat (root, 5th, 7th...). Free: the acid plays on the root, changing only at phrase ends. The lead always sits on the root.">Acid patterns<span class="seg" id="synModeSeg" role="group" aria-label="Acid patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
-</div></details>
-<details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines, the seed and the debug copy</small></summary><div class="main pres">
-      <div class="f grow">Presets<div id="presets" class="presets"></div></div>
-      <label class="f" data-tip="Line number. Same seed + same settings = the same line, always. Type one and press Enter to load it.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
-      <div class="f grow">Your saved lines<div id="favs"></div></div>
-      <div class="f grow" data-tip="Copies everything (settings, chips and the line exactly as it is now) as text, to send when something sounds wrong.">Debug<span><button type="button" class="tb" id="dbg">Copy setup</button></span><textarea id="dbgTxt" readonly hidden rows="4" style="width:100%;margin-top:6px;font:11px monospace;background:var(--well);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea></div>
-</div></details>
-</main>
-</div>
-<div id="why" class="why pop" role="dialog" aria-label="Why this bar" hidden></div>
-<div id="fillMenu" class="fmenu" role="menu" aria-label="Turnaround types" hidden></div>
-<script>
+        <details class="lab" id="soundBox">
+          <summary>
+            Backing
+            <small
+              >drums and synths that play along · preview only ·
+              <span id="soundSum"></span
+            ></small>
+          </summary>
+          <div class="main">
+            <div
+              class="f"
+              data-tip="Drums in the preview only (they never go to the MIDI)."
+            >
+              Drums<span class="ckg"
+                ><label><input type="checkbox" data-perc="kick" />Kick</label
+                ><label><input type="checkbox" data-perc="hat" />Hat</label
+                ><label><input type="checkbox" data-perc="clap" />Clap</label
+                ><label
+                  ><input type="checkbox" data-perc="shaker" />Shaker</label
+                ></span
+              >
+            </div>
+            <div
+              class="f"
+              data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI."
+            >
+              Synths<span class="ckg"
+                ><label><input type="checkbox" data-syn="lead" />Lead</label
+                ><button
+                  type="button"
+                  class="sdice"
+                  data-synroll="lead"
+                  aria-label="New lead pattern"
+                  data-tip="New lead pattern"
+                >
+                  <svg viewBox="0 0 24 24">
+                    <rect x="4" y="4" width="16" height="16" rx="4" />
+                    <circle cx="9" cy="9" r="1.2" fill="currentColor" />
+                    <circle cx="15" cy="15" r="1.2" fill="currentColor" />
+                  </svg></button
+                ><label><input type="checkbox" data-syn="acid" />Acid</label
+                ><button
+                  type="button"
+                  class="sdice"
+                  data-synroll="acid"
+                  aria-label="New acid pattern"
+                  data-tip="New acid pattern"
+                >
+                  <svg viewBox="0 0 24 24">
+                    <rect x="4" y="4" width="16" height="16" rx="4" />
+                    <circle cx="9" cy="9" r="1.2" fill="currentColor" />
+                    <circle cx="15" cy="15" r="1.2" fill="currentColor" />
+                  </svg></button
+              ></span>
+            </div>
+            <label
+              class="f"
+              data-tip="Volume of the experimental synths. Applies from the next bar while playing."
+              >Synth volume<span class="rv"
+                ><input
+                  type="range"
+                  id="synLvl"
+                  min="0"
+                  max="1.5"
+                  step="0.05"
+                  style="width: 110px"
+                /><output id="synLvlOut">60%</output></span
+              ></label
+            >
+            <div
+              class="f"
+              data-tip="How much the Lead breathes: in each 4-bar phrase the 2nd and 3rd bars may play only their start (the echo answers) or nothing. The hook (1st bar) and the cadence (4th) always play. Sparse: lots of air. Medium: some. Busy: every bar plays."
+            >
+              Lead space<span
+                class="seg"
+                id="leadSpaceSeg"
+                role="group"
+                aria-label="Lead space"
+                ><button type="button" data-v="sparse">Sparse</button
+                ><button type="button" data-v="medium">Medium</button
+                ><button type="button" data-v="busy">Busy</button></span
+              >
+            </div>
+            <label
+              class="f"
+              data-tip="The scale of the Lead and the Acid, on the root of the key (the bass keeps the Mood). Harmonic minor: the leading tone pulls into the root, the psy and Goa classic. Minor pentatonic: no tension. Natural minor: western, melodic. Dorian: a brighter minor. Phrygian: the classic dark psy. Phrygian dominant: Goa, exotic."
+              >Lead scale<select id="leadScale"></select
+            ></label>
+            <div
+              class="f"
+              data-tip="Follow the bass: the acid takes the note of each bass beat (root, 5th, 7th...). Free: the acid plays on the root, changing only at phrase ends. The lead always sits on the root."
+            >
+              Acid patterns<span
+                class="seg"
+                id="synModeSeg"
+                role="group"
+                aria-label="Acid patterns"
+                ><button type="button" data-v="follow">Follow the bass</button
+                ><button type="button" data-v="free">Free</button></span
+              >
+            </div>
+          </div>
+        </details>
+        <details class="lab" id="presetsBox">
+          <summary>
+            Presets and saved lines
+            <small
+              >reference presets, your saved lines, the seed and the debug
+              copy</small
+            >
+          </summary>
+          <div class="main pres">
+            <div class="f grow">
+              Presets
+              <div id="presets" class="presets"></div>
+            </div>
+            <label
+              class="f"
+              data-tip="Line number. Same seed + same settings = the same line, always. Type one and press Enter to load it."
+              >Seed<input id="seedIn" type="number" inputmode="numeric"
+            /></label>
+            <div class="f grow">
+              Your saved lines
+              <div id="favs"></div>
+            </div>
+            <div
+              class="f grow"
+              data-tip="Copies everything (settings, chips and the line exactly as it is now) as text, to send when something sounds wrong."
+            >
+              Debug<span
+                ><button type="button" class="tb" id="dbg">
+                  Copy setup
+                </button></span
+              ><textarea
+                id="dbgTxt"
+                readonly
+                hidden
+                rows="4"
+                style="
+                  width: 100%;
+                  margin-top: 6px;
+                  font: 11px monospace;
+                  background: var(--well);
+                  color: var(--ink);
+                  border: 1px solid var(--line);
+                  border-radius: 8px;
+                "
+              ></textarea>
+            </div>
+          </div>
+        </details>
+      </main>
+    </div>
+    <div
+      id="why"
+      class="why pop"
+      role="dialog"
+      aria-label="Why this bar"
+      hidden
+    ></div>
+    <div
+      id="fillMenu"
+      class="fmenu"
+      role="menu"
+      aria-label="Turnaround types"
+      hidden
+    ></div>
+    <script>
 {
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const RATE = { 1: 1, 2: 1.6, 3: 1.9, 5: 2.2 };
@@ -1643,8 +2120,19 @@ input[type="range"] {
   // no fill chip: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in the Fills section
   const COLS = [ALL, ALL, ALL, ALL];
   const NOTE_KEYS = ['root', ...NOTES.map(n => n[0])];
-  const HAS_SETTINGS = { dive: 1, rise: 1, drop: 1, double: 1, ...Object.fromEntries(NOTE_KEYS.map(k => [k, 1])) };
-  const ART_DEFAULT = { entry: 'straight', dist: '1', end: 'straight', freq: 'always' };
+  const HAS_SETTINGS = {
+    dive: 1,
+    rise: 1,
+    drop: 1,
+    double: 1,
+    ...Object.fromEntries(NOTE_KEYS.map(k => [k, 1]))
+  };
+  const ART_DEFAULT = {
+    entry: 'straight',
+    dist: '1',
+    end: 'straight',
+    freq: 'always'
+  };
   const ART_OPTIONS = {
     entry: [
       ['straight', 'Straight'],
@@ -1726,7 +2214,10 @@ input[type="range"] {
         { root: { end: 'up' } },
         {},
         { root: { end: 'up' } },
-        { root: { entry: 'below', freq: 'sometimes' }, second: { entry: 'below', freq: 'sometimes' } }
+        {
+          root: { entry: 'below', freq: 'sometimes' },
+          second: { entry: 'below', freq: 'sometimes' }
+        }
       ])
     }
   };
@@ -1792,7 +2283,11 @@ input[type="range"] {
   let st = { ...clone(DEF), mOct: 0 };
   const SHAPES = ['linear', 'fast', 'hold'];
   // hold (steps after downbeat) and glide length (steps) per shape; glide always ends on the next kick (step +4)
-  const DIVE_SHAPES = { linear: { hold: 1, len: 3 }, fast: { hold: 1, len: 3 }, hold: { hold: 2.5, len: 1.5 } };
+  const DIVE_SHAPES = {
+    linear: { hold: 1, len: 3 },
+    fast: { hold: 1, len: 3 },
+    hold: { hold: 2.5, len: 1.5 }
+  };
   let song = null;
   let hl = null;
   let selBar = null,
@@ -1894,10 +2389,30 @@ input[type="range"] {
     // phraseRepeat: chance that a phrase starts from the first phrase's riff
     // mirror: chance that a rest or a dive of the first half comes back in the second half
     riff: {
-      free: { echoChange: 0.3, turnChange: 0.5, phraseRepeat: 0, mirror: 0.3 },
-      loose: { echoChange: 0.18, turnChange: 0.4, phraseRepeat: 0.4, mirror: 0.5 },
-      tight: { echoChange: 0.1, turnChange: 0.35, phraseRepeat: 0.7, mirror: 0.7 },
-      locked: { echoChange: 0.04, turnChange: 0.25, phraseRepeat: 1, mirror: 0.9 }
+      free: {
+        echoChange: 0.3,
+        turnChange: 0.5,
+        phraseRepeat: 0,
+        mirror: 0.3
+      },
+      loose: {
+        echoChange: 0.18,
+        turnChange: 0.4,
+        phraseRepeat: 0.4,
+        mirror: 0.5
+      },
+      tight: {
+        echoChange: 0.1,
+        turnChange: 0.35,
+        phraseRepeat: 0.7,
+        mirror: 0.7
+      },
+      locked: {
+        echoChange: 0.04,
+        turnChange: 0.25,
+        phraseRepeat: 1,
+        mirror: 0.9
+      }
     },
     // Reach the 7th from above: the minor 7th after the octave, after the root, and the octave before a beat that may play the 7th
     sevFromOctave: 2.5,
@@ -1911,7 +2426,15 @@ input[type="range"] {
       [25, 'sometimes'],
       [0, 'rare']
     ], // weight share -> word
-    vel: { beat: [104, 92, 100, 92], double: [90, 110], fill: [86, 24], bent: 6, ending: 8, glide: 106, reese: 90 } // Groove accents
+    vel: {
+      beat: [104, 92, 100, 92],
+      double: [90, 110],
+      fill: [86, 24],
+      bent: 6,
+      ending: 8,
+      glide: 106,
+      reese: 90
+    } // Groove accents
   };
 
   // ---------- generator ----------
@@ -1989,7 +2512,11 @@ input[type="range"] {
     dark: [0, 1, 3, 5, 7, 8, 10]
   };
   const MOOD_NAMES = { morning: 'Morning', psy: 'Psy', dark: 'Dark' };
-  const MOOD_SCALE = { morning: 'natural minor', psy: 'Phrygian', dark: 'Phrygian + tritone' };
+  const MOOD_SCALE = {
+    morning: 'natural minor',
+    psy: 'Phrygian',
+    dark: 'Phrygian + tritone'
+  };
   const scaleOf = () => SCALES[st.mood] || SCALES.psy;
   const isDark = () => st.mood === 'dark';
   // the 3rd and the 7th are always minor now (the major 3rd and 7th sounded wrong under the bass)
@@ -2003,7 +2530,9 @@ input[type="range"] {
       up = m === 'random' ? R() < 0.65 : m !== 'octave',
       i2 = m === 'random' ? [4, 5, 7][Math.floor(R() * 3)] : +m;
     const entry = cc(j, 'rise_start') === 'random' ? (R() < 0.5 ? 'kick' : 'off') : cc(j, 'rise_start');
-    return { rise: { beat: j, from: up ? -i2 : 0, to: up ? 0 : 12, entry } };
+    return {
+      rise: { beat: j, from: up ? -i2 : 0, to: up ? 0 : 12, entry }
+    };
   }
 
   // semitones from an interval up to the next note of the Mood's scale
@@ -2249,7 +2778,13 @@ input[type="range"] {
     ]);
     const k = cand.length ? pickW(R, cand) : 'root';
     const p = cand.length ? pctOf(cand, k) : 100;
-    return { x: beatOf(R, j, k), k, p, veto, fb: !cand.length && !onlyFixed };
+    return {
+      x: beatOf(R, j, k),
+      k,
+      p,
+      veto,
+      fb: !cand.length && !onlyFixed
+    };
   }
   // a whole bar: lists[j] = draw list for beat j (null = keep base[j])
   function drawBar4(R, lists, base, prevBeat, src) {
@@ -2300,7 +2835,13 @@ input[type="range"] {
   const densityLevel = () => (simpleLayers() ? macroOf().dn || 0 : 0);
   // the bar a bar repeats: its first half for the second half of a phrase, the first phrase's bar for a riff bar
   const partnerOf = (b, logs, PL, half) =>
-    b % PL >= half && b >= half ? b - half : ((logs[b] || []).find(l => l && l.src === 'riff') || { from: -1 }).from;
+    b % PL >= half && b >= half
+      ? b - half
+      : (
+          (logs[b] || []).find(l => l && l.src === 'riff') || {
+            from: -1
+          }
+        ).from;
   function addSpace(bars, logs, RB, keep) {
     const p = [0, 0.25, 0.5, 0.9][densityLevel()];
     if (!p) return;
@@ -2585,7 +3126,11 @@ input[type="range"] {
     triplets: 3,
     stairs: 3
   };
-  const FILL_ENERGY = { soft: [3, 1, 0.25], mixed: [1, 1, 1], strong: [0.25, 1, 3] };
+  const FILL_ENERGY = {
+    soft: [3, 1, 0.25],
+    mixed: [1, 1, 1],
+    strong: [0.25, 1, 3]
+  };
   const fillWeight = f => (FILL_ENERGY[st.fillEnergy] || FILL_ENERGY.mixed)[(FILL_STRENGTH[f] || 2) - 1];
   const END_DEF = { fill: '8' };
   const endOf = () => st.end || END_DEF;
@@ -2671,12 +3216,25 @@ input[type="range"] {
         base.push([...(src[4] || ['', '', '', ''])]);
         cur = drawBar4(R, L, base, pv, 'draw');
         cur.log = cur.log.map((l, j) =>
-          L[j] ? l : { src: from === b - half ? 'echo' : 'riff', from, k: keyOf(base[j], j) || 'root', keep: 1 }
+          L[j]
+            ? l
+            : {
+                src: from === b - half ? 'echo' : 'riff',
+                from,
+                k: keyOf(base[j], j) || 'root',
+                keep: 1
+              }
         );
       }
       const ek = endKind(b, st.bars);
       // fixed positions for dive/rise/octave drop (gear 'Where'); beats 3-4 of a fill bar stay the fill's
-      const POS = { start: pp === 0, 2: b % 2 === 0, 8: b % 8 === 0, end: pp === PL - 1, loop: b === st.bars - 1 };
+      const POS = {
+        start: pp === 0,
+        2: b % 2 === 0,
+        8: b % 8 === 0,
+        end: pp === PL - 1,
+        loop: b === st.bars - 1
+      };
       for (const k of ['dive', 'rise', 'drop'])
         for (let j = 0; j < 4; j++) {
           const m = cc(j, 'pos_' + k);
@@ -2690,7 +3248,12 @@ input[type="range"] {
         cur.b[2] = { fill: pickFill(cur.b, b) };
         cur.b[3] = 'skip';
         cur.b[4][2] = cur.b[4][3] = '';
-        cur.log[2] = cur.log[3] = { src: 'endfill', k: 'fill', p: 100, veto: [] };
+        cur.log[2] = cur.log[3] = {
+          src: 'endfill',
+          k: 'fill',
+          p: 100,
+          veto: []
+        };
       }
       bars.push(cur.b);
       logs.push(cur.log);
@@ -2763,18 +3326,38 @@ input[type="range"] {
           const ft = x.fill;
           const II = scaleOf()[1];
           (FILL_NOTES[ft] || FILL_NOTES.eighths).forEach(([a, e, iv]) =>
-            pl.push({ s: b * 16 + a, e: b * 16 + e, p: R + (iv === 'II' ? II : iv) })
+            pl.push({
+              s: b * 16 + a,
+              e: b * 16 + e,
+              p: R + (iv === 'II' ? II : iv)
+            })
           );
           return;
         }
         if (x && x.drop) {
-          pl.push({ s: s + 2, e: s + 3.9, p: R + 12, dn: 5, tag: j + ':drop' }); // falls from the octave to the 5th
+          pl.push({
+            s: s + 2,
+            e: s + 3.9,
+            p: R + 12,
+            dn: 5,
+            tag: j + ':drop'
+          }); // falls from the octave to the 5th
           return;
         }
         if (x && x.dh) {
           const q = x.dh;
-          pl.push({ s: s + 2, e: s + 2.9, p: R + effIv(q.a, R), tag: j + ':double' });
-          const n2 = { s: s + 3, e: s + 3.9, p: R + effIv(q.b, R), tag: j + ':double' };
+          pl.push({
+            s: s + 2,
+            e: s + 2.9,
+            p: R + effIv(q.a, R),
+            tag: j + ':double'
+          });
+          const n2 = {
+            s: s + 3,
+            e: s + 3.9,
+            p: R + effIv(q.b, R),
+            tag: j + ':double'
+          };
           if (q.up) {
             n2.up = upTo(effIv(q.b, R));
             n2.upLen = 0.7;
@@ -2815,7 +3398,13 @@ input[type="range"] {
     // reese layer: one note per beat (kick to kick), always on the root; the sidechain breath is in the envelope
     const cp = [];
     for (let b = 0; b < sg.bars.length; b++)
-      for (let k = 0; k < 4; k++) cp.push({ s: b * 16 + k * 4, e: b * 16 + k * 4 + 3.9, p: R, reese: 1 });
+      for (let k = 0; k < 4; k++)
+        cp.push({
+          s: b * 16 + k * 4,
+          e: b * 16 + k * 4 + 3.9,
+          p: R,
+          reese: 1
+        });
     accentNotes(sg, pl, dv, cp);
     return { pl, dv, cp };
   }
@@ -2877,7 +3466,12 @@ input[type="range"] {
   }
 
   // ---------- per-beat editor (selected bar) ----------
-  const DIVE_NAMES = { 6: 'tritone', 7: '5th', 8: 'minor 6th', 12: 'octave' };
+  const DIVE_NAMES = {
+    6: 'tritone',
+    7: '5th',
+    8: 'minor 6th',
+    12: 'octave'
+  };
   const FILL_NAMES = {
     eighths: '8ths',
     octaveup: 'octave up',
@@ -2991,11 +3585,15 @@ input[type="range"] {
     else if (v.startsWith('tw:')) {
       const t = v.slice(3),
         entry = (old && old.rise && old.rise.entry) || 'off';
-      bars[j] = { rise: t === 'o' ? { beat: j, from: 0, to: 12, entry } : { beat: j, from: +t, to: 0, entry } };
+      bars[j] = {
+        rise: t === 'o' ? { beat: j, from: 0, to: 12, entry } : { beat: j, from: +t, to: 0, entry }
+      };
     } else if (v === 'drop') bars[j] = { drop: 1 };
     else if (v.startsWith('dh:')) {
       const [, a, b] = v.split(':');
-      bars[j] = { dh: { a: +a, b: +b, up: old && old.dh ? old.dh.up : 0 } };
+      bars[j] = {
+        dh: { a: +a, b: +b, up: old && old.dh ? old.dh.up : 0 }
+      };
     } else if (v.startsWith('f:')) {
       bars[2] = { fill: v.slice(2) };
       bars[3] = 'skip';
@@ -3253,7 +3851,11 @@ input[type="range"] {
       )
     ].sort((a, b) => a - b);
   const SLIDE_NAMES = { 1: '½ step', 2: '1 step' };
-  const SHAPE_NAMES = { linear: 'linear', fast: 'fast fall (exponential)', hold: 'hold and fall' };
+  const SHAPE_NAMES = {
+    linear: 'linear',
+    fast: 'fast fall (exponential)',
+    hold: 'hold and fall'
+  };
   function glideInfo(dv, sixteen) {
     if (!dv.length) return 'no glides';
     const seen = [...new Map(dv.filter(n => !n.rise).map(n => [n.iv + n.sh, n])).values()];
@@ -3528,7 +4130,13 @@ input[type="range"] {
     fb.connect(dly);
     dl.connect(wet);
     wet.connect(sb);
-    return { master: m, reeseIn: hp, reeseBus: rb, synBus: sb, synDelay: dly };
+    return {
+      master: m,
+      reeseIn: hp,
+      reeseBus: rb,
+      synBus: sb,
+      synDelay: dly
+    };
   }
   // ---------- experimental synths (preview only) ----------
   // Lead and Acid follow the key and the Mood's scale, sit above the bass (high-passed) and come from the seed,
@@ -3609,6 +4217,25 @@ input[type="range"] {
       [10, 4]
     ]
   ];
+  // odd-length cells (Goa): a cell of 5 or 7 16ths repeats across the bar line, so the accent moves every bar and
+  // only the cadence puts it back on the one; [start, length] inside the cell
+  const LEAD_CELLS = {
+    5: [[[0, 3]], [[0, 2]], [[0, 4]]],
+    7: [
+      [
+        [0, 2],
+        [3, 3]
+      ],
+      [
+        [0, 3],
+        [4, 2]
+      ],
+      [
+        [0, 2],
+        [2, 4]
+      ]
+    ]
+  };
   // motif shapes: A = the anchor note, N = its neighbour, L = the leap above the anchor (rise, then fall back)
   // S+ / S- = a scale step up / down from the note before, T = a 3rd above the anchor (lines that walk)
   const LEAD_SHAPE = {
@@ -3660,7 +4287,14 @@ input[type="range"] {
   };
   const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.harm;
   // the note that gives each scale its colour (it gets a long note now and then, resolving by step)
-  const LEAD_COLOR = { pent: 3, minor: 8, dorian: 9, phrygian: 1, phrydom: 4, harm: 11 };
+  const LEAD_COLOR = {
+    pent: 3,
+    minor: 8,
+    dorian: 9,
+    phrygian: 1,
+    phrydom: 4,
+    harm: 11
+  };
   // Lead space: how much the lead breathes, at two levels. Per 16 bars, each 4-bar phrase is F (full), H (only its
   // hook bar, then air) or O (silent: the echo of the phrase before answers). Phrase 1 is never silent and the last
   // phrase always plays its cadence; a silence never follows H. Inside F phrases, bars 2 and 3 may play only their
@@ -3704,7 +4338,11 @@ input[type="range"] {
     ],
     busy: [['full', 'full']]
   };
-  const LEAD_SPACE_NAMES = { sparse: 'Sparse', medium: 'Medium', busy: 'Busy' };
+  const LEAD_SPACE_NAMES = {
+    sparse: 'Sparse',
+    medium: 'Medium',
+    busy: 'Busy'
+  };
   // implied harmony over the root pedal: each 4-bar phrase walks i -> X -> Y -> cadence (the cadence kind gives bar
   // 4 its chord: i, v on a half cadence, VI on a deceptive one). Chords are named by the interval of their root; a
   // chord is the triad built in the lead scale (natural minor for the pentatonic) and only its notes in the scale.
@@ -3845,7 +4483,7 @@ input[type="range"] {
         // the anchor (root or 5th), its neighbour (the scale note just above or below) and the leap (inside the octave)
         a = pick(r, [0, 7]),
         nbs = a ? [lsIv(lsIndex(7) - 1), lsIv(lsIndex(7) + 1)] : [lsIv(1), lsIv(-1)],
-        lps = [5, 7, 8, 9, 12].filter(x => x === 12 || sc.includes(x)),
+        lps = [5, 7, 7, 5, 8, 9, 12].filter(x => x === 12 || sc.includes(x)),
         shape = pick(r, LEAD_SHAPE[rh.length]),
         nb = pick(r, nbs),
         lp = a ? 12 : pick(r, lps),
@@ -3954,17 +4592,34 @@ input[type="range"] {
         // per phrase: bar 2 and bar 3 lines. A sequence states the motif again a step or two away on the new chord;
         // with seq2 a stepwise progression gets a third statement, and the cadence breaks the pattern
         // sh: the whole phrase moved up along the scale (the B phrase of the 16 bars carries the climax)
+        // the bar line inside the phrase: a leap of more than a 3rd from the last note of a bar into the first note of
+        // the next is closed (the last note moves an octave, or becomes a step that leads in), when they nearly touch
+        seam = (line, y) => {
+          const L = rh[rh.length - 1],
+            x = line[line.length - 1],
+            prev = line[line.length - 2];
+          if (L[1] >= 6 || 16 + rh[0][0] - (L[0] + L[1]) >= 4 || Math.abs(y - x) <= 4) return line;
+          const stepTo = y > x ? dn1(y) : up1(y),
+            c = [x + 12, x - 12, stepTo, y > x ? dn1(stepTo) : up1(stepTo)].find(
+              d => inRange(d) && Math.abs(d - y) < Math.abs(x - y) && (prev === undefined || Math.abs(d - prev) <= 7)
+            );
+          return c === undefined ? line : [...line.slice(0, -1), c];
+        },
         hbars = (prog, sh = 0) => {
           const [, X, Y] = prog,
             up = line => (sh ? line.map(d => lsIv(lsIndex(d) + sh)) : line),
             sX = seqOn ? seqOf(X) : null,
             sY = sX && seq2On ? seqOf(Y) : null;
+          const b1 = sh ? fit(up(mot), chordOf(0)) : mot,
+            b2 = fit(up(sX || open), chordOf(X)),
+            b3a = fit(up(sY || varA), chordOf(Y)),
+            b3b = fit(up(sY || varB), chordOf(Y));
           return {
             chords: prog.map(chordOf),
-            b1: sh ? fit(up(mot), chordOf(0)) : mot,
-            b2: fit(up(sX || open), chordOf(X)),
-            b3a: fit(up(sY || varA), chordOf(Y)),
-            b3b: fit(up(sY || varB), chordOf(Y)),
+            b1: seam(b1, b2[0]),
+            b2: seam(b2, b3a[0]),
+            b3a,
+            b3b,
             seq: !!sX
           };
         },
@@ -3984,7 +4639,33 @@ input[type="range"] {
         sig = sigK >= 0 && six() < 0.5 ? { k: sigK, up: six() < 0.33 } : null,
         // the 'head' bars play a short turn that feeds the echo (half the seeds), or one held note
         turnHead = six() < 0.5,
-        runFill = six() < 0.6;
+        runFill = six() < 0.6,
+        // odd cells in about a third of the seeds (their own stream): 5 or 7 16ths, through bars 1-3 of the phrase
+        oddR = rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed).lead * 7919 + 7777),
+        cellL = oddR() < 0.35 ? pick(oddR, st.leadSpace === 'sparse' ? [5, 5, 7] : [5, 7, 7]) : 0,
+        cellN = cellL ? pick(oddR, LEAD_CELLS[cellL]) : null,
+        oddStream = [];
+      if (cellL)
+        for (let t0 = 0; t0 < 48; t0 += cellL)
+          cellN.forEach(([o, len]) => t0 + o < 48 && oddStream.push([t0 + o, len]));
+      ev.leadCell = cellL;
+      // one bar of the odd stream: the motif notes cycle through the cells (their own count against the cell's), on
+      // the bar's harmony: strong notes join its chord
+      const oddBar = (q, line, ch) => {
+        const out = [];
+        oddStream.forEach(([t, len], j) => {
+          if (Math.floor(t / 16) !== q) return;
+          const st = t - q * 16,
+            // the motif goes there and back (1 2 3 2 1 2 ...): the cycle never jumps from its last note to its first
+            pend = line.length > 1 ? 2 * line.length - 2 : 1,
+            jj = j % pend,
+            d0 = line[jj < line.length ? jj : pend - jj],
+            d = strongAt(st, len) ? toCT(d0, ch, out.length ? out[out.length - 1][2] : undefined) : d0;
+          out.push([st, len, d]);
+        });
+        const sm = smooth(out.map(n => n[2]));
+        return out.map((n, k) => [n[0], n[1], sm[k]]);
+      };
       // Life over the loop (a separate random stream): the first phrase is the hook as it is; the next phrases may
       // give a long note to the scale's colour note; the second half of every 16 bars answers with one surprise per
       // phrase and rare ornaments; phrases end with a cadence of their own kind, may lead on with a pickup, and the
@@ -4031,7 +4712,10 @@ input[type="range"] {
             back: life() < 0.7
           };
         }),
-        chrom = [...Array(Math.ceil(N / 8))].map(() => ({ bar: 4 + Math.floor(life() * 4), on: life() < 0.8 })),
+        chrom = [...Array(Math.ceil(N / 8))].map(() => ({
+          bar: 5 + Math.floor(life() * 3),
+          on: life() < 0.8
+        })),
         surprise = [...Array(Math.ceil(N / 16))].map(() => ({
           9: life() < 0.75,
           10: life() < 0.75,
@@ -4072,12 +4756,17 @@ input[type="range"] {
         let notes =
           q === 3
             ? cadence(plan[ph].cad)
-            : rh.map(([st, len], k) => {
-                const H = ph % 4 === 2 ? HB : HA;
-                return [st, len, (q === 0 ? H.b1 : q === 1 ? H.b2 : alt ? H.b3b : H.b3a)[k]];
-              });
+            : cellL
+              ? (() => {
+                  const H = ph % 4 === 2 ? HB : HA;
+                  return oddBar(q, q === 0 ? H.b1 : q === 1 ? H.b2 : alt ? H.b3b : H.b3a, H.chords[q]);
+                })()
+              : rh.map(([st, len], k) => {
+                  const H = ph % 4 === 2 ? HB : HA;
+                  return [st, len, (q === 0 ? H.b1 : q === 1 ? H.b2 : alt ? H.b3b : H.b3a)[k]];
+                });
         // the hook's 16th signature, in the bars that carry the rhythm
-        if (sig && q < 3) {
+        if (sig && q < 3 && !cellL) {
           const [st, len, d] = notes[sig.k];
           notes.splice(sig.k, 1, [st, 1, d], [st + 1, len - 1, sig.up && inRange(up1(d)) ? up1(d) : d]);
         }
@@ -4212,23 +4901,6 @@ input[type="range"] {
                 ]
               : [[st, 4, hst]];
         }
-        // a chromatic approach: a 16th half a step below (now and then above) a note of the scale, outside the
-        // scale, resolving at once; the anchor notes (root, 5th, octave) are the preferred targets
-        const ch8 = chrom[Math.floor(b / 8)];
-        if (ch8 && ch8.on && b % 8 === ch8.bar && notes.length) {
-          const inLS = iv => sc.includes(pc(iv)),
-            cand = notes
-              .map((n, k) => k)
-              .filter(k => notes[k][1] >= 2 && notes[k][0] >= 1 && (!k || notes[k][0] - 1 > notes[k - 1][0]))
-              .sort((x, y) => +![0, 7, 12].includes(notes[x][2]) - +![0, 7, 12].includes(notes[y][2]));
-          for (const k of cand) {
-            const t = notes[k][2],
-              from = [t - 1, t + 1].find(x => !inLS(x) && x >= -2 && x <= 14 && (x === t - 1 || life() < 0.3));
-            if (from === undefined) continue;
-            notes.splice(k, 0, [notes[k][0] - 1, 1, from, 1]);
-            break;
-          }
-        }
         bars[b] = notes.sort((x, y) => x[0] - y[0]).filter((n, i, ar) => !i || n[0] !== ar[i - 1][0]);
       }
       // the phrase forms: H keeps only its hook bar (its last note rings to the bar end), O is silent; both may come
@@ -4250,6 +4922,69 @@ input[type="range"] {
           bars[lb] = [[15, 1, inRange(dn1(tgt)) ? dn1(tgt) : up1(tgt)]];
         }
       }
+      const chordAt = b => (Math.floor(b / 4) % 4 === 2 ? HB : HA).chords[b % 4] || chordOf(0);
+      // the bar line after bars 2 and 3: a leap of more than a 3rd into the next bar (more than a 5th into a new phrase;
+      // never from a held cadence note; the hook bar is closed in its line, so it comes back the same) is closed:
+      // the last note moves an octave, or becomes a step that leads into the next note
+      for (let b = 0; b + 1 < N; b++) {
+        const A = bars[b],
+          B = bars[b + 1];
+        if (!A.length || !B.length) continue;
+        const x = A[A.length - 1],
+          y = B[0];
+        if (
+          x[3] ||
+          x[1] >= 6 ||
+          16 + y[0] - (x[0] + x[1]) >= 4 ||
+          b % 4 === 0 ||
+          Math.abs(y[2] - x[2]) <= (b % 4 === 3 ? 7 : 4)
+        )
+          continue;
+        const prev = A.length > 1 ? A[A.length - 2][2] : undefined,
+          stepTo = y[2] > x[2] ? dn1(y[2]) : up1(y[2]),
+          c = [x[2] + 12, x[2] - 12, stepTo, y[2] > x[2] ? dn1(stepTo) : up1(stepTo)].find(
+            d =>
+              inRange(d) &&
+              Math.abs(d - y[2]) < Math.abs(x[2] - y[2]) &&
+              Math.abs(d - y[2]) <= 7 &&
+              (prev === undefined || Math.abs(d - prev) <= 7)
+          );
+        if (c !== undefined) A[A.length - 1] = [x[0], x[1], c];
+      }
+      // a chromatic approach (about one in 8 bars, in bars 6-8 of each 8: the hook comes back clean in bar 5): a 16th from outside the scale, half
+      // a step below (or above) a chord note on a strong beat, the next bar's one first; it resolves at once
+      chrom.forEach((c8, i) => {
+        if (!c8.on) return;
+        const inLS = iv => sc.includes(pc(iv)),
+          from = t => [t - 1, t + 1].find(x => !inLS(x) && x >= -2 && x <= 14);
+        for (let o = 0; o < 4; o++) {
+          const b = i * 8 + 5 + ((c8.bar - 5 + o) % 3);
+          if (b >= N) continue;
+          const A = bars[b];
+          if (!A.length || A.length >= 5) continue;
+          const nb = bars[b + 1],
+            last = A[A.length - 1],
+            opts = [];
+          if (nb && nb.length && nb[0][0] === 0 && isCT(nb[0][2], chordAt(b + 1)) && last[0] < 15 && !last[3])
+            opts.push([A.length, 15, nb[0][2]]);
+          A.forEach(([st, len, d], k) => {
+            if (
+              [4, 8, 12].includes(st) &&
+              len >= 2 &&
+              isCT(d, chordAt(b)) &&
+              (!k || A[k - 1][0] < st - 1) &&
+              !(k && A[k - 1][3])
+            )
+              opts.push([k, st - 1, d]);
+          });
+          const ok =
+            opts.find(([, , t]) => from(t) !== undefined && [0, 7, 12].includes(t)) ||
+            opts.find(([, , t]) => from(t) !== undefined);
+          if (!ok) continue;
+          A.splice(ok[0], 0, [ok[1], 1, from(ok[2]), 1]);
+          break;
+        }
+      });
       for (let b = 0; b < N; b++) {
         let notes = bars[b];
         // at most 5 notes a bar: extra short inner notes go first
@@ -4274,6 +5009,7 @@ input[type="range"] {
               ? notes.findIndex(
                   (n, k) =>
                     k &&
+                    !notes[k - 1][3] &&
                     n[1] >= 3 &&
                     n[0] - notes[k - 1][0] <= 4 &&
                     n[2] - notes[k - 1][2] >= 1 &&
@@ -4281,7 +5017,8 @@ input[type="range"] {
                 )
               : -1;
         notes.forEach(([st, len, d, chroma], k) => {
-          const e = k + 1 < notes.length ? notes[k + 1][0] : 16,
+          const nf = bars[b + 1] && bars[b + 1].length ? 16 + bars[b + 1][0][0] : 16,
+            e = k + 1 < notes.length ? notes[k + 1][0] : cellL ? Math.max(16, Math.min(nf, 19)) : 16,
             acc = role * (k === 0 ? 1.1 : 1) * (st % 2 && len < 3 ? 0.72 : 1) * (0.94 + 0.12 * life());
           ev.lead.push({
             s: b * 16 + st,
@@ -4481,7 +5218,14 @@ input[type="range"] {
         g.connect(to);
         return g;
       },
-      out = { m: bus(master), s: bus(synBus), l: bus(synBus), d: bus(synDelay), r: null, rp: null };
+      out = {
+        m: bus(master),
+        s: bus(synBus),
+        l: bus(synBus),
+        d: bus(synDelay),
+        r: null,
+        rp: null
+      };
     if (st.reese) {
       // the reese spread: left saw, right saw, centered triangle
       out.r = bus(reeseIn);
@@ -4493,7 +5237,11 @@ input[type="range"] {
       });
     }
     scheduleBarNow(b, T, out);
-    sched.push({ T, b, outs: [out.m, out.s, out.l, out.d, out.r, out.t].filter(Boolean) });
+    sched.push({
+      T,
+      b,
+      outs: [out.m, out.s, out.l, out.d, out.r, out.t].filter(Boolean)
+    });
   }
   function scheduleBarNow(b, T, out) {
     // events are cached by draw(), which runs after every change; recompute only if the song object changed
@@ -5032,7 +5780,13 @@ input[type="range"] {
       return (
         (cc(j, 'dh_first') === 'note' ? 'note' : 'root') +
         ' + ' +
-        { octave: 'octave', third: '3rd', seventh: '7th', fifth: '5th', random: 'random' }[cc(j, 'dh_second')] +
+        {
+          octave: 'octave',
+          third: '3rd',
+          seventh: '7th',
+          fifth: '5th',
+          random: 'random'
+        }[cc(j, 'dh_second')] +
         ({
           down: ' · high→low',
           same: ' · same note',
@@ -5430,7 +6184,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   ['beatsAcc', 'fillsAcc'].forEach(id =>
     $(id).addEventListener('toggle', () => {
       try {
-        localStorage.setItem('offbeater_acc', JSON.stringify({ beats: $('beatsAcc').open, fills: $('fillsAcc').open }));
+        localStorage.setItem(
+          'offbeater_acc',
+          JSON.stringify({
+            beats: $('beatsAcc').open,
+            fills: $('fillsAcc').open
+          })
+        );
       } catch (e) {}
     })
   );
@@ -5830,7 +6590,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   $('synLvl').addEventListener('change', snap);
   document.querySelectorAll('[data-syn]').forEach(c =>
     c.addEventListener('change', () => {
-      st.syn = { ...(st.syn || DEF.syn), [c.dataset.syn]: c.checked ? 1 : 0 };
+      st.syn = {
+        ...(st.syn || DEF.syn),
+        [c.dataset.syn]: c.checked ? 1 : 0
+      };
       labOn();
       snap();
       say(
@@ -5842,7 +6605,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     b.addEventListener('click', () => {
       const k = b.dataset.synroll;
       // synth patterns are a preview preference (like the rest of the Backing): not in the undo history
-      st.synSeed = { ...(st.synSeed || DEF.synSeed), [k]: Math.floor(Math.random() * 1e6) + 2 };
+      st.synSeed = {
+        ...(st.synSeed || DEF.synSeed),
+        [k]: Math.floor(Math.random() * 1e6) + 2
+      };
       st.syn = { ...(st.syn || DEF.syn), [k]: 1 };
       syncSettings();
       snap();
@@ -5888,7 +6654,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   });
   document.querySelectorAll('[data-perc]').forEach(c =>
     c.addEventListener('change', () => {
-      st.perc = { ...(st.perc || DEF.perc), [c.dataset.perc]: c.checked ? 1 : 0 };
+      st.perc = {
+        ...(st.perc || DEF.perc),
+        [c.dataset.perc]: c.checked ? 1 : 0
+      };
       snap();
       say(`${c.parentElement.textContent.trim()} ${c.checked ? 'on' : 'off'} in the preview.`);
     })
@@ -6298,7 +7067,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (!f || typeof f !== 'object' || !f.st || typeof f.st !== 'object') return null;
     const s = sanitize(f.st);
     delete s.mOct;
-    return { id: f.id || String(Math.random()).slice(2), at: f.at || 0, st: s, song: f.song || null };
+    return {
+      id: f.id || String(Math.random()).slice(2),
+      at: f.at || 0,
+      st: s,
+      song: f.song || null
+    };
   }
   let msgT = 0;
   // the status line shows a short version (no 'Ctrl/Cmd+Z undoes', the first sentence of long messages); the full
@@ -6371,7 +7145,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       Object.fromEntries(
         NOTE_KEYS.map(k => [
           k,
-          { entry: pick(ENT), dist: pick(['1', '2', 'both']), end: pick(FIM), freq: pick(['sometimes', 'always']) }
+          {
+            entry: pick(ENT),
+            dist: pick(['1', '2', 'both']),
+            end: pick(FIM),
+            freq: pick(['sometimes', 'always'])
+          }
         ])
       )
     );
@@ -6651,7 +7430,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     say('New line, seed ' + st.seed + '.');
   };
   $('dbg').onclick = async () => {
-    const txt = JSON.stringify({ app: 'offbeater', at: new Date().toISOString(), state: st, song });
+    const txt = JSON.stringify({
+      app: 'offbeater',
+      at: new Date().toISOString(),
+      state: st,
+      song
+    });
     const ta = $('dbgTxt');
     try {
       await navigator.clipboard.writeText(txt);
@@ -6678,7 +7462,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   };
   $('reset').onclick = () => {
     pushHist();
-    st = { ...clone(DEF), ...prefs(), key: st.key, bpm: st.bpm, mood: st.mood, seed: st.seed };
+    st = {
+      ...clone(DEF),
+      ...prefs(),
+      key: st.key,
+      bpm: st.bpm,
+      mood: st.mood,
+      seed: st.seed
+    };
     applyMacros();
     selBar = null;
     edOpen = null;
@@ -7233,7 +8024,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.phrase = [2, 4, 8].includes(+s.phrase) ? +s.phrase : 4;
     o.riff = ['free', 'loose', 'tight', 'locked'].includes(s.riff) ? s.riff : 'tight';
     const e = s.end && typeof s.end === 'object' ? s.end : null;
-    o.end = { fill: e && FILL_EVERY.includes(String(e.fill)) ? String(e.fill) : '8' };
+    o.end = {
+      fill: e && FILL_EVERY.includes(String(e.fill)) ? String(e.fill) : '8'
+    };
     o.fillEnergy = Object.hasOwn(FILL_ENERGY, s.fillEnergy) ? s.fillEnergy : 'mixed';
     o.rr = Object.fromEntries(RULES.map(([k]) => [k, (s.rr || {})[k] === 0 ? 0 : 1]));
     o.gravity = [0, 1, 2, 3].includes(+s.gravity) ? +s.gravity : 2;
@@ -7365,7 +8158,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     validSong: sg => validSong(sg),
     sanitize: s => sanitize(s),
     isTurnBar: (b, n) => isTurnBar(b, n),
-    scale: () => ({ second: secondIv(), third: thirdIv(), seventh: seventhIv() }),
+    scale: () => ({
+      second: secondIv(),
+      third: thirdIv(),
+      seventh: seventhIv()
+    }),
     synths: sg => synthEvents(sg || song),
     scaleSet: () => [...scaleOf()],
     leadScaleSet: () => [...leadScale()]
@@ -7374,5 +8171,5 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
-</body>
+  </body>
 </html>
