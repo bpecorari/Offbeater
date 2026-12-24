@@ -239,6 +239,26 @@ input {
   height: 28px;
   font-size: 12px;
 }
+.fills.dim .pills,
+.fills.dim .seg {
+  opacity: 0.4;
+}
+.fon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  margin-right: 4px;
+}
+.fills .f .fon input {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--acc);
+}
 .fills .pills {
   display: flex;
   flex-wrap: wrap;
@@ -1745,7 +1765,7 @@ input[type="range"] {
       <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><label class="rt"><input type="checkbox" id="rules"><b>Musical rules</b></label><small>off = the draw follows the weights only · always on in Simple, where the Gravity card sets the pull</small></div><div class="rgroups" id="rgroups"><div class="rgrp"><span class="gl">Melody</span><div class="subr" data-g="mel"></div></div><div class="rgrp"><span class="gl">Range</span><div class="subr"><label class="ck" data-tip="With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good."><input type="checkbox" id="keepLow">Keep the line low in high keys</label><span class="ck grav"><label class="ck" data-tip="Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2."><input type="checkbox" id="gravity">Stay close to the root</label><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></span></div></div><div class="rgrp"><span class="gl">Bends</span><div class="subr" data-g="bend"></div></div></div></div><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Fills <small id="fillsSum"></small></summary><div class="accb">
-      <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp">the types a fill can be</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="endg" id="ends"></div></div>
+      <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp">when phrases end with a fill, and which ones</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="endg" id="ends"></div></div>
   </div></details>
 </div>
 <div class="roll">
@@ -1974,9 +1994,9 @@ input[type="range"] {
     energy: 2,
     art: mkArt([]),
     mode: 'simple',
-    macro: { mv: 1, gr: 2, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 },
+    macro: { mv: 1, gr: 2, dh: 1, col: 1, sl: 1, dv: 1 },
     phrase: 4,
-    end: { fill: '4' }
+    end: { fill: '2' }
   };
   let st = { ...clone(DEF), mOct: 0 };
   const SHAPES = ['linear', 'fast', 'hold'];
@@ -4327,16 +4347,9 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'Dives and rises that replace a beat (teal)',
       ['none', 'rare', 'some', 'lots'],
       'Dive and Rise chips, ⚙ Where (fixed positions)'
-    ],
-    [
-      'tn',
-      'Fills',
-      'How often a phrase ends with a fill (no kick on beats 3-4)',
-      ['none', 'end of loop', 'every 2 phrases', 'every phrase'],
-      'The Fills section: when and which fill types'
     ]
   ];
-  const MACRO_DEF = { mv: 1, gr: 2, dh: 1, col: 1, sl: 1, dv: 1, tn: 2 };
+  const MACRO_DEF = { mv: 1, gr: 2, dh: 1, col: 1, sl: 1, dv: 1 };
   function buildMacros(m) {
     const ch = [0, 1, 2, 3].map(() => [{ k: 'root', v: 0, w: 100 }]),
       add = (j, k, w, v = 0) => {
@@ -4436,9 +4449,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       add(2, 'rise', 15);
       cc[2].pos_rise = 'start';
     }
-    // fills: how often a phrase ends with one
-    const end = [{ fill: '0' }, { fill: 'loop' }, { fill: '2' }, { fill: '1' }][m.tn];
-    return { ch, art, end, cc };
+    // (fills are not a control: they have their own section)
+    return { ch, art, cc };
   }
   const macroOf = () => ({ ...MACRO_DEF, ...(st.macro || {}) });
   const macrosMatch = () => {
@@ -4446,7 +4458,6 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     return (
       JSON.stringify(b.ch) === JSON.stringify(st.ch) &&
       JSON.stringify(b.art) === JSON.stringify(st.art) &&
-      JSON.stringify(b.end) === JSON.stringify(st.end) &&
       JSON.stringify(b.cc) === JSON.stringify(st.cc)
     );
   };
@@ -4454,7 +4465,6 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const b = buildMacros(macroOf());
     st.ch = b.ch;
     st.art = b.art;
-    st.end = clone(b.end);
     st.cc = clone(b.cc);
     st.gravity = macroOf().gr;
   }
@@ -4468,7 +4478,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     $('details').hidden = !simple;
     el.hidden = !simple;
     $('beatsHelp').textContent = simple
-      ? 'seven controls build the chips; Advanced shows and edits them'
+      ? 'six controls build the chips; Advanced shows and edits them'
       : 'the motif: what plays every bar · the slider is the weight · ▶ hear it · ⚙ settings';
     $('simpleNote').hidden = true;
     // the closed accordion says what is set
@@ -4488,7 +4498,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const note = $('simpleNote');
     note.hidden = !custom;
     note.textContent = custom
-      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these seven.'
+      ? 'The current chips came from a preset, chaos or Advanced edits. Moving any control rebuilds them from these six.'
       : '';
   }
   let details = false;
@@ -4556,14 +4566,23 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       ['loop', 'end of loop'],
       ['0', 'never']
     ];
-    const when = adv
-      ? `<div class="f">When<span class="seg" data-endper="fill">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}">${l}</button>`).join('')}</span></div>`
-      : '';
-    const now = (opts.find(([v]) => v === E.fill) || [0, 'never'])[1];
-    $('fillsSum').textContent = `${now} · ${st.pool.length} of ${FILL_RAND.length} types`;
-    el.innerHTML = `<div class="fills">${when}<div class="pills">${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}>${cap(FILL_NAMES[v])}</label>`).join('')}</div>
-      <div class="fdet"${fillDetails ? '' : ' hidden'}><p>A fill takes beats 3 and 4 without the kick, at the end of a phrase (a phrase is ${phraseLen()} bars)${adv ? '' : `: now ${now}, set by the Fills card`}. It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}).</p><p>Click F on a fill bar of the piano roll to choose that bar's fill. Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
+    const on = E.fill !== '0';
+    if (on) fillLast = E.fill;
+    $('fillsSum').textContent = on
+      ? `${(opts.find(([v]) => v === E.fill) || [0, ''])[1]} · ${st.pool.length} of ${FILL_RAND.length} types`
+      : 'off';
+    el.innerHTML = `<div class="fills${on ? '' : ' dim'}"><div class="f"><label class="fon"><input type="checkbox" id="fillOn"${on ? ' checked' : ''}>On</label><span class="seg" data-endper="fill">${opts
+      .filter(([v]) => v !== '0')
+      .map(
+        ([v, l]) =>
+          `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}"${on ? '' : ' disabled'}>${l}</button>`
+      )
+      .join(
+        ''
+      )}</span></div><div class="pills">${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}</label>`).join('')}</div>
+      <div class="fdet"${fillDetails ? '' : ' hidden'}><p>A fill takes beats 3 and 4 without the kick, at the end of a phrase (a phrase is ${phraseLen()} bars, in Settings). It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}).</p><p>Click F on a fill bar of the piano roll to choose that bar's fill. Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
   }
+  let fillLast = '2'; // the 'When' that On brings back
   // Beats and Fills are accordions; the app remembers which are open
   try {
     const o = JSON.parse(localStorage.getItem('offbeater_acc') || '{}');
@@ -4589,6 +4608,14 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     } catch (e) {}
     $('fillDet').setAttribute('aria-pressed', fillDetails);
     renderEnds();
+  });
+  $('ends').addEventListener('change', e => {
+    if (e.target.id !== 'fillOn') return;
+    pushHist();
+    st.end = { fill: e.target.checked ? fillLast : '0' };
+    renderEnds();
+    regen(true);
+    say(e.target.checked ? 'Fills on.' : 'Fills off: every bar keeps the kick on all four beats.');
   });
   $('ends').addEventListener('click', e => {
     const per = e.target.closest('[data-endper] button');

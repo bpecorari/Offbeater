@@ -171,7 +171,7 @@ function run(){
 
   check('Simple mode: every control level builds a valid line; old saved setups open in Advanced',()=>{
     O.setState({mode:'simple'});const bad=[],set=(k,v)=>{const el=D.querySelector(`[data-mac="${k}"]`);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}))};
-    for(const k of ['mv','dh','col','sl','dv','tn'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
+    for(const k of ['mv','gr','dh','col','sl','dv'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
   check('Experimental synths: every note is in the lead scale, above the bass, and the same seed gives the same parts',()=>{
