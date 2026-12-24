@@ -487,53 +487,53 @@ input {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--mute);
-  margin: 14px 0 8px;
+  margin: 10px 0 6px;
 }
 .rcards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  align-items: start;
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 6px 8px;
 }
 .rcard {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  align-items: center;
   gap: 10px;
   background: var(--well);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 14px;
+  border-radius: 10px;
+  padding: 6px 8px 6px 12px;
+  min-height: 36px;
+}
+.rcard.wide {
+  grid-column: span 2;
 }
 .rct {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  cursor: pointer;
+  flex: 1;
+  cursor: help;
 }
 .rct b {
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
 }
-.rct .sw {
+.rcard .sw {
   margin: 0;
-}
-.rcard p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--mute);
+  flex-shrink: 0;
 }
 .rcard.off2 b,
-.rcard.off2 p,
 .rcard.off2 .rseg {
   opacity: 0.45;
 }
-.rseg {
-  display: flex;
+.seg.rseg button {
+  height: 26px;
+  font-size: 12px;
+  min-width: 0;
+  padding: 0 10px;
 }
-.rseg button {
-  flex: 1;
+@media (max-width: 600px) {
+  .rcard.wide {
+    grid-column: auto;
+    flex-wrap: wrap;
+  }
 }
 .advRules[hidden] {
   display: none;
@@ -4350,7 +4350,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
                   k === 'gravity'
                     ? `<span class="seg rseg" role="group" aria-label="Stay close to the root strength">${['Light', 'Medium', 'Strong'].map((l, i) => `<button type="button" data-grav="${i + 1}" aria-pressed="${gravLast === i + 1}"${on ? '' : ' disabled'}>${l}</button>`).join('')}</span>`
                     : '';
-              return `<div class="rcard${on ? '' : ' off2'}"><label class="rct" data-tip="${d}."><b>${n}</b><span class="sw"><input type="checkbox" data-rule="${k}" aria-label="${n}"${on ? ' checked' : ''}><span></span></span></label>${lvl}</div>`;
+              return `<div class="rcard${on ? '' : ' off2'}${lvl ? ' wide' : ''}"><label class="rct" data-tip="${d}."><b>${n}</b></label>${lvl}<span class="sw"><input type="checkbox" data-rule="${k}" aria-label="${n}"${on ? ' checked' : ''}><span></span></span></div>`;
             })
             .join('')}</div></section>`
       )
