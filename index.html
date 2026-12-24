@@ -1757,16 +1757,17 @@ input[type="range"] {
     bars: 16,
     pool: [
       'eighths',
-      'roll',
       'octaveup',
-      'gallop',
-      'silence',
+      'callresp',
       'stairs',
-      'triplets',
       'walk',
+      'descent',
+      'doubles',
+      'triplets',
+      'silence',
       'gap',
-      'stutter',
-      'callresp'
+      'onbeat',
+      'long'
     ],
     seed: 2026,
     locked: [],
@@ -1795,84 +1796,87 @@ input[type="range"] {
     dragSrc = null,
     clipBar = null;
   // Fill types: steps inside the bar (beats 3-4 = steps 8-16) and interval above the root
+  // Turnarounds speak the offbeat language: 8th notes, the offbeat double hit, triplets, holds and silences, never a
+  // run of 16ths (that is the rolling bass). Steps inside the bar (beats 3-4 = steps 8-16) and interval above the root
+  // ('II' = the Mood's 2nd)
   const FILL_NOTES = {
+    // the bass on the beat and on the offbeat
     eighths: [
-      [9, 10, 0],
-      [10, 12, 0],
-      [12, 14, 0],
-      [14, 16, 0]
+      [8, 9.8, 0],
+      [10, 11.8, 0],
+      [12, 13.8, 0],
+      [14, 15.8, 0]
     ],
-    roll: [10, 11, 12, 13, 14, 15].map(a => [a, a + 0.8, 0]),
     octaveup: [
       [10, 12, 0],
       [12, 14, 12],
       [14, 16, 12]
     ],
-    gallop: [
-      [8, 9.7, 0],
+    // low on the beat, high on the offbeat
+    callresp: [
+      [8, 9.8, 0],
+      [10, 11.8, 12],
+      [12, 13.8, 0],
+      [14, 15.8, 12]
+    ],
+    // root, 5th, octave, octave
+    stairs: [
+      [8, 9.8, 0],
+      [10, 11.8, 7],
+      [12, 13.8, 12],
+      [14, 15.8, 12]
+    ],
+    walk: [
+      [8, 9.8, 0],
+      [10, 11.8, 'II'],
+      [12, 13.8, 0],
+      [14, 15.8, 'II']
+    ],
+    // octave, minor 7th, 5th, 2nd: walks down into the root on the next kick
+    descent: [
+      [8, 9.8, 12],
+      [10, 11.8, 10],
+      [12, 13.8, 7],
+      [14, 15.8, 'II']
+    ],
+    // the offbeat double hit on both beats
+    doubles: [
       [10, 10.9, 0],
       [11, 11.9, 0],
-      [12, 13.7, 0],
       [14, 14.9, 0],
-      [15, 15.9, 12]
-    ],
-    silence: [],
-    // new: octave staircase, triplets over 2 beats, walk on the scale's 2nd, cut on beat 4, 32nd stutter, low/high call and answer
-    stairs: [
-      [8, 8.8, 0],
-      [9, 9.8, 0],
-      [10, 10.8, 7],
-      [11, 11.8, 7],
-      [12, 12.8, 12],
-      [13, 13.8, 12],
-      [14, 14.8, 12],
-      [15, 15.8, 12]
+      [15, 15.9, 0]
     ],
     triplets: [0, 1, 2, 3, 4, 5].map(i => [8 + (i * 4) / 3, 8 + (i * 4) / 3 + 1.1, i % 3 === 2 ? 12 : 0]),
-    walk: [
-      [10, 10.8, 0],
-      [11, 11.8, 'II'],
-      [12, 12.8, 0],
-      [13, 13.8, 'II'],
-      [14, 14.8, 0],
-      [15, 15.8, 'II']
-    ],
+    silence: [],
     gap: [
       [10, 10.9, 0],
       [11, 11.9, 0]
     ],
-    stutter: [
-      [10, 10.9, 0],
-      [11, 11.9, 0],
-      ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => [12 + i * 0.5, 12 + i * 0.5 + 0.4, i >= 6 ? 12 : 0])
+    // the bass moves onto the beats (where the kick would be)
+    onbeat: [
+      [8, 9.6, 0],
+      [12, 13.6, 0]
     ],
-    callresp: [
-      [8, 8.8, 0],
-      [9, 9.8, 0],
-      [10, 10.8, 12],
-      [11, 11.8, 12],
-      [12, 12.8, 0],
-      [13, 13.8, 0],
-      [14, 14.8, 12],
-      [15, 15.8, 12]
-    ]
+    // one note held from the offbeat of beat 3 to the end
+    long: [[10, 15.8, 0]]
   };
   const FILL_RAND = [
     'eighths',
-    'roll',
     'octaveup',
-    'gallop',
-    'silence',
+    'callresp',
     'stairs',
-    'triplets',
     'walk',
+    'descent',
+    'doubles',
+    'triplets',
+    'silence',
     'gap',
-    'stutter',
-    'callresp'
+    'onbeat',
+    'long'
   ];
   // fill rule 3 (contrast): sparse fills after busy bars, dense fills after simple ones
-  const FILL_SPARSE = ['octaveup', 'silence', 'gap', 'stairs'],
-    FILL_DENSE = ['eighths', 'roll', 'gallop', 'triplets', 'walk', 'stutter', 'callresp'];
+  const FILL_SPARSE = ['octaveup', 'silence', 'gap', 'onbeat', 'long'],
+    FILL_DENSE = ['eighths', 'callresp', 'stairs', 'walk', 'descent', 'doubles', 'triplets'];
 
   // ---------- tuning: the numbers worth adjusting by ear, in one place ----------
   const TUNE = {
@@ -2541,14 +2545,15 @@ input[type="range"] {
   const FILL_STRENGTH = {
     silence: 1,
     gap: 1,
-    walk: 1,
-    callresp: 1,
-    eighths: 2,
-    gallop: 2,
-    triplets: 2,
+    long: 1,
+    onbeat: 1,
     octaveup: 2,
-    roll: 3,
-    stutter: 3,
+    eighths: 2,
+    walk: 2,
+    callresp: 2,
+    doubles: 2,
+    descent: 2,
+    triplets: 3,
     stairs: 3
   };
   const FILL_ENERGY = { soft: [3, 1, 0.25], mixed: [1, 1, 1], strong: [0.25, 1, 3] };
@@ -2846,16 +2851,17 @@ input[type="range"] {
   const DIVE_NAMES = { 6: 'tritone', 7: '5th', 8: 'minor 6th', 12: 'octave' };
   const FILL_NAMES = {
     eighths: '8ths',
-    roll: '16th roll',
     octaveup: 'octave up',
-    gallop: 'gallop',
-    silence: 'silence',
+    callresp: 'call and answer',
     stairs: 'octave stairs',
-    triplets: 'triplets',
     walk: 'walk on the 2nd',
+    descent: 'descent',
+    doubles: 'offbeat doubles',
+    triplets: 'triplets',
+    silence: 'silence',
     gap: 'cut on beat 4',
-    stutter: '32nd stutter',
-    callresp: 'call and answer'
+    onbeat: 'on the beat',
+    long: 'long note'
   };
   function edCur(x) {
     if (x === 'rest') return 'r';
@@ -4712,9 +4718,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       regen(true);
       say(
         {
-          soft: 'Soft turnarounds: gaps, silences and walks come more often.',
+          soft: 'Soft turnarounds: silences, cuts, long notes and notes on the beat come more often.',
           mixed: 'Mixed turnarounds: every type as likely.',
-          strong: 'Strong turnarounds: rolls, stutters and octave stairs come more often.'
+          strong: 'Strong turnarounds: triplets and octave stairs come more often.'
         }[st.fillEnergy]
       );
       return;

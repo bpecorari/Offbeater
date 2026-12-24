@@ -124,7 +124,7 @@ function runChecks(){
     const pat=()=>O.generate({seed:4}).bars.map(b=>b[2]&&b[2].fill?'F':'.').join('');const a=pat();O.setState({end:{fill:'2'}});const b=pat();O.setState({end:{fill:'8'}});
     return (a==='...............F'&&b==='.F.F.F.F.F.F.F.F')||a+' / '+b});
   check('Turnarounds: never the same twice in a row; every fill type builds valid notes and MIDI',()=>{const bad=[];
-    O.setState({bars:16,end:{fill:'4'},pool:['eighths','roll','octaveup','gallop','silence','stairs','triplets','walk','gap','stutter','callresp']});
+    O.setState({bars:16,end:{fill:'4'},pool:['eighths','octaveup','callresp','stairs','walk','descent','doubles','triplets','silence','gap','onbeat','long']});
     for(let sd=1;sd<=20;sd++){const g=O.generate({seed:sd}),f=g.bars.filter(b=>b[2]&&b[2].fill).map(b=>b[2].fill);if(f.length!==4)bad.push('seed '+sd+': '+f.length+' fills');f.forEach((x,i)=>{if(i&&x===f[i-1])bad.push('seed '+sd+': '+x+' twice')})}
     for(const ft of O.state.pool){O.setState({pool:[ft]});const ev=O.events();if(ev.pl.some(n=>!Number.isFinite(n.p)||!(n.e>n.s)))bad.push(ft+': bad note');const m=O.midi(false);if(m[0]!==0x4D)bad.push(ft+': midi')}
     O.setState({bars:16});return bad.length?bad.slice(0,4).join('; '):true});
@@ -264,7 +264,11 @@ function runChecks(){
   check('Simple glides are drawn: never in two bars in a row, more at phrase starts, and the dive + rise pair still happens',()=>{O.setState({mode:'simple',phrase:4});const el=D.querySelector('[data-mac=dv]');el.value=3;el.dispatchEvent(new w.Event('change',{bubbles:true}));
     let consec=0,start=0,d=0,pair=0;for(let sd=1;sd<=60;sd++){let last=-9;O.generate({seed:sd}).bars.forEach((bar,b)=>{if(bar[0]&&bar[0].d!==undefined&&bar[2]&&bar[2].rise)pair++;const e=bar.slice(0,4).some(x=>x&&(x.d!==undefined||x.rise));if(bar[0]&&bar[0].d!==undefined){d++;if(b%4===0)start++}if(e){if(b-last===1)consec++;last=b}})}
     O.setState({mode:'advanced'});return (consec===0&&d>50&&start/d>0.33&&pair>10)||`in a row ${consec}, dives ${d}, at phrase starts ${(start/d).toFixed(2)}, dive+rise bars ${pair}`});
-  check('Turnaround strength: Soft favours soft fills, Strong the strong ones',()=>{const S={silence:1,gap:1,walk:1,callresp:1,eighths:2,gallop:2,triplets:2,octaveup:2,roll:3,stutter:3,stairs:3};
+  check('Turnarounds speak the offbeat language: no run of three 16ths in a row',()=>{const bad=[];O.setState({end:{fill:'2'},pool:['eighths','octaveup','callresp','stairs','walk','descent','doubles','triplets','silence','gap','onbeat','long']});
+    for(let sd=1;sd<=40;sd++){O.setState({seed:sd});const sg=O.song,ev=O.events().pl;sg.bars.forEach((b,bi)=>{if(!(b[2]&&b[2].fill))return;const st=ev.filter(n=>n.s>=bi*16+8&&n.s<bi*16+16).map(n=>Math.round((n.s-bi*16)*1000)/1000).sort((x,y)=>x-y);
+      for(let i=2;i<st.length;i++)if(st[i]-st[i-1]===1&&st[i-1]-st[i-2]===1){bad.push(b[2].fill);break}})}
+    return !bad.length||'16th runs in '+[...new Set(bad)].join(', ')});
+  check('Turnaround strength: Soft favours soft fills, Strong the strong ones',()=>{const S={silence:1,gap:1,long:1,onbeat:1,octaveup:2,eighths:2,walk:2,callresp:2,doubles:2,descent:2,triplets:3,stairs:3};
     const share=fe=>{O.setState({fillEnergy:fe,end:{fill:'2'},pool:Object.keys(S),ch:[0,1,2,3].map(()=>[root(100)])});let st=0,n=0;for(let sd=1;sd<=30;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[2]&&b[2].fill){n++;if(S[b[2].fill]===3)st++}});return st/n};
     const soft=share('soft'),strong=share('strong');O.setState({fillEnergy:'mixed',end:{fill:'8'}});return (strong>soft*3)||`strong share: soft ${soft.toFixed(2)}, strong ${strong.toFixed(2)}`});
   check('Re-rolling bars keeps every rule at their borders (double hits, repeats, dives, fills)',()=>{O.setState({mode:'advanced',gravity:2,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},ch:[[root(60),{k:'double',w:40}],[{k:'second',w:50},{k:'double',w:50}],[root(30),{k:'octave',w:40},{k:'double',w:30}],[{k:'double',w:60},{k:'leading',w:40}]],end:{fill:'2'},pool:['roll','gap','walk'],locked:[],bars:16});
@@ -273,7 +277,7 @@ function runChecks(){
     for(let i=0;i<64;i++){const b=(i*7)%16;sel(b);key('r');sel(b);const q=O.song.bars.flatMap(x=>x.slice(0,4));let last=null;
       let li=-9;q.forEach((x,k)=>{if(x&&x.dh){if(last&&k-li<=2&&last.a===x.dh.a&&last.b===x.dh.b)bad.push('dh');last=x.dh;li=k}const a=sn(x);if(a&&a===sn(q[k-1])&&a===sn(q[k-2]))bad.push('rep')});
       const f=O.song.bars.map(x=>x[2]&&x[2].fill).filter(Boolean);for(let k=1;k<f.length;k++)if(f[k]===f[k-1])bad.push('fill')}
-    O.setState({end:{fill:'8'},pool:['eighths','roll','octaveup','gallop','silence','stairs','triplets','walk','gap','stutter','callresp'],gravity:0});return !bad.length||`${bad.length} broken: ${[...new Set(bad)].join(', ')}`});
+    O.setState({end:{fill:'8'},pool:['eighths','octaveup','callresp','stairs','walk','descent','doubles','triplets','silence','gap','onbeat','long'],gravity:0});return !bad.length||`${bad.length} broken: ${[...new Set(bad)].join(', ')}`});
   check('Simple glides: mostly from the octave and the 5th, several shapes; the dive + rise pair already at rare',()=>{O.setState({mode:'simple',phrase:4,bars:16});const el=D.querySelector('[data-mac=dv]');
     const run=lv=>{el.value=lv;el.dispatchEvent(new w.Event('change',{bubbles:true}));const d={},sh=new Set();let pair=0,n=0;for(let sd=1;sd<=80;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[0]&&b[0].d!==undefined){n++;d[b[0].d]=(d[b[0].d]||0)+1;sh.add(b[0].sh);if(b[2]&&b[2].rise)pair++}});return {d,sh,pair,n}};
     const r=run(1),top=(r.d[12]||0)+(r.d[7]||0);run(1);O.setState({mode:'advanced'});
@@ -367,9 +371,9 @@ function runChecks(){
   check('Bar editor: the 3rd is offered an octave up',()=>{O.setState({mode:'advanced',seed:4});D.querySelector('[data-info="1"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));const ed=D.querySelector('[data-ed="0"]');if(!ed)return 'no editor';ed.click();
     const vals=[...D.querySelectorAll('select[data-j="0"] option')].map(o=>o.value);D.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return (vals.includes('n:15')&&!vals.includes('n:3'))||vals.filter(v=>v.startsWith('n:')).join(' ')});
   check('Turnaround menu: a type sets the bar, No turnaround takes it out',()=>{O.setState({mode:'simple',seed:6,bars:16,end:{fill:'8'}});const fp=D.querySelector('[data-fillpick="7"]');if(!fp)return 'no F on bar 8';fp.dispatchEvent(new w.MouseEvent('click',{bubbles:true}));
-    const pick=D.querySelector('#fillMenu [data-fk="gallop"]');if(!pick)return 'menu did not open';pick.click();const a=O.song.bars[7][2]&&O.song.bars[7][2].fill;
+    const pick=D.querySelector('#fillMenu [data-fk="triplets"]');if(!pick)return 'menu did not open';pick.click();const a=O.song.bars[7][2]&&O.song.bars[7][2].fill;
     D.querySelector('[data-fillpick="7"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));D.querySelector('#fillMenu [data-fk="none"]').click();const b=O.song.bars[7];
-    return (a==='gallop'&&!(b[2]&&b[2].fill)&&b[3]!=='skip')||`after the pick ${a}, after No fill ${JSON.stringify(b.slice(0,4))}`});
+    return (a==='triplets'&&!(b[2]&&b[2].fill)&&b[3]!=='skip')||`after the pick ${a}, after No fill ${JSON.stringify(b.slice(0,4))}`});
   check('Saved lines: delete removes exactly one, and the list keeps the 24 newest',()=>{w.localStorage.setItem('offbeater_favs','[]');O.setState({seed:100});
     for(let i=0;i<26;i++){O.setState({seed:100+i});click('#fav')}const n=JSON.parse(w.localStorage.getItem('offbeater_favs')).length;
     D.querySelector('#favs .fx').click();const m=JSON.parse(w.localStorage.getItem('offbeater_favs')).length;w.localStorage.setItem('offbeater_favs','[]');

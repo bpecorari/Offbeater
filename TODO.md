@@ -21,7 +21,6 @@
 - **Arrangement export**: intro with the reese only, bass entry, break and return, instead of one loop.
 - **Learn from 👍/👎**: nudge the weights towards what the user likes.
 - **Subgenre profiles** (Full on, Night, Progressive, Tribal).
-- **Short turnaround** (one beat: roll or stutter on beat 4, kick on beat 3 kept).
 - A rolling KBBB rhythm mode (not the user's style; only if asked).
 
 ## Done
@@ -41,6 +40,7 @@
 - Slides and ups land on the root or the 5th; whole-step scoops start on Mood notes; the octave drop falls to the 5th.
 - One random stream per bar and stage: turning turnarounds off (or any change in one bar) leaves the other bars as they were.
 - Bars: 8 or 16 (32 removed).
+- Turnarounds in the offbeat language (Dec 24): 16th roll, gallop and 32nd stutter removed; 8ths, octave stairs, walk and call and answer redone in 8th notes; new: descent (8ve, b7, 5th, 2nd into the kick), offbeat doubles, on the beat, long note. 12 types, none with a run of 16ths (checked by a test).
 - Riff (Dec 24): a mirrored glide comes back exactly (same depth, shape, rise) in Tight and Locked; in Free and Loose it is redrawn only as often as an echo changes. Identical pairs: Tight 10% -> 100%, Locked 9% -> 100%, Loose 18% -> 86%, Free 15% -> 74%; number of glides unchanged.
 - Tests (Dec 24): 76 checks; new ones for locks, redo/history cap, sanitize ranges, MIDI octave/bend resets/no empty Glide, no WAV/Turnover leftovers, and playback (tools/test.py: next-bar change, BPM change). Mutation run: 13 of 13 planted bugs caught.
 - MIDI for Ableton (Dec 24): no empty Glide track, no bend-range CCs (±12 is set on the synth), bend points only where the value changes (40% fewer) with flat runs kept and a 0 one tick before a note that starts bent, file names with the MIDI octave, README without empty glide lines.
