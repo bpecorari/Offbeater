@@ -350,6 +350,20 @@ input {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
+.advRules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  align-items: center;
+  margin: 6px 0 10px;
+}
+.advRules[hidden] {
+  display: none;
+}
+.advRules .nt {
+  font-size: 12px;
+  color: var(--mute);
+}
 .snote {
   font-size: 12px;
   color: var(--mute);
@@ -1394,8 +1408,6 @@ input[type="range"] {
     <div class="f" data-tip="How many bars a phrase has. The piano roll groups bars by phrase (re-roll and lock icons), fills land at the end of phrases, and fixed positions (first/last bar of each phrase) follow it.">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
-    <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
-    <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
 </div></div>
 <details class="lab" id="soundBox"><summary>Sound <small>body, drums and experimental synths for the preview · <span id="soundSum"></span></small></summary><div class="main">
     <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
@@ -1409,7 +1421,7 @@ input[type="range"] {
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><span class="nt">Rules (always on in Simple)</span><label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label><label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label><label class="ckr" data-tip="The farther a note sounds from the root, the less often it is drawn: the 2nd stays as likely as you set it, the octave about half. In Simple mode Movement sets how strong this pull is."><input type="checkbox" id="gravity"> Stay close to the root</label><label class="ckr" data-tip="At most 2 notes on top (5th and up, as they sound) in a row, and never the same top note twice: the note that breaks it is drawn again from the chips of its beat that are not on top."><input type="checkbox" id="ceiling"> At most 2 notes on top</label></div><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
@@ -1624,6 +1636,8 @@ input[type="range"] {
     ch: [[], [], [], []],
     variation: 0,
     rules: 1,
+    gravity: 1,
+    ceiling: 1,
     accent: 'groove',
     art: mkArt([]),
     mode: 'simple',
@@ -1754,7 +1768,9 @@ input[type="range"] {
     return r < 28 ? r + 12 : r;
   };
   // roots from A#0 up (58 Hz+): the 5th and 7th drop an octave (when keepLow is on) so the line stays low
-  const playsLower = R => st.keepLow && R >= 34;
+  // rule switches: all on in Simple mode; in Advanced each one has its checkbox
+  const ON = k => st.mode === 'simple' || !!st[k];
+  const playsLower = R => ON('keepLow') && R >= 34;
   const effIv = (x, R) => (playsLower(R) && typeof x === 'number' && x >= 7 && x < 12 ? x - 12 : x);
   const SCALES = {
     phr: [0, 1, 3, 5, 7, 8, 10],
@@ -1802,10 +1818,10 @@ input[type="range"] {
     // the mix gives the octave (up, down) and the 2nd (step up, step down) the same share
     if (sh === 'random')
       sh = pickW(R, [
-        ['up', 20],
-        ['down', 15],
-        ['step', 20],
-        ['stepdown', 15],
+        ['up', 20 * gravF(effIv(b, rootOf(st.key)))],
+        ['down', 15 * gravF(effIv(b, rootOf(st.key)))],
+        ['step', 20 * gravF(scaleStepUp(a))],
+        ['stepdown', 15 * gravF(scaleStepUp(a))],
         ['same', 15]
       ]);
     if (sh === 'updown') sh = R() < 0.6 ? 'up' : 'down';
@@ -1832,7 +1848,7 @@ input[type="range"] {
   const applyArt = (b, j, a) => {
     if ((a === 's1' || a === 's2') && typeof b[j] === 'number') {
       let s = a === 's1' ? 1 : 2;
-      if (st.rules && !inScale(b[j] + s) && inScale(b[j] + 3 - s)) s = 3 - s;
+      if (ON('rules') && !inScale(b[j] + s) && inScale(b[j] + 3 - s)) s = 3 - s;
       b[j] = b[j] ? { s, n: b[j] } : { s };
       return '';
     }
@@ -1912,6 +1928,31 @@ input[type="range"] {
       (x.drop ||
         (x.dh && Math.max(soundIv(x.dh.a), soundIv(x.dh.b)) >= 7) ||
         (x.s !== undefined && soundIv(x.n || 0) >= 7)));
+  // gravity ('Stay close to the root'): the farther a note sounds from the root, the less it is drawn.
+  // 1-2 semitones keep their weight; the octave keeps 1 - strength. In Simple, Movement sets the strength
+  // (more movement, weaker pull); in Advanced it is medium.
+  const gravityStrength = () => (!ON('gravity') ? 0 : st.mode === 'simple' ? [0.7, 0.7, 0.5, 0.3][macroOf().mv] : 0.5);
+  const gravF = d => {
+    const a = Math.abs(d);
+    return a <= 2 ? 1 : 1 - gravityStrength() * Math.min(1, (a - 2) / 10);
+  };
+  // how far a chip sounds from the root (null = not a note: no gravity)
+  function chipDist(k, j) {
+    const R0 = rootOf(st.key);
+    if (k === 'root') return 0;
+    if (k === 'third') return { low: thirdIv(), high: thirdIv() + 12, random: thirdIv() + 6 }[cc(j, 'third_reg')];
+    if (NOTE_KEYS.includes(k)) return effIv(noteIv(k), R0);
+    if (k === 'drop') return 12;
+    if (k === 'double') {
+      const m = cc(j, 'dh_second');
+      return effIv(m === 'random' ? 12 : (dhSecond(m) ?? 12), R0);
+    }
+    return null;
+  }
+  const gravW = (k, j, w) => {
+    const d = chipDist(k, j);
+    return d === null ? w : w * gravF(d);
+  };
   // draws beat j from the list, applying the musical rules (vetoes) when they are on
   function drawOne(R, j, list, prev, needUp, nextList) {
     // chips with a fixed position (gear 'Where') are not part of the weighted draw: they only play at their position
@@ -1920,7 +1961,7 @@ input[type="range"] {
     let cand = list.filter(([k]) => (k !== 'fill' || j === 3) && !isFixed(k));
     const onlyFixed = !cand.length;
     let forceHigh = false;
-    if (st.rules) {
+    if (ON('rules')) {
       const keep = [];
       for (const pr of cand) {
         const k = pr[0];
@@ -1947,10 +1988,11 @@ input[type="range"] {
         }
         keep.push(pr);
       }
-      if (st.rules && hasK(cand, 'third') && cc(j, 'third_reg') === 'random' && (isRoot(prev) || isTension(prev)))
+      if (ON('rules') && hasK(cand, 'third') && cc(j, 'third_reg') === 'random' && (isRoot(prev) || isTension(prev)))
         forceHigh = true;
       cand = keep;
     }
+    cand = cand.map(([k, w]) => [k, gravW(k, j, w)]);
     const k = cand.length ? pickW(R, cand) : 'root';
     const p = cand.length ? pctOf(cand, k) : 100;
     return { x: beatOf(R, j, k, forceHigh && k === 'third'), k, p, veto, fb: !cand.length && !onlyFixed };
@@ -2003,8 +2045,8 @@ input[type="range"] {
     return { b, log };
   }
   // final rules pass over the whole line (motif repeats and endings change each beat's neighbours)
-  function fixAll(bars, logs) {
-    if (!st.rules) return;
+  function fixAll(bars, logs, R) {
+    if (!ON('rules') && !ON('ceiling')) return;
     const N = bars.length * 4,
       at = i => bars[Math.floor((((i % N) + N) % N) / 4)][(((i % N) + N) % N) % 4];
     const ok = x => x === 'skip' || (x && x.fill);
@@ -2035,6 +2077,25 @@ input[type="range"] {
           pv = at(i - 1),
           nx = at(i + 1),
           j = i % 4;
+        // ceiling: at most 2 notes on top (5th and up, as they sound) in a row, and not the same top note twice;
+        // the note that breaks it is drawn again from this beat's chips that are not on top
+        if (
+          ON('ceiling') &&
+          isHigher(x) &&
+          isHigher(pv) &&
+          (isHigher(at(i - 2)) || JSON.stringify(x) === JSON.stringify(pv))
+        ) {
+          const low = motifList(j)
+            .filter(([k]) => NOTE_KEYS.includes(k) && !isHigher(beatOf(R, j, k)))
+            .map(([k, w]) => [k, gravW(k, j, w)]);
+          const k = low.length ? pickW(R, low) : 'root';
+          const v = k === 'root' ? 0 : beatOf(R, j, k);
+          if (!isHigher(v)) {
+            ch = swap(i, v, isHigher(at(i - 2)) ? 'a 3rd note on top in a row' : 'the same top note twice', k) || ch;
+            continue;
+          }
+        }
+        if (!ON('rules')) continue;
         // two tensions in a row are swapped, but the same 2nd twice is fine
         if (isTension(x) && isTension(pv) && !(x === secondIv() && pv === secondIv())) {
           ch = swap(i, 0, 'two tensions in a row', 'root') || ch;
@@ -2155,7 +2216,7 @@ input[type="range"] {
       bars.push(cur.b);
       logs.push(cur.log);
     }
-    fixAll(bars, logs);
+    fixAll(bars, logs, R);
     const sl = bars
       .flatMap(b => b.slice(0, 4))
       .filter(x => x && x.s !== undefined)
@@ -3761,6 +3822,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     segSet('accentSeg', st.accent || 'groove');
     $('rules').checked = !!st.rules;
     $('keepLow').checked = !!st.keepLow;
+    $('gravity').checked = !!st.gravity;
+    $('ceiling').checked = !!st.ceiling;
     renderSimple();
     if (song) updateChipInfo(null, song.root, null);
   }
@@ -3943,6 +4006,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       el = $('simple');
     segSet('modeSeg', simple ? 'simple' : 'advanced');
     $('cols').hidden = simple;
+    $('advRules').hidden = simple;
     el.hidden = !simple;
     $('beatsHelp').textContent = simple
       ? 'six controls build the chips; Advanced shows and edits them'
@@ -4247,6 +4311,17 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         : 'The 5th and the 7th always stay above the root.'
     );
   });
+  [
+    ['gravity', 'Stay close to the root: on.', 'Stay close to the root: off, the weights count as they are.'],
+    ['ceiling', 'At most 2 notes on top in a row.', 'No limit on notes on top.']
+  ].forEach(([id, on, off]) =>
+    $(id).addEventListener('change', () => {
+      pushHist();
+      st[id] = $(id).checked ? 1 : 0;
+      regen(true);
+      say(st[id] ? on : off);
+    })
+  );
   // bar panel (why each beat came out like this, and change it)
   // the 'why' popover: hovering the ⓘ of a bar peeks at it (read only); clicking pins it, selects the bar and allows editing
   let whyBar = null,
@@ -5134,7 +5209,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     renderRows();
     regen(true);
     say(
-      `Lead scale: ${SCALE_NAMES[st.scale]}. The 3rd is ${CHIPS.third[0].toLowerCase()}, the 7th is ${CHIPS.seventh[0].toLowerCase()}${st.rules ? ', and slides from above start on a note of the scale' : ''}.`
+      `Lead scale: ${SCALE_NAMES[st.scale]}. The 3rd is ${CHIPS.third[0].toLowerCase()}, the 7th is ${CHIPS.seventh[0].toLowerCase()}${ON('rules') ? ', and slides from above start on a note of the scale' : ''}.`
     );
   });
   $('bpm').addEventListener('change', () => {
@@ -5589,6 +5664,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     delete o.turnEvery;
     if ([0, 1, 2].includes(+s.variation) && s.variation !== undefined) o.variation = +s.variation;
     if (s.rules !== undefined) o.rules = s.rules ? 1 : 0;
+    o.gravity = s.gravity === undefined ? 1 : s.gravity ? 1 : 0;
+    o.ceiling = s.ceiling === undefined ? 1 : s.ceiling ? 1 : 0;
     o.accent = s.accent in ACCENTS ? s.accent : 'groove';
     // a saved setup from before Simple mode keeps its chips, so it opens in Advanced
     o.mode = s.mode === 'simple' || s.mode === 'advanced' ? s.mode : 'advanced';
