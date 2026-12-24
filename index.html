@@ -3470,7 +3470,7 @@ input[type="range"] {
       dly = null;
     if (synths) {
       sb = c.createGain();
-      sb.gain.value = live ? synGain() : 1;
+      sb.gain.value = 1; // the level and the kick breath are on each bar's own bus (scheduleSynths)
       sb.connect(m);
       if (live) {
         // dotted-8th delay for the pluck, darkened so the repeats stay behind
@@ -3719,14 +3719,17 @@ input[type="range"] {
       inBar = n => n.s >= b * 16 && n.s < b * 16 + 16,
       O = T - b * 16 * sx,
       lv = synGain();
-    // sidechain breath with the kick, like the reese layer
-    for (let j = 0; j < 4; j++) {
-      const t0 = T + j * 4 * sx;
-      if (kickOn) {
-        synBus.gain.setValueAtTime(lv * 0.25, t0);
-        synBus.gain.linearRampToValueAtTime(lv, t0 + Math.min(0.16, 3 * sx));
-      } else synBus.gain.setValueAtTime(lv, t0);
-    }
+    // sidechain breath with the kick, like the reese layer: on the dry sound and on what goes into the echo
+    [synBus, synDelay].forEach(g => {
+      if (!g || !g.gain) return;
+      for (let j = 0; j < 4; j++) {
+        const t0 = T + j * 4 * sx;
+        if (kickOn) {
+          g.gain.setValueAtTime(lv * 0.25, t0);
+          g.gain.linearRampToValueAtTime(lv, t0 + Math.min(0.16, 3 * sx));
+        } else g.gain.setValueAtTime(lv, t0);
+      }
+    });
     if (S.pluck) ev.pluck.filter(inBar).forEach(n => pluckSyn(O + n.s * sx, n.p, n.acc));
     if (S.acid) ev.acid.filter(inBar).forEach(n => acidSyn(O + n.s * sx, (n.e - n.s) * sx, n, sx));
   }
