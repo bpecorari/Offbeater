@@ -1773,7 +1773,7 @@ input[type="range"] {
     locked: [],
     keepLow: 1,
     ch: [[], [], [], []],
-    rr: { lead: 1, tens: 1, dhvar: 1, rep: 1, slide: 1 },
+    rr: { lead: 1, tens: 1, dhvar: 1, rep: 1, sev: 1, slide: 1 },
     gravity: 2,
     accent: 'groove',
     energy: 2,
@@ -1895,6 +1895,10 @@ input[type="range"] {
       tight: { echoChange: 0.1, turnChange: 0.35, phraseRepeat: 0.7, mirror: 0.7 },
       locked: { echoChange: 0.04, turnChange: 0.25, phraseRepeat: 1, mirror: 0.9 }
     },
+    // Reach the 7th from above: the minor 7th after the octave, after the root, and the octave before a beat that may play the 7th
+    sevFromOctave: 2.5,
+    sevFromRoot: 0.65,
+    octaveBefore7th: 1.5,
     repeatSame: 0.5, // weight of a note (other than the root) right after itself; a 3rd time is never kept
     fillContrast: 0.5, // chance the fill comes from the contrasting group (sparse/dense)
     words: [
@@ -1944,6 +1948,11 @@ input[type="range"] {
       'A double hit never repeats one just before it (within 2 beats): it takes another shape'
     ],
     ['rep', "Don't repeat a note", 'The same note (other than the root) at most twice in a row, and less likely twice'],
+    [
+      'sev',
+      'Reach the 7th from above',
+      'A preference, not a ban: the minor 7th comes more often right after the octave (a step down) and less often as a leap up from the root. In high keys the 7th already plays just below the root, so nothing changes there'
+    ],
     [
       'slide',
       'Slides start on Mood notes',
@@ -2210,13 +2219,29 @@ input[type="range"] {
       cand = keep;
     }
     const pk = RULE('rep') ? keyOf(prev) : null,
-      after2nd = ivOf(prev) === secondIv();
+      after2nd = ivOf(prev) === secondIv(),
+      // Reach the 7th from above (only where the 7th sounds above the root)
+      sev = RULE('sev') && !playsLower(rootOf(st.key)),
+      prevEnd = endPitch(prev),
+      sevW = k =>
+        !sev
+          ? 1
+          : k === 'seventh'
+            ? prevEnd === 12
+              ? TUNE.sevFromOctave
+              : prevEnd === 0
+                ? TUNE.sevFromRoot
+                : 1
+            : k === 'octave' && nextList && nextList.some(([x]) => x === 'seventh')
+              ? TUNE.octaveBefore7th
+              : 1;
     // the 2nd is a neighbour that goes back to the root: right after a 2nd it is drawn much less
     cand = cand.map(([k, w]) => [
       k,
       gravW(k, j, w, prev) *
         (k === pk && k !== 'root' && NOTE_KEYS.includes(k) ? TUNE.repeatSame : 1) *
-        (k === 'second' && after2nd ? TUNE.secondAgain : 1)
+        (k === 'second' && after2nd ? TUNE.secondAgain : 1) *
+        sevW(k)
     ]);
     const k = cand.length ? pickW(R, cand) : 'root';
     const p = cand.length ? pctOf(cand, k) : 100;
@@ -4478,16 +4503,22 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       });
     }
     // color: the minor 7th and the leading tone (no 3rd here: it is an Advanced-only chip); Dark adds the tritone
-    if (m.col >= 1) add(2, 'seventh', 25);
+    // the 7th leans to beat 4, where it leads into the root on the next kick; beat 3 (the strong middle of the bar)
+    // gets it less often
+    if (m.col >= 1) {
+      add(3, 'seventh', 22);
+      add(2, 'seventh', 6);
+    }
     if (m.col >= 2) {
-      add(1, 'seventh', 15);
-      add(3, 'seventh', 10);
+      add(1, 'seventh', 20);
+      add(2, 'seventh', 12);
+      add(3, 'seventh', 35);
       add(3, 'leading', 15);
     }
     if (m.col >= 3) {
-      add(1, 'seventh', 30);
-      add(2, 'seventh', 40);
-      add(3, 'seventh', 25);
+      add(1, 'seventh', 40);
+      add(2, 'seventh', 30);
+      add(3, 'seventh', 60);
       add(3, 'leading', 25);
     }
     if (isDark() && m.col >= 1) {

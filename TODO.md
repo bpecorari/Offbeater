@@ -40,6 +40,7 @@
 - Slides and ups land on the root or the 5th; whole-step scoops start on Mood notes; the octave drop falls to the 5th.
 - One random stream per bar and stage: turning turnarounds off (or any change in one bar) leaves the other bars as they were.
 - Bars: 8 or 16 (32 removed).
+- Minor 7th (Dec 24): Simple's Color leans the 7th to beat 4 (into the next kick), less on beat 3; new rule "Reach the 7th from above" (a preference: the 7th more often after the octave, less as a leap up from the root; nothing in high keys, where it plays below the root). Totals about the same (Color 1 145 -> 146, Color 2 393 -> 413, Color 3 732 -> 645); oct > b7 > root is now the most common path.
 - Turnarounds in the offbeat language (Dec 24): 16th roll, gallop and 32nd stutter removed; 8ths, octave stairs, walk and call and answer redone in 8th notes; new: descent (8ve, b7, 5th, 2nd into the kick), offbeat doubles, on the beat, long note. 12 types, none with a run of 16ths (checked by a test).
 - Riff (Dec 24): a mirrored glide comes back exactly (same depth, shape, rise) in Tight and Locked; in Free and Loose it is redrawn only as often as an echo changes. Identical pairs: Tight 10% -> 100%, Locked 9% -> 100%, Loose 18% -> 86%, Free 15% -> 74%; number of glides unchanged.
 - Tests (Dec 24): 76 checks; new ones for locks, redo/history cap, sanitize ranges, MIDI octave/bend resets/no empty Glide, no WAV/Turnover leftovers, and playback (tools/test.py: next-bar change, BPM change). Mutation run: 13 of 13 planted bugs caught.
