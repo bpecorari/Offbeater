@@ -3,7 +3,7 @@
 ## Ideas
 - **Open decisions**, talked through but not built:
   - **The name** of the app.
-  - **Turnover strength from the Energy slider?** (low energy -> soft turnovers); turnovers are independent of the controls today.
+  - **Turnaround strength from the Energy slider?** (low energy -> soft turnarounds); turnarounds are independent of the controls today.
   - **Tension rule exception** for the Phrygian cadence 2nd -> Leading tone -> root (blocked today; it would come up about once in 4000 beats).
   - **Octave twice in a row**: today "Stay close to the root" counts octave-octave as the same note on top twice and "Don't repeat a note" blocks three; full on uses octave runs. A musical change, to try by ear.
 - **From the Dec 24 review (improvements, to choose):**
@@ -11,7 +11,7 @@
   - mute/solo per layer; A/B with the previous line;
   - share link (the whole line in the URL, about 1.4 KB);
   - cleaner MIDI for Ableton (only changed bend values; the pitch-bend range CCs may show up as clip envelopes), legato and "All" drag, unique file names for edited lines;
-  - note length (tight / normal / long), root change per phrase, turnover strength from Energy.
+  - note length (tight / normal / long), root change per phrase, turnaround strength from Energy.
 - **Smarter chaos** (partly done: the Energy slider and the face). Still open:
   - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
   - keep the root on top in at least 3 of the 4 beats in full chaos too;
@@ -19,17 +19,17 @@
 - **Arrangement export**: intro with the reese only, bass entry, break and return, instead of one loop.
 - **Learn from 👍/👎**: nudge the weights towards what the user likes.
 - **Subgenre profiles** (Full on, Night, Progressive, Tribal).
-- **Short turnover** (one beat: roll or stutter on beat 4, kick on beat 3 kept).
+- **Short turnaround** (one beat: roll or stutter on beat 4, kick on beat 3 kept).
 - A rolling KBBB rhythm mode (not the user's style; only if asked).
 
 ## Done
 - Velocity / accents (Off, Groove, Strong), in the MIDI and in the preview.
 - Drag Line / Glide / Reese out as MIDI (Chrome and Edge).
 - Gravity by leap (the octave counts as the same note); the same note at most twice in a row; notes-on-top limit follows Gravity.
-- Turnover types in both modes; T menu on turnover bars (with No turnover).
+- Turnaround types in both modes; T menu on turnaround bars (with No turnaround).
 - The motif is retired: phrase echo (first half drawn, second half echoes it, TUNE.echoChange); Motif variation removed.
 - Simple glides drawn bar by bar (more at phrase starts, never two bars in a row, nor across the loop seam); fixed positions stay for Advanced.
-- Turnovers every 2/4/8/16 bars or end of loop, with a Strength (soft/mixed/strong); Phrase in Settings.
+- Turnarounds every 2/4/8/16 bars or end of loop, with a Strength (soft/mixed/strong); Phrase in Settings.
 - Density (Simple): rests on beats 2-4 for air; Energy goes the other way (Calm leaves more gaps).
 - Gravity card removed from Simple (fixed at medium there); Riff (Free/Loose/Tight/Locked, in Settings) for the phrase echo and riff; Vary the double hits only looks 2 beats back.
 - The 3rd is an Advanced-only chip, always an octave up; the "No low 3rd after the root" rule is gone.
@@ -37,13 +37,13 @@
 - UI review (Dec 24): short status line; open/closed phrase lock; Undo/Redo dim when empty; Energy arrow keys apply once; saved lines with delete, no duplicates, 24 max; phones: sticky bar in two rows, press and hold for tooltips; piano roll is one tab stop; Reese is a switch; h1 and main landmarks; note names over the notes; legend under the grid; chevron accordions with a lighter open band; Rules accordion.
 - Mood replaces Lead scale (Dec 24): Morning (whole-step 2nd), Psy (half-step 2nd, default), Dark (Psy + tritone as passing note and glide start; the tritone is Dark's alone). Research (≈50 sources): a psy bass is a root pedal with neighbours, the scale only picks the 2nd. Colour notes rebalanced (Wild: 2nd ~40%, 5th ~29%, b7 ~25%, LT ~6% of the colour notes; double hits favour the octave flick); a 2nd rarely follows a 2nd; glides lean to phrase starts.
 - Slides and ups land on the root or the 5th; whole-step scoops start on Mood notes; the octave drop falls to the 5th.
-- One random stream per bar and stage: turning turnovers off (or any change in one bar) leaves the other bars as they were.
+- One random stream per bar and stage: turning turnarounds off (or any change in one bar) leaves the other bars as they were.
 - Bars: 8 or 16 (32 removed).
 - WAV export removed: the zip has only the MIDI (Dec 24).
 - Phone layout removed: desktop browser only (Dec 24).
 - Preview: a change is heard from the next bar (the bars scheduled ahead are taken back and scheduled again; was 1-2.5 s late).
-- Names (Dec 24): Dives -> Glides, Bends -> Slides, Body -> Reese, export layers Line / Glide / Reese, Fills -> Turnover (was Turnovers for a moment), "Rises at the end" -> "Up at the end".
-- Review fixes (Dec 24): locked bars no longer copy their glides into the echo; Mood keeps preset/edited chips; sanitize rejects built-in names; turnover menu safe on undo; slid Leading tones follow the resolve rule; undo keeps the Backing; shortcuts after a slider; saved song root must match the key.
+- Names (Dec 24): Dives -> Glides, Bends -> Slides, Body -> Reese, export layers Line / Glide / Reese, Fills -> Turnaround (was Endings, then Turnover, for a moment), "Rises at the end" -> "Up at the end".
+- Review fixes (Dec 24): locked bars no longer copy their glides into the echo; Mood keeps preset/edited chips; sanitize rejects built-in names; turnaround menu safe on undo; slid Leading tones follow the resolve rule; undo keeps the Backing; shortcuts after a slider; saved song root must match the key.
 
 ## Refactoring
 Done: one output chain for live and offline audio (`buildOut`, `withContext`); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); old-save migration and the variation layer removed (chips are `{k, w}`); `slideOf`/`ivOf` beat helpers; one `LAYERS` table for the export parts; unused and repeated CSS cleaned.

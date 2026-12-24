@@ -2,7 +2,7 @@
 
 A small browser tool for learning how full on psytrance offbeat basslines are built.
 
-You choose what can happen on each beat (root, octave jumps, glides, slides, double hits…) and how often. Offbeater draws each phrase, echoes its first half in the second half, and closes phrases with turnovers, and explains why each note is there and which options were left out because they usually don't sound good.
+You choose what can happen on each beat (root, octave jumps, glides, slides, double hits…) and how often. Offbeater draws each phrase, echoes its first half in the second half, and closes phrases with turnarounds, and explains why each note is there and which options were left out because they usually don't sound good.
 
 **Try it:** open `index.html` in any browser, or use the GitHub Pages link of this repo.
 
@@ -15,7 +15,7 @@ You choose what can happen on each beat (root, octave jumps, glides, slides, dou
   - Simple: six controls build the line: Movement, Density (rests for air, never on beat 1), Double hits, Color, Slides (short slides into a note and small flicks up at its end, orange) and Glides (dives and rises, teal: drawn bar by bar, more at phrase starts, never two bars in a row, the loop seam included)
   - Advanced: one box of weighted chips per beat (weights in words), and the Rules in their own accordion. Simple's glides and gaps stay in Advanced until you edit a chip
 - **Energy** (Calm to Wild) and the face button: in Simple, letting go of the slider rolls the six controls around that energy, and the face rolls them again; in Advanced the slider sets how hard the face shakes your chips (Calm and Low change 1-2 beats, Mid and up shuffle chips and settings). Generate gives a new line with the same controls
-- **Turnover** closes the phrases (an on/off switch in the title): every 2, 4, 8 or 16 bars or at the end of the loop, a Strength (soft, mixed, strong: dots show each type's strength) and which of the 11 types; they contrast with the bar they close and never repeat twice in a row. The E on a turnover bar picks that bar's turnover (or No turnover). Turning turnovers on or off leaves the other bars as they were
+- **Turnaround** closes the phrases (an on/off switch in the title): every 2, 4, 8 or 16 bars or at the end of the loop, a Strength (soft, mixed, strong: dots show each type's strength) and which of the 11 types; they contrast with the bar they close and never repeat twice in a row. The E on a turnaround bar picks that bar's turnaround (or No turnaround). Turning turnarounds on or off leaves the other bars as they were
 - **Reese**: a third bass layer (one soft root note per beat, detuned saws ducked by the kick), with its switch and volume in the Beats bar; it is part of the export
 - **Accents** (Off / Groove / Strong): velocity per note in the MIDI and the preview
 - **Rules** (all on in Simple; in Advanced a closed accordion, one card per rule): Melody (resolve the Leading tone, no two tensions in a row, vary the double hits, don't repeat a note), Range (keep the line low in high keys; stay close to the root: big leaps drawn less, the octave counts as the same note, fewer notes on top in a row; light, medium or strong in Advanced, medium in Simple) and Slides (slides start on Mood notes)
@@ -24,7 +24,7 @@ You choose what can happen on each beat (root, octave jumps, glides, slides, dou
 - **Backing** (preview only): drums (kick, hat, clap, shaker) and two experimental synths (pluck and acid) that follow the key and the Mood and either follow the bass or play their own patterns
 - **Desktop only**: made for a computer browser (no phone layout); the page never gets narrower than 900 px.
 - **Export**: a .zip with MIDI (pitch bend ±12, or legato), or drag one part (Line, Glide, Reese) straight into Ableton as a MIDI file with one part (Chrome and Edge)
-- Starts in Simple mode; Beats, Turnover, Backing and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
+- Starts in Simple mode; Beats, Turnaround, Backing and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
 
 ## Honest note
 
@@ -35,7 +35,7 @@ This was built with a lot of help from AI by someone who is new to psytrance pro
 Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts). Rough map of the script:
 
 - **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`, the Mood (`SCALES`, `scaleOf()`)
-- **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds glides (`addDives()`), turnovers (`endKind()`), the rules (`fixAll()`) and rests (`addSpace()`); `drawOne()` / `drawBar4()` do the weighted draw per beat. Each bar and stage has its own random stream (`rngAt()`), so a change in one bar does not reshuffle the others
+- **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds glides (`addDives()`), turnarounds (`endKind()`), the rules (`fixAll()`) and rests (`addSpace()`); `drawOne()` / `drawBar4()` do the weighted draw per beat. Each bar and stage has its own random stream (`rngAt()`), so a change in one bar does not reshuffle the others
 - **Experimental synths**: `synthEvents()` builds the pluck and acid parts (2-bar cells, phrases twice the bass phrase) from the seed; `scheduleSynths()` plays them with the bass (preview only)
 - **Sound**: `events()` turns bars into notes (`pl` line, `dv` glides, `cp` reese); `voice()` / `reeseVoice()` and the drum functions are the preview synth (preview only: the export is MIDI)
 - **Export**: `LAYERS` (names of the three parts), `midiFile()` and a tiny `zip()` writer
@@ -49,9 +49,9 @@ The app needs no build. For checks while editing: `npm install`, then `npm run l
 
 ## Tests
 
-`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, turnovers, phrases and Riff, accents, keyboard, saved lines, MIDI export (bend and legato, drag parts) and saved-data validation. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright).
+`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, turnarounds, phrases and Riff, accents, keyboard, saved lines, MIDI export (bend and legato, drag parts) and saved-data validation. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright).
 
-A golden check compares 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars, key, turnovers, accents and Gravity rotated) and 8 MIDI files with `tests/golden.json`. It hashes only what is heard, so renames and refactors must keep it; after an intended musical change, rewrite it with `python3 tools/golden.py`.
+A golden check compares 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars, key, turnarounds, accents and Gravity rotated) and 8 MIDI files with `tests/golden.json`. It hashes only what is heard, so renames and refactors must keep it; after an intended musical change, rewrite it with `python3 tools/golden.py`.
 
 ## License
 
