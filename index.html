@@ -699,13 +699,21 @@ input {
   stroke-width: 2;
 }
 .ib.chaos {
-  --eh: 15;
-  color: hsl(var(--eh) 100% 62%);
-  border-color: hsl(var(--eh) 100% 62% / 0.55);
-  background: hsl(var(--eh) 100% 62% / 0.08);
+  color: hsl(var(--eh, 15) 100% 62%);
+  border-color: hsl(var(--eh, 15) 100% 62% / 0.55);
+  background: hsl(var(--eh, 15) 100% 62% / 0.08);
 }
 .ib.chaos:hover {
-  background: hsl(var(--eh) 100% 62% / 0.18);
+  background: hsl(var(--eh, 15) 100% 62% / 0.18);
+}
+.dicebox {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid hsl(var(--eh, 15) 100% 62% / 0.35);
+  border-radius: 13px;
+  background: hsl(var(--eh, 15) 100% 62% / 0.04);
 }
 .energy {
   display: grid;
@@ -1723,8 +1731,7 @@ input[type="range"] {
   <div class="chipsIn">
     <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
-    <button class="ib chaos" id="chaos" aria-label="Roll the dice" data-tip="Rolls the dice at the energy next to it (Shift+G). Simple: every control is drawn around the energy (low energy = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <label class="energy" data-tip="How intense the dice roll: Calm keeps the line sparse, Wild makes it busy">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label>
+    <span class="dicebox" role="group" aria-label="Dice: changes the controls at this energy"><button class="ib chaos" id="chaos" aria-label="Roll the dice" data-tip="Rolls the dice at the energy next to it (Shift+G). Simple: every control is drawn around the energy (low energy = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><label class="energy" data-tip="How intense the dice roll: Calm keeps the line sparse, Wild makes it busy">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label></span>
     <span class="vsep" aria-hidden="true"></span>
     <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
@@ -5603,7 +5610,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const e = st.energy ?? 2;
     $('energy').value = e;
     $('energyOut').textContent = ENERGY[e];
-    $('chaos').style.setProperty('--eh', String(36 - 9 * e)); // orange (calm) to red (wild)
+    document.querySelector('.dicebox').style.setProperty('--eh', String(36 - 9 * e)); // orange (calm) to red (wild)
   }
   function simpleChaos() {
     const r = Math.random,
