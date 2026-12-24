@@ -1580,7 +1580,7 @@ input[type="range"] {
     <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI.">Synths<span class="ckg"><label><input type="checkbox" data-syn="lead">Lead</label><button type="button" class="sdice" data-synroll="lead" aria-label="New lead pattern" data-tip="New lead pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
     <div class="f" data-tip="How much the Lead breathes: in each 4-bar phrase the 2nd and 3rd bars may play only their start (the echo answers) or nothing. The hook (1st bar) and the cadence (4th) always play. Sparse: lots of air. Medium: some. Busy: every bar plays.">Lead space<span class="seg" id="leadSpaceSeg" role="group" aria-label="Lead space"><button type="button" data-v="sparse">Sparse</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="busy">Busy</button></span></div>
-    <label class="f" data-tip="The scale of the Lead and the Acid, on the root of the key (the bass keeps the Mood). Minor pentatonic: no tension, the easiest to remember. Natural minor: western, melodic. Dorian: a brighter minor. Phrygian: the classic dark psy. Phrygian dominant: Goa, exotic.">Lead scale<select id="leadScale"></select></label>
+    <label class="f" data-tip="The scale of the Lead and the Acid, on the root of the key (the bass keeps the Mood). Harmonic minor: the leading tone pulls into the root, the psy and Goa classic. Minor pentatonic: no tension. Natural minor: western, melodic. Dorian: a brighter minor. Phrygian: the classic dark psy. Phrygian dominant: Goa, exotic.">Lead scale<select id="leadScale"></select></label>
     <div class="f" data-tip="Follow the bass: the acid takes the note of each bass beat (root, 5th, 7th...). Free: the acid plays on the root, changing only at phrase ends. The lead always sits on the root.">Acid patterns<span class="seg" id="synModeSeg" role="group" aria-label="Acid patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
 <details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines, the seed and the debug copy</small></summary><div class="main pres">
@@ -1749,7 +1749,7 @@ input[type="range"] {
     syn: { lead: 0, acid: 0 },
     synLvl: 0.6,
     synMode: 'follow',
-    leadScale: 'pent',
+    leadScale: 'harm',
     leadSpace: 'medium',
     synSeed: { lead: 1, acid: 1 },
     cc: [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT })),
@@ -3636,18 +3636,20 @@ input[type="range"] {
     minor: [0, 2, 3, 5, 7, 8, 10],
     dorian: [0, 2, 3, 5, 7, 9, 10],
     phrygian: [0, 1, 3, 5, 7, 8, 10],
-    phrydom: [0, 1, 4, 5, 7, 8, 10]
+    phrydom: [0, 1, 4, 5, 7, 8, 10],
+    harm: [0, 2, 3, 5, 7, 8, 11]
   };
   const LEAD_SCALE_NAMES = {
+    harm: 'Harmonic minor',
     pent: 'Minor pentatonic',
     minor: 'Natural minor',
     dorian: 'Dorian',
     phrygian: 'Phrygian',
     phrydom: 'Phrygian dominant'
   };
-  const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.pent;
+  const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.harm;
   // the note that gives each scale its colour (it gets a long note now and then, resolving by step)
-  const LEAD_COLOR = { pent: 3, minor: 8, dorian: 9, phrygian: 1, phrydom: 4 };
+  const LEAD_COLOR = { pent: 3, minor: 8, dorian: 9, phrygian: 1, phrydom: 4, harm: 11 };
   // Lead space: how much the lead breathes, at two levels. Per 16 bars, each 4-bar phrase is F (full), H (only its
   // hook bar, then air) or O (silent: the echo of the phrase before answers). Phrase 1 is never silent and the last
   // phrase always plays its cadence; a silence never follows H. Inside F phrases, bars 2 and 3 may play only their
@@ -3692,6 +3694,50 @@ input[type="range"] {
     busy: [['full', 'full']]
   };
   const LEAD_SPACE_NAMES = { sparse: 'Sparse', medium: 'Medium', busy: 'Busy' };
+  // implied harmony over the root pedal: each 4-bar phrase walks i -> X -> Y -> cadence (the cadence kind gives bar
+  // 4 its chord: i, v on a half cadence, VI on a deceptive one). Chords are named by the interval of their root; a
+  // chord is the triad built in the lead scale (natural minor for the pentatonic) and only its notes in the scale.
+  const LEAD_PROG = {
+    pent: [
+      [0, 10, 5],
+      [0, 3, 10],
+      [0, 10, 3],
+      [0, 5, 10]
+    ],
+    minor: [
+      [0, 10, 8],
+      [0, 8, 10],
+      [0, 8, 3],
+      [0, 5, 10],
+      [0, 3, 10],
+      [0, 10, 5]
+    ],
+    dorian: [
+      [0, 10, 5],
+      [0, 5, 10],
+      [0, 3, 5],
+      [0, 5, 0]
+    ],
+    phrygian: [
+      [0, 1, 0],
+      [0, 10, 1],
+      [0, 1, 10],
+      [0, 8, 1]
+    ],
+    phrydom: [
+      [0, 1, 0],
+      [0, 1, 10],
+      [0, 5, 1],
+      [0, 10, 1]
+    ],
+    // harmonic minor: the major V (with the leading tone) before the cadence
+    harm: [
+      [0, 8, 7],
+      [0, 5, 7],
+      [0, 7, 0],
+      [0, 7, 8]
+    ]
+  };
   // the nearest note of the melody's scale (the lower one on a tie), in any octave
   const snapLS = iv => {
     const o = Math.floor(iv / 12) * 12,
@@ -3767,7 +3813,7 @@ input[type="range"] {
         inRange = d => d >= -2 && d <= 14,
         up1 = d => lsIv(lsIndex(d) + 1),
         dn1 = d => lsIv(lsIndex(d) - 1),
-        color = LEAD_COLOR[st.leadScale] ?? 3,
+        color = LEAD_COLOR[st.leadScale] ?? 11,
         pc = d => ((d % 12) + 12) % 12,
         near = (d, cs) => cs.reduce((x, y) => (Math.abs(y - d) < Math.abs(x - d) ? y : x)),
         // smooth leaps: never more than an octave, and after an octave leap the next note stays within a 5th
@@ -3822,6 +3868,76 @@ input[type="range"] {
         vars = cands.length ? cands : [mot.map((d, k) => (k === mot.length - 1 ? (d ? 0 : 7) : d))],
         varA = smooth(pick(r, vars)),
         varB = smooth(vars.find(v => v.join() !== varA.join()) || varA),
+        // implied harmony (a separate stream): progression A for phrases 1, 2 and 4, B for phrase 3 (A A B A)
+        har = rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed).lead * 7919 + 4242),
+        progs = LEAD_PROG[st.leadScale] || LEAD_PROG.harm,
+        progA = pick(har, progs),
+        progB = har() < 0.6 ? pick(har, progs) : progA,
+        seqOn = har() < 0.65,
+        seq2On = har() < 0.5,
+        chordOf = rt => {
+          const base = sc.length === 7 ? sc : LEAD_SCALES.minor,
+            i = base.indexOf(rt);
+          return [base[i], base[(i + 2) % 7], base[(i + 4) % 7]].filter(x => sc.includes(x));
+        },
+        isCT = (d, ch) => ch.includes(pc(d)),
+        // strong = on a beat, or held (3 16ths or more): those carry the chord; the rest stay passing/neighbour notes
+        strongAt = (st, len) => st % 4 === 0 || len >= 3,
+        toCT = (d, ch, prev) => {
+          if (isCT(d, ch)) return d;
+          // the nearest chord note, keeping the contour; a repeat of the note before costs one extra semitone
+          const dir = prev === undefined || d >= prev ? 1 : -1,
+            c = [1, 2, 3, 4, 5, 6]
+              .flatMap(o => [d + o * dir, d - o * dir])
+              .filter(x => isCT(x, ch) && sc.includes(pc(x)) && inRange(x))
+              .map((x, i) => [Math.abs(x - d) + (x === prev ? 1.5 : 0) + i * 0.01, x])
+              .sort((x, y) => x[0] - y[0]);
+          return c.length ? c[0][1] : d;
+        },
+        fit = (line, ch) => {
+          const out = [];
+          line.forEach((d, k) => {
+            const [st, len] = rh[k],
+              x = strongAt(st, len) ? toCT(d, ch, out[k - 1]) : d;
+            out.push(x);
+          });
+          // a weak note that is neither a chord note nor a step from its neighbours joins the chord too
+          return smooth(
+            out.map((d, k) => {
+              if (strongAt(...rh[k]) || isCT(d, ch)) return d;
+              const nb2 = [out[k - 1], out[k + 1]].filter(x => x !== undefined);
+              return nb2.some(x => Math.abs(x - d) <= 2) ? d : toCT(d, ch, out[k - 1]);
+            })
+          );
+        },
+        // the motif moved along the scale by the steps between two chord roots (the shorter way that stays in range)
+        seqOf = rt => {
+          const n = sc.length,
+            k0 = lsIndex(sc.includes(rt) ? rt : 0),
+            ks = [k0, k0 - n].sort((x, y) => Math.abs(x) - Math.abs(y));
+          for (const k of ks) {
+            if (Math.abs(k) > 2 || !k) continue;
+            const v = mot.map(d => lsIv(lsIndex(d) + k));
+            if (v.every(inRange)) return v;
+          }
+          return null;
+        },
+        // per phrase: bar 2 and bar 3 lines. A sequence states the motif again a step or two away on the new chord;
+        // with seq2 a stepwise progression gets a third statement, and the cadence breaks the pattern
+        hbars = prog => {
+          const [, X, Y] = prog,
+            sX = seqOn ? seqOf(X) : null,
+            sY = sX && seq2On ? seqOf(Y) : null;
+          return {
+            chords: prog.map(chordOf),
+            b2: sX ? fit(sX, chordOf(X)) : fit(open, chordOf(X)),
+            b3a: sY ? fit(sY, chordOf(Y)) : fit(varA, chordOf(Y)),
+            b3b: sY ? fit(sY, chordOf(Y)) : fit(varB, chordOf(Y)),
+            seq: !!sX
+          };
+        },
+        HA = hbars(progA),
+        HB = hbars(progB),
         // the cadence: the start of the motif, then (in the full cadence) a long root from beat 3
         head = rh.filter(([st]) => st < 8).slice(0, 2),
         closeIv = a && lp === 12 ? 12 : 0,
@@ -3915,7 +4031,10 @@ input[type="range"] {
         let notes =
           q === 3
             ? cadence(plan[ph].cad)
-            : rh.map(([st, len], k) => [st, len, (q === 0 ? mot : q === 1 ? open : alt ? varB : varA)[k]]);
+            : rh.map(([st, len], k) => {
+                const H = ph % 4 === 2 ? HB : HA;
+                return [st, len, (q === 0 ? mot : q === 1 ? H.b2 : alt ? H.b3b : H.b3a)[k]];
+              });
         // the hook's 16th signature, in the bars that carry the rhythm
         if (sig && q < 3) {
           const [st, len, d] = notes[sig.k];
@@ -3927,7 +4046,9 @@ input[type="range"] {
             [st, len, d] = notes[k];
           if (len >= 4) {
             const c = near(d, [color - 12, color, color + 12]),
-              to = near(d, [up1(c), dn1(c)]);
+              H = ph % 4 === 2 ? HB : HA,
+              ctTo = [up1(c), dn1(c)].filter(x => isCT(x, H.chords[q])),
+              to = near(d, ctTo.length ? ctTo : [up1(c), dn1(c)]);
             if (inRange(c) && inRange(to) && c !== d)
               notes.splice(
                 k,
@@ -4017,19 +4138,21 @@ input[type="range"] {
         if (mode === 'rest') notes = [];
         else if (mode === 'head' && notes.length) {
           const [st, , d] = notes[0],
+            hch = (ph % 4 === 2 ? HB : HA).chords[q],
             stable = near(
               d,
               [-2, 0, 3, 7, 10, 12].filter(x => [0, 7].includes(pc(x)) || sc.includes(pc(x)))
             ),
-            u = up1(stable);
+            hst = toCT(stable, hch, undefined),
+            u = up1(hst);
           notes =
             turnHead && inRange(u) && st <= 12
               ? [
-                  [st, 1, stable],
+                  [st, 1, hst],
                   [st + 1, 1, u],
-                  [st + 2, 2, stable]
+                  [st + 2, 2, hst]
                 ]
-              : [[st, 4, stable]];
+              : [[st, 4, hst]];
         }
         // a chromatic approach: a 16th half a step below (now and then above) a note of the scale, outside the
         // scale, resolving at once; the anchor notes (root, 5th, octave) are the preferred targets
@@ -5955,7 +6078,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     $('synLvl').value = st.synLvl ?? DEF.synLvl;
     showSynLvl();
     segSet('synModeSeg', st.synMode || 'follow');
-    $('leadScale').value = st.leadScale || 'pent';
+    $('leadScale').value = st.leadScale || 'harm';
     segSet('leadSpaceSeg', st.leadSpace || 'medium');
     $('reeseOn').checked = !!st.reese;
     $('reeseLvl').value = st.reeseLvl ?? DEF.reeseLvl;
@@ -7004,7 +7127,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.syn = Object.fromEntries(SYN_KEYS.map(k => [k, s.syn && s.syn[k] ? 1 : 0]));
     o.synLvl = num(s.synLvl, 0, 1.5, DEF.synLvl);
     o.synMode = s.synMode === 'free' ? 'free' : 'follow';
-    o.leadScale = LEAD_SCALES[s.leadScale] ? s.leadScale : 'pent';
+    o.leadScale = LEAD_SCALES[s.leadScale] ? s.leadScale : 'harm';
     o.leadSpace = LEAD_SPACE[s.leadSpace] ? s.leadSpace : 'medium';
     o.synSeed = Object.fromEntries(SYN_KEYS.map(k => [k, Math.floor(num(s.synSeed && s.synSeed[k], 1, 1e9, 1))]));
     const okCh = (l, j) => {

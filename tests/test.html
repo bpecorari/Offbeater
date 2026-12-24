@@ -331,7 +331,7 @@ function runChecks(){
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
   check('Experimental synths: every note in the Lead scale, above the bass and not too high, the lead half-time (5 notes a bar at most) and alive (at least 5 different bars in 16, the repeat ends open), the same seed gives the same parts',()=>{
-    const bad=[];for(const [sc,ls] of [['psy','pent'],['morning','minor'],['dark','phrygian'],['psy','dorian'],['dark','phrydom']])for(const mode of ['follow','free']){O.setState({mood:sc,leadScale:ls,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
+    const bad=[];for(const [sc,ls] of [['psy','pent'],['morning','minor'],['dark','phrygian'],['psy','dorian'],['dark','phrydom'],['psy','harm']])for(const mode of ['follow','free']){O.setState({mood:sc,leadScale:ls,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
       const sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.leadScaleSet(),ok=p=>SC.includes(((p-sg.root)%12+12)%12);
       const notes=[...ev.lead.filter(n=>!n.chroma).map(n=>n.p),...ev.acid.map(n=>n.p)];
       ev.lead.forEach((n,i)=>{if(!n.chroma)return;const nx=ev.lead[i+1];if(!nx||nx.s!==n.e||Math.abs(nx.p-n.p)!==1||!ok(nx.p)||n.e-n.s>1)bad.push(sc+'/'+mode+': a chromatic note that does not resolve by half a step')});
