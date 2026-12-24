@@ -15,8 +15,14 @@ code{background:#1f1d23;padding:1px 5px;border-radius:4px}
 <p>Runs the engine checks against <code>../index.html</code>. Open this page through a web server (for example <code>python3 -m http.server</code> in the repo folder, then <code>http://localhost:8000/tests/test.html</code>) or on GitHub Pages. Browsers block it when opened straight from the disk.</p>
 <p id="sum">Running…</p>
 <ul id="out"></ul>
-<iframe id="app" src="../index.html"></iframe>
+<iframe id="app"></iframe>
 <script>
+// the tests run the app in a same-origin frame, so they would overwrite the user's saved setup: keep a copy of every
+// offbeater_* key now and put it back when the run ends
+const KEEP={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('offbeater_'))KEEP[k]=localStorage.getItem(k)}}catch(e){}
+// the app under test starts from a clean slate (first visit), whatever the user had saved
+try{Object.keys(KEEP).forEach(k=>localStorage.removeItem(k))}catch(e){}
+function restoreStorage(){try{Object.keys(localStorage).filter(k=>k.startsWith('offbeater_')).forEach(k=>localStorage.removeItem(k));Object.entries(KEEP).forEach(([k,v])=>localStorage.setItem(k,v))}catch(e){}}
 const out=document.getElementById('out'),results=[];
 function check(name,fn){try{const r=fn();results.push([name,r===true,r===true?'':String(r)])}catch(e){results.push([name,false,e.message])}}
 function report(){
@@ -25,6 +31,7 @@ function report(){
   document.getElementById('sum').textContent=bad?`${bad} of ${results.length} checks failed.`:`All ${results.length} checks passed.`;
 }
 document.getElementById('app').addEventListener('load',()=>setTimeout(run,300));
+document.getElementById('app').src='../index.html';
 function run(){
   let w;try{w=document.getElementById('app').contentWindow;if(!w.offbeater)throw new Error('offbeater API not found')}catch(e){document.getElementById('sum').textContent='Could not reach the app: '+e.message+' (serve the folder over http).';return}
   const O=w.offbeater,root=c=>({k:'root',v:0,w:c});
@@ -151,7 +158,7 @@ function run(){
   // ---- UI flows inside the app frame ----
   const D=w.document,click=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.click()},press=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerId:1}))};
   const choose=(sel,v)=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}))};
-  let savedFavs=null;try{savedFavs=w.localStorage.getItem('offbeater_favs')}catch(e){}
+  let savedFavs=null;try{savedFavs=w.localStorage.getItem('offbeater_favs');w.localStorage.setItem('offbeater_favs','[]')}catch(e){}
 
   check('A favorite keeps manual edits and locks; two favorites of the same seed both stay',()=>{
     O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100)]],bars:16,key:32});
@@ -250,6 +257,7 @@ function run(){
     return (s.cc[0].rise_from==='4'&&s.cc[1].rise_from==='4')||JSON.stringify(s.cc.map(c=>c.rise_from))});
 
   O.setState({ch:empty,bars:16});
+  restoreStorage();
   report();
 }
 </script>
