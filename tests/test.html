@@ -73,6 +73,10 @@ function run(){
         if((x===-1&&!higher(nx)&&!(nx===0||(nx&&nx.s!==undefined&&!nx.n)))||(x===3&&pv===0)||(t(x)&&t(pv)))bad++}}
     return bad===0||bad+' violations'});
 
+  check('Turning the fills off only changes the fill bars (and at most the beat after them)',()=>{const bad=[];let tot=0;
+    for(let seed=1;seed<=20;seed++){O.setState({mode:'simple',seed,end:{fill:'8'}});const a=O.generate({seed}).bars;O.setState({end:{fill:'0'}});const b=O.generate({seed}).bars;
+      a.forEach((x,i)=>{if(JSON.stringify(x)===JSON.stringify(b[i]))return;tot++;if(i%8!==7&&!(i%8===0&&i>0&&JSON.stringify(x.slice(1,4))===JSON.stringify(b[i].slice(1,4))))bad.push(`seed ${seed} bar ${i+1}`)})}
+    return !bad.length||`${bad.length} other bars changed, e.g. ${bad[0]} (${tot} in all)`});
   check('Rules off lets those combinations through',()=>{O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',w:30},{k:'third',w:30},{k:'octave',w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'})),rr:{lead:0,tens:0,third:0,dhvar:0,rep:0,slide:0}});let n=0;
     for(let s=1;s<=50;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));for(let i=1;i<q.length;i++)if(q[i]===3&&q[i-1]===0)n++}
     O.setState({rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1}});return n>0||'expected some low 3rds after the root'});

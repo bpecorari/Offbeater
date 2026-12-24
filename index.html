@@ -2049,6 +2049,14 @@ input[type="range"] {
   };
 
   // ---------- generator ----------
+  // one random stream per (seed, stage, bar): what one bar or stage draws never shifts the dice of another, so turning
+  // the fills off (or a dive drawn in bar 3) leaves the other bars as they were
+  function rngAt(seed, stage, i) {
+    let h = (seed >>> 0) ^ Math.imul(stage + 1, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+    h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+    return rngOf((h ^ (h >>> 16)) >>> 0);
+  }
   function rngOf(seed) {
     let a = seed >>> 0;
     return () => {
@@ -2228,7 +2236,6 @@ input[type="range"] {
   function beatOf(R, j, k, forceHigh) {
     if (k === 'root') return 0;
     if (k === 'rest') return 'rest';
-    if (k === 'fill') return 'fillM';
     if (k === 'dive')
       return {
         // random depth: the octave and the 5th most (the classic drops), the 6th and the tritone now and then
@@ -2364,7 +2371,7 @@ input[type="range"] {
         b[j] = base ? clone(base[j]) : 0;
         plain[j] = base ? 2 : 1;
         log[j] = {
-          src: src === 'endfill' ? 'draw' : src,
+          src,
           k: keyOf(b[j], j) || 'root',
           keep: 1
         };
@@ -2399,7 +2406,7 @@ input[type="range"] {
   // the bar a bar repeats: its first half for the second half of a phrase, the first phrase's bar for a riff bar
   const partnerOf = (b, logs, PL, half) =>
     b % PL >= half && b >= half ? b - half : ((logs[b] || []).find(l => l && l.src === 'riff') || { from: -1 }).from;
-  function addSpace(bars, logs, R, keep) {
+  function addSpace(bars, logs, RB, keep) {
     const p = [0, 0.25, 0.5, 0.9][densityLevel()];
     if (!p) return;
     const plain = x => ivOf(x) !== null,
@@ -2409,7 +2416,8 @@ input[type="range"] {
     // the second half of a phrase mostly repeats the first half's rests (REP().mirror), so the gaps read as groove
     bars.forEach((bar, b) => {
       if (keep(b)) return;
-      const prevOf = j => (j ? bar[j - 1] : b ? bars[b - 1][3] : null);
+      const R = RB(b),
+        prevOf = j => (j ? bar[j - 1] : b ? bars[b - 1][3] : null);
       const js = [1, 2, 3].filter(
         j => plain(bar[j]) && prevOf(j) !== 'rest' && bar[j + 1] !== 'rest' && !isLT(prevOf(j)) && bar[3] !== 'skip'
       );
@@ -2431,7 +2439,7 @@ input[type="range"] {
   // dives rare 12% / some 22% / lots 35%, rises half of that from 'some' up; from 'some' up a dive bar also gets
   // the rise on beat 3 30% / 45% of the time.
   const diveLevel = () => (st.mode === 'simple' ? macroOf().dv || 0 : 0);
-  function addDives(bars, logs, R, keep) {
+  function addDives(bars, logs, RB, keep) {
     const lv = diveLevel();
     if (!lv) return;
     const pD = [0, 0.12, 0.22, 0.35][lv],
@@ -2449,7 +2457,8 @@ input[type="range"] {
         return;
       }
       if (b - last < 2 || (b + 1 < bars.length && keep(b + 1) && hasDive(b + 1))) return;
-      const boost = b % PL === 0 ? 2 : 1;
+      const R = RB(b),
+        boost = b % PL === 0 ? 2 : 1;
       const canRise = pR && !(bar[2] && bar[2].fill);
       // the second half of a phrase mostly repeats what the first half had (REP().mirror), and draws less on its own
       const pb = partnerOf(b, logs, PL, half),
@@ -2488,7 +2497,8 @@ input[type="range"] {
   const startNote = x => ivOf(x) ?? (x && x.dh ? x.dh.a : null);
   // keep(b): bars that must not change (locked, or the bars around a re-roll). A rule broken across the border of a
   // kept bar is fixed on the free side instead (fallback), so re-rolls never leave a broken rule behind.
-  function fixAll(bars, logs, R, keep = b => st.locked[b]) {
+  // RI(i): the random stream of beat i (bar * 4 + beat)
+  function fixAll(bars, logs, RI, keep = b => st.locked[b]) {
     const lim = topLimit();
     const N = bars.length * 4,
       norm = i => ((i % N) + N) % N,
@@ -2532,7 +2542,8 @@ input[type="range"] {
       for (let i = z - 1; i > a; i--) {
         const x = at(i);
         if (keep(Math.floor(norm(i) / 4)) || ok(x) || typeof x !== 'number' || norm(i) % 4 === 0) continue;
-        const tries = [...Array(8)].map(() => makeDouble(R, norm(i) % 4)),
+        const R = RI(norm(i)),
+          tries = [...Array(8)].map(() => makeDouble(R, norm(i) % 4)),
           { a: da, b: db, up } = d.dh;
         tries.push(
           { dh: { a: db, b: da, up } },
@@ -2551,6 +2562,7 @@ input[type="range"] {
         lastDh = null,
         lastDhI = -1;
       for (let i = 0; i < N; i++) {
+        const R = RI(i);
         // a double hit never repeats the previous double hit of the line: draw its shape again, and if this beat's
         // settings only allow that one, turn it around (or make it the same note twice)
         if (RULE('dhvar') && at(i) && at(i).dh) {
@@ -2682,7 +2694,8 @@ input[type="range"] {
   function generate(prev, opt) {
     opt = opt || {};
     const keep = opt.keep || (b => st.locked[b]);
-    const R = rngOf(opt.seed ?? st.seed);
+    const seed0 = opt.seed ?? st.seed,
+      RK = (stage, i) => rngAt(seed0, stage, i); // stages: 0 draw, 1 phrase, 2 fill, 3 dives, 4 rules, 5 density
     const pool = Array.isArray(st.pool) && st.pool.length ? st.pool : FILL_RAND;
     // the chips of each beat (what can play there)
     const M = [0, 1, 2, 3].map(chipList);
@@ -2699,7 +2712,8 @@ input[type="range"] {
       return null;
     };
     const pickFill = (bar, b) => {
-      const busy = bar.slice(0, 3).filter(x => !isRoot(x) && x !== 'fillM' && x !== 'rest').length >= 2,
+      const R = RK(2, b),
+        busy = bar.slice(0, 3).filter(x => !isRoot(x) && x !== 'rest').length >= 2,
         nk = nextKeptFill(b);
       const pref = pool.filter(f => (busy ? FILL_SPARSE : FILL_DENSE).includes(f) && f !== lastFill && f !== nk),
         any = pool.filter(f => f !== lastFill && f !== nk);
@@ -2725,22 +2739,24 @@ input[type="range"] {
         continue;
       }
       let cur;
-      const pv = b ? bars[b - 1][3] : null,
+      const R = RK(0, b),
+        pv = b ? bars[b - 1][3] : null,
         pp = b % PL,
         fresh = opt.fresh && opt.fresh(b);
       // each phrase after the first may start from the first phrase's riff (decided once, at the phrase's first bar)
-      if (pp === 0) reuse = b >= PL && R() < REP().phraseRepeat;
+      if (pp === 0) reuse = b >= PL && RK(1, b)() < REP().phraseRepeat;
       const from = pp >= half && b >= half ? b - half : reuse && pp < half ? pp : -1,
         src = from >= 0 && !fresh ? bars[from] : null;
       if (!src) cur = drawBar4(R, M, null, pv, 'draw');
       else {
         // fixed-position effects and fill beats of the echoed bar are not copied: they are drawn again
-        const sl = logs[from] || [];
+        const sl = logs[from] || [],
+          roll = [0, 1, 2, 3].map(() => R());
         const L = [0, 1, 2, 3].map(j =>
           src[j] === 'skip' ||
           (src[j] && src[j].fill) ||
           (sl[j] && sl[j].src === 'fixed') ||
-          R() < (pp === PL - 1 && j >= 2 ? REP().turnChange : REP().echoChange)
+          roll[j] < (pp === PL - 1 && j >= 2 ? REP().turnChange : REP().echoChange)
             ? M[j].filter(([k]) => !(['dive', 'rise', 'drop'].includes(k) && cc(j, 'pos_' + k) !== 'chip'))
             : null
         );
@@ -2752,11 +2768,6 @@ input[type="range"] {
         );
       }
       const ek = endKind(b, st.bars);
-      if (ek) {
-        const v = drawBar4(R, [null, null, null, [['fill', 100]]], cur.b, pv, 'endfill');
-        v.b[4] = v.b[4].map((a, i) => (i === 3 ? a : cur.b[4][i]));
-        cur = { b: v.b, log: v.log.map((l, i) => (i === 3 ? l : cur.log[i])) };
-      }
       // fixed positions for dive/rise/octave drop (gear 'Where'); beats 3-4 of a fill bar stay the fill's
       const POS = { start: pp === 0, 2: b % 2 === 0, 8: b % 8 === 0, end: pp === PL - 1, loop: b === st.bars - 1 };
       for (const k of ['dive', 'rise', 'drop'])
@@ -2767,20 +2778,19 @@ input[type="range"] {
           cur.b[4][j] = '';
           cur.log[j] = { src: 'fixed', k, p: 100, veto: [] };
         }
-      // fill: takes beats 3 and 4
-      if (cur.b[3] === 'fillM') {
+      // fill: takes beats 3 and 4 (chosen against the beats it replaces: a busy bar gets a sparse fill)
+      if (ek) {
         cur.b[2] = { fill: pickFill(cur.b, b) };
         cur.b[3] = 'skip';
         cur.b[4][2] = cur.b[4][3] = '';
-        cur.log[2] = { ...cur.log[3] };
+        cur.log[2] = cur.log[3] = { src: 'endfill', k: 'fill', p: 100, veto: [] };
       }
-      for (let j = 0; j < 4; j++) if (cur.b[j] === 'fillM') cur.b[j] = 0;
       bars.push(cur.b);
       logs.push(cur.log);
     }
-    addDives(bars, logs, R, keep);
-    fixAll(bars, logs, R, keep);
-    addSpace(bars, logs, R, keep);
+    addDives(bars, logs, b => RK(3, b), keep);
+    fixAll(bars, logs, i => RK(4, i), keep);
+    addSpace(bars, logs, b => RK(5, b), keep);
     const sl = bars
       .flatMap(b => b.slice(0, 4))
       .filter(slideOf)
