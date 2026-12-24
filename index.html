@@ -571,11 +571,40 @@ input {
   border: 1px solid var(--line);
   border-radius: 14px;
 }
+.lab {
+  overflow: hidden;
+}
 .lab summary {
   cursor: pointer;
   padding: 12px 16px;
   font-weight: 700;
-  list-style-position: inside;
+  list-style: none;
+}
+.lab summary::-webkit-details-marker {
+  display: none;
+}
+/* a chevron, so it does not look like the play button */
+.lab summary::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 12px 2px 2px;
+  border-right: 2px solid var(--mute);
+  border-bottom: 2px solid var(--mute);
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.lab[open] > summary::before {
+  transform: rotate(45deg);
+  margin-bottom: 4px;
+}
+/* open: the summary stays as a darker title band, the content below is lighter */
+.lab[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.lab[open] > :not(summary) {
+  background: #27252c;
 }
 .lab summary small {
   font-weight: 400;
@@ -586,7 +615,7 @@ input {
   display: flex;
   flex-wrap: wrap;
   gap: 14px 24px;
-  padding: 4px 16px 14px;
+  padding: 14px 16px 14px;
   border: 0;
 }
 .sdice {
@@ -621,23 +650,11 @@ input {
 .ib.chaos:hover {
   background: hsl(var(--eh, 15) 100% 62% / 0.18);
 }
-.riffctl {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: 600;
-}
-.riffctl .seg button {
-  height: 28px;
-  font-size: 12px;
-}
 .bodyctl {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-left: 18px;
+  margin-left: auto;
   font-size: 13px;
   font-weight: 600;
 }
@@ -1089,14 +1106,22 @@ header.top .mini {
 .tb:hover {
   border-color: var(--mute);
 }
+.rtools {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 2px 6px;
+}
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 16px;
   color: var(--mute);
   font-size: 12px;
-  padding: 2px 2px 6px;
+  padding: 8px 2px 0;
   align-items: center;
+}
+.legend .lhint {
+  margin-left: auto;
 }
 .legend i {
   display: inline-block;
@@ -1171,7 +1196,7 @@ header.top .mini {
   margin-top: 12px;
 }
 .accb {
-  padding: 2px 16px 16px;
+  padding: 14px 16px 16px;
 }
 .row h2.tbar {
   display: flex;
@@ -1681,6 +1706,7 @@ input[type="range"] {
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
     <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span></div>
+    <div class="f" data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way.">Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"><button type="button" data-v="free">Free</button><button type="button" data-v="loose">Loose</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="locked">Locked</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
 <div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
@@ -1698,16 +1724,16 @@ input[type="range"] {
 </div>
 <div class="ing acc" aria-label="Beats and fills">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
-      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="riffctl" data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: the same riff all the way.">Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"><button type="button" data-v="free">Free</button><button type="button" data-v="loose">Loose</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="locked">Locked</button></span></span><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<label class="sw"><input type="checkbox" id="bodyOn" aria-label="Body layer on"><span></span></label><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<label class="sw"><input type="checkbox" id="bodyOn" aria-label="Body layer on"><span></span></label><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Fills <label class="sw" data-tip="Fills on or off"><input type="checkbox" id="fillOn" aria-label="Fills on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
       <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp" data-tip="">how often a fill comes, and which ones</small></h2><div class="endg" id="ends"></div></div>
   </div></details>
 </div>
 <div class="roll">
-  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span>click a bar to select · drag to copy (Alt swaps)</span>
-    <span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the dice keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
+  <div class="rtools"><span class="rb"><button type="button" class="tb" id="compact" aria-pressed="false" data-tip="Compact piano roll: lower rows and, on wide screens, 8 bars per row">Compact</button><button type="button" class="tb" id="cpy" data-tip="Copies the selected bar (Ctrl/Cmd+C)">Copy</button><button type="button" class="tb" id="pst" data-tip="Pastes into the selected bar and locks it (Ctrl/Cmd+V)">Paste</button><button type="button" class="tb tr" id="lockAll" data-tip="Locks every bar: Generate and the dice keep them">Lock all</button><button type="button" class="tb tr" id="unl" data-tip="Unlocks every bar">Unlock all</button></span></div>
   <svg id="svg" role="group" aria-roledescription="piano roll" aria-label="Piano roll of the generated bassline"></svg>
+  <div class="legend"><span><i style="background:var(--note)"></i>note</span><span><i style="background:var(--acc)"></i>slide / bend</span><span><i style="background:var(--dive)"></i>dive</span><span><i style="background:var(--body)"></i>body</span><span><i style="background:var(--turn)"></i>F = fill</span><span class="lhint">click a bar to select · drag to copy (Alt swaps)</span></div>
 </div>
 <p id="info"></p>
 
@@ -2026,7 +2052,7 @@ input[type="range"] {
   const TUNE = {
     freq: { rare: 0.2, sometimes: 0.5 }, // chance of a bend that is not 'always'
     slideHalfStep: 0.7, // 'both' distances: chance of ½ step (else 1 step)
-    // Riff (Beats bar), Free / Loose / Tight / Locked:
+    // Riff (Settings), Free / Loose / Tight / Locked:
     // echoChange: chance that a beat in the second half of a phrase is drawn again instead of echoed
     // turnChange: the same on beats 3-4 of a phrase's last bar (the change comes at the end of the phrase)
     // phraseRepeat: chance that a phrase starts from the first phrase's riff
@@ -4649,15 +4675,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     // the closed accordion says what is set
     if (!simple) {
       const n = st.ch.reduce((t, l) => t + l.length, 0);
-      $('beatsSum').textContent =
-        `Advanced · ${n} chip${n === 1 ? '' : 's'} · riff ${st.riff || 'tight'} · ` +
-        (st.body ? 'body on' : 'body off');
+      $('beatsSum').textContent = `Advanced · ${n} chip${n === 1 ? '' : 's'} · ` + (st.body ? 'body on' : 'body off');
       return;
     }
     $('beatsSum').textContent =
       'Simple · ' +
       MACROS.map(([k, nm, , lv]) => `${nm} ${lv[macroOf()[k]]}`).join(', ') +
-      ` · riff ${st.riff || 'tight'}` +
       (st.body ? ' · body on' : ' · body off');
     const m = macroOf(),
       custom = !macrosMatch();
