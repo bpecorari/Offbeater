@@ -21,7 +21,7 @@ You choose what can happen on each beat (root, octave jumps, glides, slides, dou
 - **Rules** (all on in Simple; in Advanced a closed accordion, one card per rule): Melody (resolve the Leading tone, no two tensions in a row, vary the double hits, don't repeat a note, reach the 7th from above: a preference, not a ban), Range (keep the line low in high keys; stay close to the root: big leaps drawn less, the octave counts as the same note, fewer notes on top in a row; light, medium or strong in Advanced, medium in Simple) and Slides (slides start on Mood notes)
 - **Piano roll**: note names over every note (not in Compact); an ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock per bar and per phrase; Copy, Paste, Lock all; one keyboard tab stop with arrow keys inside
 - **Undo and Redo** (the Backing and the MIDI octave stay as they are); saved lines in Presets and saved lines (delete with ×, the same line is never saved twice, the 24 newest are kept); the seed lives there too
-- **Backing** (preview only): drums (kick, hat, clap, shaker) and two experimental synths (pluck and acid) that follow the key and the Mood and either follow the bass or play their own patterns
+- **Backing** (preview only): drums (kick, hat, clap, shaker) and two experimental synths that follow the key and the Mood: a half-time lead (few, longer notes in call and answer, on the root) and an acid that either follows the bass or plays its own patterns
 - **Desktop only**: made for a computer browser (no phone layout); the page never gets narrower than 900 px.
 - **Export**: a .zip with MIDI (pitch bend: set the synth's range to ±12; or legato), or drag one part (Line, Glide, Reese) straight into Ableton as a MIDI file with one part (Chrome and Edge)
 - Starts in Simple mode; Beats, Turnaround, Backing and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
@@ -36,7 +36,7 @@ Everything lives in a single file, `index.html` (no build step, no dependencies 
 
 - **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`, the Mood (`SCALES`, `scaleOf()`)
 - **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds glides (`addDives()`), turnarounds (`endKind()`), the rules (`fixAll()`) and rests (`addSpace()`); `drawOne()` / `drawBar4()` do the weighted draw per beat. Each bar and stage has its own random stream (`rngAt()`), so a change in one bar does not reshuffle the others
-- **Experimental synths**: `synthEvents()` builds the pluck and acid parts (2-bar cells, phrases twice the bass phrase) from the seed; `scheduleSynths()` plays them with the bass (preview only)
+- **Experimental synths**: `synthEvents()` builds the lead and acid parts (2-bar cells, phrases twice the bass phrase) from the seed; `scheduleSynths()` plays them with the bass (preview only)
 - **Sound**: `events()` turns bars into notes (`pl` line, `dv` glides, `cp` reese); `voice()` / `reeseVoice()` and the drum functions are the preview synth (preview only: the export is MIDI)
 - **Export**: `LAYERS` (names of the three parts), `midiFile()` and a tiny `zip()` writer
 - **UI**: the beats grid (`renderRows()`), the bar panel (`renderWhy()`), state validation (`sanitize()`, `validSong()`)

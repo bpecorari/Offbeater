@@ -1577,9 +1577,9 @@ input[type="range"] {
 
 <details class="lab" id="soundBox"><summary>Backing <small>drums and synths that play along · preview only · <span id="soundSum"></span></small></summary><div class="main">
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
-    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
+    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI.">Synths<span class="ckg"><label><input type="checkbox" data-syn="lead">Lead</label><button type="button" class="sdice" data-synroll="lead" aria-label="New lead pattern" data-tip="New lead pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
-    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only at phrase ends.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
+    <div class="f" data-tip="Follow the bass: the acid takes the note of each bass beat (root, 5th, 7th...). Free: the acid plays on the root, changing only at phrase ends. The lead always sits on the root.">Acid patterns<span class="seg" id="synModeSeg" role="group" aria-label="Acid patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
 <details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines, the seed and the debug copy</small></summary><div class="main pres">
       <div class="f grow">Presets<div id="presets" class="presets"></div></div>
@@ -1744,10 +1744,10 @@ input[type="range"] {
   const cc = (j, k) => (((typeof st !== 'undefined' && st.cc) || [])[j] || {})[k] ?? CC_DEFAULT[k];
   const DEF = {
     perc: { kick: 1, hat: 1, clap: 1, shaker: 0 },
-    syn: { pluck: 0, acid: 0 },
+    syn: { lead: 0, acid: 0 },
     synLvl: 0.6,
     synMode: 'follow',
-    synSeed: { pluck: 1, acid: 1 },
+    synSeed: { lead: 1, acid: 1 },
     cc: [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT })),
     reese: 1,
     reeseLvl: 0.35,
@@ -3478,7 +3478,7 @@ input[type="range"] {
     voice(O + n.s * sx, (n.e - n.s) * sx, c, kind, n.v, out);
   }
   // ---------- output chain ----------
-  // master (with a compressor), the reese bus (its filters and level) and the synth bus with the pluck's echo.
+  // master (with a compressor), the reese bus (its filters and level) and the synth bus with the lead's echo.
   // Each scheduled bar gets its own small buses into these (scheduleBar), so it can be taken back.
   let reeseIn = null;
   function buildOut(c) {
@@ -3513,7 +3513,7 @@ input[type="range"] {
       dl = c.createBiquadFilter(),
       wet = c.createGain();
     sb.connect(m);
-    // dotted-8th delay for the pluck, darkened so the repeats stay behind
+    // dotted-8th delay for the lead, darkened so the repeats stay behind
     dly.delayTime.value = 3 * sixteenth();
     fb.gain.value = 0.32;
     dl.type = 'lowpass';
@@ -3527,27 +3527,41 @@ input[type="range"] {
     return { master: m, reeseIn: hp, reeseBus: rb, synBus: sb, synDelay: dly };
   }
   // ---------- experimental synths (preview only) ----------
-  // Pluck and Acid follow the key and the Mood's scale, sit above the bass (high-passed) and come from the seed,
+  // Lead and Acid follow the key and the Mood's scale, sit above the bass (high-passed) and come from the seed,
   // so the same line always gets the same parts. Each layer has its own re-roll counter (synSeed).
-  // Follow the bass: each beat is built on the scale degree of the bass note on that beat, and the pluck gets
-  // sparser in busy bars. Free: everything on the root; fill bars get a second pattern.
-  const SYN_KEYS = ['pluck', 'acid'];
-  const PLUCK_RH = [
-    'x.xx.xx.x.xx.xx.',
-    'xxxxxxxxxxxxxxxx',
-    'x.x.x.x.x.x.x.x.',
-    '.xx.xx.xx.xx.xx.',
-    'xx.xx.x.xx.xx.x.',
-    'x..x..x.x..x..x.'
+  // Lead: half-time, in the offbeat / progressive way: 2 to 5 longer notes per bar, a short motif in 2-bar call and
+  // answer, two octaves above the root and inside one octave, always on the root (it never follows the bass).
+  // Acid: Follow the bass builds each beat on the scale degree of the bass note on that beat; Free stays on the root.
+  const SYN_KEYS = ['lead', 'acid'];
+  // the call bar (2-4 notes, on 8ths, often syncopated) and the answer bar (fewer notes or none)
+  const LEAD_CALL = [
+    'x.....x.....x...',
+    '..x.......x.....',
+    'x.......x..x....',
+    '..x...x.....x...',
+    'x.....x...x.....',
+    '......x.......x.',
+    'x..x..x.........',
+    '..x..x......x...'
   ];
-  const PLUCK_RH_SPARSE = ['x.x.x.x.x.x.x.x.', 'x..x..x.x..x..x.', '..x...x...x...x.', 'x...x.x...x.x...'];
-  const PLUCK_MEL = [
-    [0, 2, 4, 7],
-    [0, 4, 7, 4],
-    [7, 4, 2, 0],
-    [0, 1, 0, 4],
-    [0, 2, 4, 2, 7, 4, 2, 1],
-    [0, 7, 4, 7, 2, 7, 4, 7]
+  const LEAD_ANSWER = [
+    '..x.............',
+    'x.......x.......',
+    '................',
+    'x.....x.........',
+    '......x.........'
+  ];
+  // motifs in scale degrees (0 root, 1 the 2nd, 2 the 3rd, 4 the 5th, 6 the 7th, 7 the octave); the answer ends on
+  // the root or the 5th
+  const LEAD_MEL = [
+    [0, 0, 4],
+    [4, 6, 7],
+    [7, 6, 4],
+    [0, 2, 4],
+    [4, 4, 1],
+    [7, 4, 0],
+    [0, 4, 6, 7],
+    [2, 1, 0]
   ];
   const ACID_RH = ['xxxxxxxxxxxxxxxx', 'xx.xxx.xxx.xxx.x', 'x.xxx.xxx.xxx.xx', 'xxx.xxx.xx.xxx.x'];
   // acid steps in scale degrees: 0 root, 1 the 2nd, 2 the 3rd, 4 the 5th, 7 the octave
@@ -3586,44 +3600,43 @@ input[type="range"] {
       N = sg.bars.length,
       { pl } = events(sg),
       follow = st.synMode !== 'free';
-    // what the bass does: the scale degree of its first note on each beat, and how many notes each bar has
-    const anchor = [],
-      busy = [];
+    // what the bass does: the scale degree of its first note on each beat (the acid follows it)
+    const anchor = [];
     for (let b = 0; b < N; b++) {
-      busy[b] = pl.filter(n => n.s >= b * 16 && n.s < b * 16 + 16).length;
       for (let j = 0; j < 4; j++) {
         const n = pl.find(x => x.s >= b * 16 + j * 4 && x.s < b * 16 + j * 4 + 4);
         anchor[b * 4 + j] = n ? degOf(n.p - R) : 0;
       }
     }
     const deg = (b, j) => (follow ? anchor[b * 4 + j] : 0);
-    const ev = { pluck: [], acid: [] },
+    const ev = { lead: [], acid: [] },
       roll = k => rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed)[k] * 7919 + SYN_KEYS.indexOf(k) * 104729),
       pick = (r, a) => a[Math.floor(r() * a.length)];
     {
-      // pluck: rhythm x melody, around 3 octaves above the bass root; a second pattern on the fill bars
-      // each pattern is a 2-bar cell: two rhythms, one melody that runs on across both bars, the 2nd bar a step higher
-      const r = roll('pluck'),
+      // lead: a 2-bar cell (call + answer); a second cell on the turnaround bars; each note lasts until the next one
+      // (an 8th to a quarter), so the dotted-8th echo has room
+      const r = roll('lead'),
         mk = () => ({
-          rh: [pick(r, PLUCK_RH), pick(r, PLUCK_RH)],
-          sp: [pick(r, PLUCK_RH_SPARSE), pick(r, PLUCK_RH_SPARSE)],
-          mel: pick(r, PLUCK_MEL),
-          lift: pick(r, [0, 1, 2, 4])
+          call: pick(r, LEAD_CALL),
+          ans: pick(r, LEAD_ANSWER),
+          mel: pick(r, LEAD_MEL),
+          end: pick(r, [0, 4])
         }),
         A = mk(),
         B = mk();
-      for (let t = 0; t < 8 && B.mel === A.mel; t++) B.mel = pick(r, PLUCK_MEL); // the second cell always differs
-      let m = 0;
+      for (let t = 0; t < 8 && B.mel === A.mel; t++) B.mel = pick(r, LEAD_MEL); // the second cell always differs
       for (let b = 0; b < N; b++) {
         const h = b % 2,
           P = synTurn(b - h + 1, N) ? B : A,
-          rh = follow && busy[b] >= 10 ? P.sp[h] : P.rh[h];
-        if (!h) m = 0;
-        for (let i = 0; i < 16; i++)
-          if (rh[i] === 'x') {
-            const d = deg(b, i >> 2) + P.mel[m++ % P.mel.length] + (h ? P.lift : 0);
-            ev.pluck.push({ s: b * 16 + i, p: R + 36 + degSemi(d), acc: i % 4 === 2 ? 1 : 0.7 });
-          }
+          rh = h ? P.ans : P.call,
+          steps = [...rh].map((c, i) => (c === 'x' ? i : -1)).filter(i => i >= 0);
+        steps.forEach((i, k) => {
+          // the call plays the motif; the answer plays its start and lands on the root or the 5th
+          const d = h ? (k === steps.length - 1 ? P.end : P.mel[k % P.mel.length]) : P.mel[k % P.mel.length],
+            nx = k + 1 < steps.length ? steps[k + 1] : 16,
+            len = Math.max(2, Math.min(4, nx - i));
+          ev.lead.push({ s: b * 16 + i, e: b * 16 + i + len, p: R + 24 + degSemi(d), acc: k ? 0.8 : 1 });
+        });
       }
     }
     {
@@ -3646,11 +3659,13 @@ input[type="range"] {
         if (!h) m = 0;
         for (let i = 0; i < 16; i++)
           if (rh[h][i] === 'x') {
-            const d = deg(b, i >> 2) + M[m++ % M.length];
+            // kept inside one octave above its base (two octaves over the root): higher notes fold down an octave
+            const d = deg(b, i >> 2) + M[m++ % M.length],
+              iv = degSemi(d);
             ev.acid.push({
               s: b * 16 + i,
               e: b * 16 + i + 0.6,
-              p: R + 24 + degSemi(d),
+              p: R + 24 + (iv > 12 ? iv - 12 : iv),
               acc: acc[h][i] ? 1 : 0,
               slide: sl[h][i],
               cut
@@ -3674,25 +3689,29 @@ input[type="range"] {
     const v = st.synLvl ?? DEF.synLvl;
     return v * v;
   };
-  function pluckSyn(t, p, acc, out) {
+  // lead: saw + slightly detuned square, a soft filter pluck that stays open a little, longer notes than a pluck
+  function leadSyn(t, dur, p, acc, out) {
     const o = ctx.createOscillator(),
       o2 = ctx.createOscillator(),
       f = ctx.createBiquadFilter(),
       hp = ctx.createBiquadFilter(),
-      g = ctx.createGain();
+      g = ctx.createGain(),
+      lv = 0.2 * acc,
+      end = t + Math.max(0.12, dur);
     o.type = 'sawtooth';
     o2.type = 'square';
-    o2.detune.value = 8;
+    o2.detune.value = 7;
     o.frequency.value = o2.frequency.value = hz(p);
     f.type = 'lowpass';
-    f.Q.value = 3;
-    f.frequency.setValueAtTime(5200, t);
-    f.frequency.exponentialRampToValueAtTime(500, t + 0.14);
+    f.Q.value = 2;
+    f.frequency.setValueAtTime(3600, t);
+    f.frequency.exponentialRampToValueAtTime(900, t + 0.25);
     hp.type = 'highpass';
-    hp.frequency.value = 300;
+    hp.frequency.value = 160;
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(0.22 * acc, t + 0.003);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    g.gain.linearRampToValueAtTime(lv, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(lv * 0.45, end - 0.04);
+    g.gain.linearRampToValueAtTime(0.0001, end + 0.06);
     o.connect(f);
     o2.connect(f);
     f.connect(hp);
@@ -3701,8 +3720,8 @@ input[type="range"] {
     g.connect(out.d);
     o.start(t);
     o2.start(t);
-    o.stop(t + 0.22);
-    o2.stop(t + 0.22);
+    o.stop(end + 0.08);
+    o2.stop(end + 0.08);
   }
   function acidSyn(t, dur, n, sx, out) {
     const o = ctx.createOscillator(),
@@ -3752,7 +3771,7 @@ input[type="range"] {
         } else g.gain.setValueAtTime(lv, t0);
       }
     });
-    if (S.pluck) ev.pluck.filter(inBar).forEach(n => pluckSyn(O + n.s * sx, n.p, n.acc, out));
+    if (S.lead) ev.lead.filter(inBar).forEach(n => leadSyn(O + n.s * sx, (n.e - n.s) * sx, n.p, n.acc, out));
     if (S.acid) ev.acid.filter(inBar).forEach(n => acidSyn(O + n.s * sx, (n.e - n.s) * sx, n, sx, out));
   }
   const isFillBeat = (bar, j) => {
