@@ -324,20 +324,34 @@ input {
 }
 .advRules {
   margin: 8px 0 14px;
-  padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--well);
+  background: var(--dev);
+  overflow: hidden;
 }
-.advRules .rh {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 10px;
+/* an accordion like the outer ones: a darker title band, the open content on a lighter band */
+.advRules > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  font-weight: 700;
+  font-size: 14px;
+  list-style: none;
 }
-.advRules .rh small {
+.advRules > summary::-webkit-details-marker {
+  display: none;
+}
+.advRules > summary small {
+  font-weight: 400;
   font-size: 12px;
   color: var(--mute);
+  margin-left: 6px;
+}
+.advRules[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+.advRules > #rgroups {
+  padding: 2px 12px 12px;
+  background: #2f2d35;
 }
 .rgrp h3 {
   font-size: 11px;
@@ -560,7 +574,8 @@ input {
   display: none;
 }
 /* a chevron, so it does not look like the play button */
-.lab summary::before {
+.lab summary::before,
+.advRules > summary::before {
   content: "";
   display: inline-block;
   width: 7px;
@@ -571,7 +586,8 @@ input {
   transform: rotate(-45deg);
   transition: transform 0.15s;
 }
-.lab[open] > summary::before {
+.lab[open] > summary::before,
+.advRules[open] > summary::before {
   transform: rotate(45deg);
   margin-bottom: 4px;
 }
@@ -1619,7 +1635,7 @@ input[type="range"] {
 </div>
 <div class="ing acc" aria-label="Beats and fills">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
-      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<label class="sw"><input type="checkbox" id="bodyOn" aria-label="Body layer on"><span></span></label><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><span class="bodyctl" data-tip="Body: a third layer of the bass, one soft note per beat on the root (wide saws + triangle, with the sidechain breath). It goes to the MIDI and its own WAV. The slider is its volume.">Body<label class="sw"><input type="checkbox" id="bodyOn" aria-label="Body layer on"><span></span></label><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" aria-label="Body volume"><output id="bodyLvlOut">100%</output></span></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><details class="advRules" id="advRules"><summary>Rules <small id="rulesSum"></small></summary><div id="rgroups"></div></details><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Fills <label class="sw" data-tip="Fills on or off"><input type="checkbox" id="fillOn" aria-label="Fills on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
       <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp" data-tip="">how often a fill comes, and which ones</small></h2><div class="endg" id="ends"></div></div>
@@ -4460,6 +4476,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
             .join('')}</div></section>`
       )
       .join('');
+    const n = RULES.filter(([k]) => ruleOn(k)).length;
+    $('rulesSum').textContent = `${n} of ${RULES.length} on · hover a rule for what it does`;
   }
   // ---------- Simple mode ----------
   // Six controls (0-3 each) build the chips, weights and slides behind the scenes; Advanced shows what they built.
