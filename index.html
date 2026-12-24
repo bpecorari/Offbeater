@@ -396,74 +396,89 @@ input {
   font-size: 12px;
   color: var(--mute);
 }
-.rgrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 10px;
-}
-.rule {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-}
-.rule .rt {
+.advRules .rt {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 14px;
   cursor: pointer;
 }
-.rule .rt input {
+.advRules .rt input {
   width: 18px;
   height: 18px;
   margin: 0;
+  flex-shrink: 0;
   accent-color: var(--acc);
 }
-.rule p {
-  margin: 0;
-  font-size: 12px;
+.advRules .rt b {
+  white-space: nowrap;
+}
+.rgroups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 26px;
+}
+.rgrp {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: start;
+  gap: 10px;
+}
+.rgrp .gl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--mute);
-}
-.seg.sm {
-  align-self: flex-start;
-}
-.rule.wide {
-  grid-column: span 2;
+  padding-top: 4px;
 }
 .subr {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 6px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  align-items: center;
 }
 .subr .ck {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: 13px;
   cursor: pointer;
+  min-height: 28px;
+}
+.subr .grav {
+  gap: 10px;
 }
 .subr input {
   accent-color: var(--acc);
   margin: 0;
 }
-.subr .ck:has(input:disabled) {
+.rgroups.dim {
   opacity: 0.45;
+}
+.rgroups.dim .ck {
   cursor: default;
 }
+.seg.sm {
+  align-self: center;
+}
 @media (max-width: 700px) {
-  .rule.wide {
-    grid-column: auto;
+  .advRules .rh {
+    flex-wrap: wrap;
+  }
+  .rgroups {
+    padding-left: 0;
+  }
+  .rgrp {
+    grid-template-columns: 1fr;
+    gap: 2px;
   }
 }
 .seg.sm button {
   height: 28px;
   font-size: 13px;
 }
-.seg.off button[aria-pressed="true"] {
+.seg.dim button[aria-pressed="true"] {
   background: none;
   color: var(--mute);
   font-weight: 400;
@@ -1678,7 +1693,7 @@ input[type="range"] {
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Beats and fills">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>always on in Simple, where the Gravity card sets the pull</small></div><div class="rgrid"><div class="rule wide"><label class="rt"><input type="checkbox" id="rules"><b>Follow musical rules</b></label><div class="subr" id="subRules"></div></div><label class="rule"><span class="rt"><input type="checkbox" id="keepLow"><b>Keep the line low in high keys</b></span><p>With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good.</p></label><div class="rule"><label class="rt"><input type="checkbox" id="gravity"><b>Stay close to the root</b></label><p>Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2.</p><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></div></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><label class="rt"><input type="checkbox" id="rules"><b>Musical rules</b></label><small>off = the draw follows the weights only · always on in Simple, where the Gravity card sets the pull</small></div><div class="rgroups" id="rgroups"><div class="rgrp"><span class="gl">Melody</span><div class="subr" data-g="mel"></div></div><div class="rgrp"><span class="gl">Range</span><div class="subr"><label class="ck" data-tip="With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good."><input type="checkbox" id="keepLow">Keep the line low in high keys</label><span class="ck grav"><label class="ck" data-tip="Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2."><input type="checkbox" id="gravity">Stay close to the root</label><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></span></div></div><div class="rgrp"><span class="gl">Bends</span><div class="subr" data-g="bend"></div></div></div></div><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>beats 3 and 4 without the kick, at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
@@ -2038,7 +2053,8 @@ input[type="range"] {
   };
   // roots from A#0 up (58 Hz+): the 5th and 7th drop an octave (when keepLow is on) so the line stays low
   // rule switches: all on in Simple mode; in Advanced each one has its checkbox
-  const ON = k => st.mode === 'simple' || !!st[k];
+  // in Advanced the main 'Musical rules' switch gates every rule (keep low, gravity and the others)
+  const ON = k => st.mode === 'simple' || (!!st[k] && (k === 'rules' || !!st.rules));
   // the musical rules, one by one (Advanced can turn each off; the main checkbox turns them all off)
   const RULES = [
     ['lead', 'Resolve the Leading tone', 'It goes up to the root or higher, and only where the next beat can do that'],
@@ -2049,7 +2065,7 @@ input[type="range"] {
     ],
     ['third', 'No low 3rd after the root', 'Right after the root a low 3rd gets muddy: it moves up an octave'],
     ['rep', "Don't repeat a note", 'The same note (other than the root) at most twice in a row, and less likely twice'],
-    ['slide', 'Slides start in the scale', 'A slide from above starts on a note of the lead scale']
+    ['slide', 'Slides start in the scale', 'A slide from above starts on a note of the lead scale', 'bend']
   ];
   const RULE = k => ON('rules') && (st.mode === 'simple' || (st.rr || {})[k] !== 0);
   const playsLower = R => ON('keepLow') && R >= 34;
@@ -2216,7 +2232,7 @@ input[type="range"] {
   // 0 off, 1 light, 2 medium, 3 strong: Simple reads its card, Advanced the checkbox and its level
   const GRAV = [0, 0.4, 0.7, 0.9];
   let gravLast = 2; // the level the checkbox turns back on
-  const gravityStrength = () => GRAV[st.mode === 'simple' ? macroOf().gr : +st.gravity || 0];
+  const gravityStrength = () => GRAV[gravLevel()];
   const gravF = d => {
     const a = Math.abs(d);
     return a <= 2 || a === 12 ? 1 : 1 - gravityStrength() * Math.min(1, (a - 2) / 10);
@@ -2356,7 +2372,7 @@ input[type="range"] {
   }
   // final rules pass over the whole line (motif repeats and fills change each beat's neighbours)
   // how many notes on top (5th and up) may follow each other: Gravity off = no limit, light 3, medium and strong 2
-  const gravLevel = () => (st.mode === 'simple' ? macroOf().gr : +st.gravity || 0);
+  const gravLevel = () => (st.mode === 'simple' ? macroOf().gr : st.rules ? +st.gravity || 0 : 0);
   const topLimit = () => [0, 3, 2, 2][gravLevel()];
   // the note a beat starts on (a double hit counts as its first note); null = not a plain note
   const startNote = x =>
@@ -4160,15 +4176,24 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     segSet('accentSeg', st.accent || 'groove');
     showEnergy();
     $('rules').checked = !!st.rules;
-    $('subRules').innerHTML = RULES.map(
-      ([k, n, d]) =>
-        `<label class="ck" data-tip="${d}"><input type="checkbox" data-rr="${k}"${(st.rr || {})[k] !== 0 ? ' checked' : ''}${st.rules ? '' : ' disabled'}>${n}</label>`
-    ).join('');
+    ['mel', 'bend'].forEach(
+      g =>
+        (document.querySelector(`#rgroups [data-g="${g}"]`).innerHTML = RULES.filter(r => (r[3] || 'mel') === g)
+          .map(
+            ([k, n, d]) =>
+              `<label class="ck" data-tip="${d}"><input type="checkbox" data-rr="${k}"${(st.rr || {})[k] !== 0 ? ' checked' : ''}>${n}</label>`
+          )
+          .join(''))
+    );
+    $('rgroups').classList.toggle('dim', !st.rules);
+    $('rgroups')
+      .querySelectorAll('input, button')
+      .forEach(e => (e.disabled = !st.rules));
     $('keepLow').checked = !!st.keepLow;
     $('gravity').checked = !!st.gravity;
     if (st.gravity) gravLast = +st.gravity;
     segSet('gravSeg', gravLast);
-    $('gravSeg').classList.toggle('off', !st.gravity);
+    $('gravSeg').classList.toggle('dim', !st.gravity);
     renderSimple();
     if (song) updateChipInfo(null, song.root, null);
   }
@@ -4674,7 +4699,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         : 'Musical rules off: the draw follows the weights only.'
     );
   });
-  $('subRules').addEventListener('change', e => {
+  $('rgroups').addEventListener('change', e => {
     const k = e.target.dataset.rr;
     if (!k) return;
     pushHist();

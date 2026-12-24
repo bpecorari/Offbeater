@@ -77,9 +77,9 @@ function run(){
     O.setState({scale:'hm'});const t2=O.generate({seed:5}).bars[0][3].dh;if(t2.b!==2)bad.push('step in harmonic minor '+t2.b);O.setState({scale:'phr'});return bad.length?bad.join('; '):true});
   check('The 2nd follows the lead scale: ½ step in Phrygian, 1 step in harmonic minor',()=>{const iv=sc=>{O.setState({scale:sc,variation:0,ch:[[root(100)],[{k:'second',v:0,w:100}],[root(100)],[root(100)]],cc:[{},{},{},{}],end:{fill:'0'}});return O.generate({seed:3}).bars[0][1]};
     const a=iv('phr'),b=iv('hm');O.setState({scale:'phr'});return (a===1&&b===2)||a+' / '+b});
-  check('Stay close to the root: big leaps (the 5th) thin out, the octave stays free',()=>{const share=(g,k,iv)=>{O.setState({gravity:g,variation:2,rules:0,scale:'phr',ch:[0,1,2,3].map(()=>[{k:'root',v:0,w:50},{k,v:0,w:50}]),end:{fill:'0'}});let o=0,n=0;for(let sd=1;sd<=40;sd++)O.generate({seed:sd}).bars.forEach(b=>b.slice(0,4).forEach(x=>{if(x===iv)o++;n++}));return o/n};
+  check('Stay close to the root: big leaps (the 5th) thin out, the octave stays free',()=>{const share=(g,k,iv)=>{O.setState({gravity:g,variation:2,rules:1,rr:{lead:1,tens:1,third:1,rep:0,slide:1},scale:'phr',ch:[0,1,2,3].map(()=>[{k:'root',v:0,w:50},{k,v:0,w:50}]),end:{fill:'0'}});let o=0,n=0;for(let sd=1;sd<=40;sd++)O.generate({seed:sd}).bars.forEach(b=>b.slice(0,4).forEach(x=>{if(x===iv)o++;n++}));return o/n};
     // medium and strong share the same limit of notes on top, so any difference between them is the pull alone
-    const f0=share(0,'fifth',7),f2=share(2,'fifth',7),f3=share(3,'fifth',7),o2=share(2,'octave',12),o3=share(3,'octave',12);O.setState({gravity:0,rules:1,variation:0});
+    const f0=share(0,'fifth',7),f2=share(2,'fifth',7),f3=share(3,'fifth',7),o2=share(2,'octave',12),o3=share(3,'octave',12);O.setState({gravity:0,rules:1,rr:{lead:1,tens:1,third:1,rep:1,slide:1},variation:0});
     return (f2<f0*0.8&&f3<f2&&Math.abs(o3-o2)<0.03)||`5th ${f0.toFixed(2)}/${f2.toFixed(2)}/${f3.toFixed(2)}, octave ${o2.toFixed(2)}/${o3.toFixed(2)}`});
   check('Gravity medium: at most 2 notes on top in a row, never the same top note twice',()=>{O.setState({gravity:2,variation:2,rules:1,keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',v:0,w:80},{k:'fifth',v:0,w:40},{k:'root',v:0,w:10},{k:'second',v:0,w:10}]),end:{fill:'0'},locked:[]});
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let bad=0;
@@ -101,6 +101,11 @@ function run(){
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let bad=0;
     for(let sd=1;sd<=60;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const t=n=>top(q[(i-n+q.length)%q.length]);if(t(0)&&t(1)&&t(2))bad++}}
     O.setState({gravity:0,variation:0,keepLow:1});return bad===0||bad+' runs of 3 on top'});
+  check('Musical rules off turns every rule off in Advanced (gravity and keep low too)',()=>{O.setState({rules:0,gravity:3,keepLow:1,key:36,variation:2,ch:[0,1,2,3].map(()=>[{k:'fifth',v:0,w:90},{k:'root',v:0,w:10}]),end:{fill:'0'},locked:[]});
+    const below=()=>{const sg=O.generate({seed:5});return O.events(sg).pl.filter(n=>n.p<sg.root).length};
+    let runs=0;for(let sd=1;sd<=20;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));q.forEach((x,i)=>{if(x===7&&q[i-1]===7&&q[i-2]===7)runs++})}
+    const offLow=below();O.setState({rules:1});const onLow=below();
+    O.setState({gravity:0,key:32,variation:0});return (offLow===0&&onLow>0&&runs>0)||`notes below the root: rules off ${offLow}, on ${onLow}; runs of three 5ths ${runs}`});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
