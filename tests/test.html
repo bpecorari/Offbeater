@@ -106,9 +106,9 @@ function run(){
     let runs=0;for(let sd=1;sd<=20;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));q.forEach((x,i)=>{if(x===7&&q[i-1]===7&&q[i-2]===7)runs++})}
     const offLow=below();O.setState({keepLow:1});const onLow=below();
     O.setState({gravity:0,key:32,variation:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1}});return (offLow===0&&onLow>0&&runs>0)||`notes below the root: rules off ${offLow}, on ${onLow}; runs of three 5ths ${runs}`});
-  check('Vary the double hits: none is the same as the double hit before it (and turning it off allows it)',()=>{
+  check('Vary the double hits: none is the same as a double hit within 2 beats before it (and turning it off allows it)',()=>{
     const run=dhvar=>{O.setState({gravity:0,variation:2,rr:{lead:1,tens:1,dhvar,rep:1,slide:1},ch:[0,1,2,3].map(()=>[{k:'double',v:0,w:80},{k:'root',v:0,w:20}]),cc:[0,1,2,3].map(()=>({dh_second:'octave',dh_shape:'up'})),end:{fill:'0'},locked:[]});
-      let same=0,n=0;for(let sd=1;sd<=20;sd++){let last=null;O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4)).forEach(x=>{if(x&&x.dh){n++;if(last&&last.a===x.dh.a&&last.b===x.dh.b)same++;last=x.dh}})}return [same,n]};
+      let same=0,n=0;for(let sd=1;sd<=20;sd++){let last=null,li=-9;O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4)).forEach((x,i)=>{if(x&&x.dh){n++;if(last&&i-li<=2&&last.a===x.dh.a&&last.b===x.dh.b)same++;last=x.dh;li=i}})}return [same,n]};
     const [on,n]=run(1),[off]=run(0);O.setState({variation:0,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1}});
     return (on===0&&n>50&&off>0)||`repeats with the rule ${on} of ${n}, without ${off}`});
   check('Density: rests only on beats 2-4, on plain notes, never two in a row, more with each level',()=>{const per=[],bad=[];try{
@@ -192,13 +192,16 @@ function run(){
     const sel=b=>D.querySelector(`svg [data-bar="${b}"]`).dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true})),key=k=>D.body.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true}));
     const sn=x=>typeof x==='number'?x:x&&x.dh?x.dh.a:null;let bad=[];
     for(let i=0;i<64;i++){const b=(i*7)%16;sel(b);key('r');sel(b);const q=O.song.bars.flatMap(x=>x.slice(0,4));let last=null;
-      q.forEach((x,k)=>{if(x&&x.dh){if(last&&last.a===x.dh.a&&last.b===x.dh.b)bad.push('dh');last=x.dh}const a=sn(x);if(a&&a===sn(q[k-1])&&a===sn(q[k-2]))bad.push('rep')});
+      let li=-9;q.forEach((x,k)=>{if(x&&x.dh){if(last&&k-li<=2&&last.a===x.dh.a&&last.b===x.dh.b)bad.push('dh');last=x.dh;li=k}const a=sn(x);if(a&&a===sn(q[k-1])&&a===sn(q[k-2]))bad.push('rep')});
       const f=O.song.bars.map(x=>x[2]&&x[2].fill).filter(Boolean);for(let k=1;k<f.length;k++)if(f[k]===f[k-1])bad.push('fill')}
     O.setState({end:{fill:'8'},pool:['eighths','roll','octaveup','gallop','silence','stairs','triplets','walk','gap','stutter','callresp'],gravity:0});return !bad.length||`${bad.length} broken: ${[...new Set(bad)].join(', ')}`});
   check('Simple dives: mostly from the octave and the 5th, several shapes; the dive + rise pair already at rare',()=>{O.setState({mode:'simple',phrase:4,bars:16});const el=D.querySelector('[data-mac=dv]');
     const run=lv=>{el.value=lv;el.dispatchEvent(new w.Event('change',{bubbles:true}));const d={},sh=new Set();let pair=0,n=0;for(let sd=1;sd<=80;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[0]&&b[0].d!==undefined){n++;d[b[0].d]=(d[b[0].d]||0)+1;sh.add(b[0].sh);if(b[2]&&b[2].rise)pair++}});return {d,sh,pair,n}};
     const r=run(1),top=(r.d[12]||0)+(r.d[7]||0);run(1);O.setState({mode:'advanced'});
     return (top/r.n>0.55&&r.sh.size>=2&&r.pair>3)||`octave+5th ${(top/r.n).toFixed(2)}, shapes ${[...r.sh]}, pairs ${r.pair}`});
+  check('Repeat: Loose, Some, Tight and Loop bring phrases closer and closer to the first one',()=>{O.setState({mode:'simple',phrase:4,bars:16});
+    const sim=rp=>{O.setState({repeat:rp});let ph=0,pt=0;for(let sd=1;sd<=60;sd++){const B=O.generate({seed:sd}).bars;B.forEach((x,k)=>{if(k>=4&&k%4<2)for(let j=0;j<4;j++){pt++;if(JSON.stringify(x[j])===JSON.stringify(B[k%4][j]))ph++}})}return ph/pt};
+    const v=['loose','some','tight','loop'].map(sim);O.setState({repeat:'tight',mode:'advanced'});return (v[0]<v[1]&&v[1]<v[2]&&v[2]<v[3])||v.map(x=>x.toFixed(2)).join(' / ')});
   check('Undo and Redo walk back and forth through the lines',()=>{O.setState({mode:'simple'});const seed=()=>O.state.seed;
     click('#gen');const a=seed();click('#gen');const b=seed();click('#undo');const u=seed();click('#redo');const r=seed();click('#gen');click('#redo');const after=seed();
     return (u===a&&r===b&&after!==b)||`gen ${a},${b} undo ${u} redo ${r} after new change ${after}`});
@@ -208,7 +211,7 @@ function run(){
     const same=JSON.stringify(O.state.ch)===ch;O.setState({energy:2});return (changed&&same)||`simple changed ${changed}, advanced untouched ${same}`});
   check('Simple mode: every control level builds a valid line; old saved setups open in Advanced',()=>{
     O.setState({mode:'simple'});const bad=[],set=(k,v)=>{const el=D.querySelector(`[data-mac="${k}"]`);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}))};
-    for(const k of ['mv','gr','dn','dh','col','sl','dv'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
+    for(const k of ['mv','dn','dh','col','sl','dv'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
   check('Experimental synths: every note is in the lead scale, above the bass, and the same seed gives the same parts',()=>{

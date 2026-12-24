@@ -5,8 +5,6 @@
   - **The name** of the app.
   - **Fill energy from the Energy slider?** (low energy -> soft fills); fills are independent of the cards today.
   - **Tension rule exception** for the Phrygian cadence 2nd -> Leading tone -> root (blocked today).
-  - **Gravity card** barely changes the root share (85% -> 88%) since it measures leaps: redefine it (range?) or merge it.
-  - **Vary the double hits vs the phrase echo**: the rule changes an echoed double hit, so echoes repeat a bit less.
   - Bigger ideas from the review: root change per phrase (the bass following chords), a rolling KBBB rhythm mode, a pre-drop cut, per-16th velocity.
 - **Smarter chaos** (partly done: chaos in Simple mode, one dice with an Energy slider). Still open:
   - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
@@ -29,6 +27,7 @@
 - Simple dives drawn bar by bar (more at phrase starts, never two bars in a row); fixed positions stay for Advanced.
 - Fills every 2/4/8/16 bars or end of loop, with a fill Energy (soft/mixed/strong); Phrase back in Settings.
 - Density card (Simple): rests on beats 2-4 for air; Energy goes the other way (Calm leaves more gaps).
+- Gravity card removed from Simple (fixed at medium there); Repeat setting (Loose/Some/Tight/Loop) for the phrase echo and riff; Vary the double hits only looks 2 beats back.
 - The 3rd is an Advanced-only chip (Simple Color and the dice never use it); Color is the 7th and the Leading tone.
 
 ## Refactoring

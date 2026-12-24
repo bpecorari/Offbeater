@@ -1694,6 +1694,7 @@ input[type="range"] {
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
     <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div>
+    <div class="f" data-tip="How much the line repeats itself. Each phrase echoes its first half in its second half, and later phrases can come back to the first phrase's riff. Loose: little repetition, more surprises. Tight: a riff that comes back, changing mostly at the end of each phrase. Loop: almost the same riff all the way.">Repeat<span class="seg" id="repeatSeg" role="group" aria-label="Repeat"><button type="button" data-v="loose">Loose</button><button type="button" data-v="some">Some</button><button type="button" data-v="tight">Tight</button><button type="button" data-v="loop">Loop</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
 <div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
@@ -1937,8 +1938,9 @@ input[type="range"] {
     energy: 2,
     art: mkArt([]),
     mode: 'simple',
-    macro: { mv: 1, gr: 2, dn: 1, dh: 1, col: 1, sl: 1, dv: 1 },
+    macro: { mv: 1, dn: 1, dh: 1, col: 1, sl: 1, dv: 1 },
     phrase: 4,
+    repeat: 'tight',
     end: { fill: '8' },
     fillEnergy: 'mixed'
   };
@@ -2039,10 +2041,17 @@ input[type="range"] {
   const TUNE = {
     freq: { rare: 0.2, sometimes: 0.5 }, // chance of a bend that is not 'always'
     slideHalfStep: 0.7, // 'both' distances: chance of ½ step (else 1 step)
-    echoChange: 0.1, // chance that a beat in the second half of a phrase is drawn again instead of echoed
-    turnChange: 0.35, // the same on beats 3-4 of a phrase's last bar: the change comes at the end of the phrase
-    phraseRepeat: 0.7, // chance that a phrase starts from the first phrase's riff (with the same few changes)
-    mirror: 0.7, // chance that a rest or a dive of the first half comes back in the second half
+    // Repeat (Settings), Loose / Some / Tight / Loop:
+    // echoChange: chance that a beat in the second half of a phrase is drawn again instead of echoed
+    // turnChange: the same on beats 3-4 of a phrase's last bar (the change comes at the end of the phrase)
+    // phraseRepeat: chance that a phrase starts from the first phrase's riff
+    // mirror: chance that a rest or a dive of the first half comes back in the second half
+    repeat: {
+      loose: { echoChange: 0.3, turnChange: 0.5, phraseRepeat: 0, mirror: 0.3 },
+      some: { echoChange: 0.18, turnChange: 0.4, phraseRepeat: 0.4, mirror: 0.5 },
+      tight: { echoChange: 0.1, turnChange: 0.35, phraseRepeat: 0.7, mirror: 0.7 },
+      loop: { echoChange: 0.04, turnChange: 0.25, phraseRepeat: 1, mirror: 0.9 }
+    },
     repeatSame: 0.5, // weight of a note (other than the root) right after itself; a 3rd time is never kept
     fillContrast: 0.5, // chance the fill comes from the contrasting group (sparse/dense)
     words: [
@@ -2085,7 +2094,7 @@ input[type="range"] {
     [
       'dhvar',
       'Vary the double hits',
-      'A double hit never repeats the one before it (same two notes): it takes another shape'
+      'A double hit never repeats one just before it (within 2 beats): it takes another shape'
     ],
     ['rep', "Don't repeat a note", 'The same note (other than the root) at most twice in a row, and less likely twice'],
     ['slide', 'Slides start in the scale', 'A slide from above starts on a note of the lead scale', 'bend'],
@@ -2431,7 +2440,7 @@ input[type="range"] {
       PL = phraseLen(),
       half = Math.max(1, PL / 2),
       at = [];
-    // the second half of a phrase mostly repeats the first half's rests (TUNE.mirror), so the gaps read as groove
+    // the second half of a phrase mostly repeats the first half's rests (REP().mirror), so the gaps read as groove
     bars.forEach((bar, b) => {
       if (keep(b)) return;
       const prevOf = j => (j ? bar[j - 1] : b ? bars[b - 1][3] : null);
@@ -2442,7 +2451,7 @@ input[type="range"] {
         second = pb >= 0,
         mj = second ? at[pb] : undefined;
       let j;
-      if (mj !== undefined && js.includes(mj) && R() < TUNE.mirror) j = mj;
+      if (mj !== undefined && js.includes(mj) && R() < REP().mirror) j = mj;
       else if (js.length && R() < (second ? p * 0.4 : p)) j = js[Math.floor(R() * js.length)];
       if (j === undefined) return;
       at[b] = j;
@@ -2476,11 +2485,11 @@ input[type="range"] {
       if (b - last < 2 || (b + 1 < bars.length && keep(b + 1) && hasDive(b + 1))) return;
       const boost = b % PL === 0 ? 2 : 1;
       const canRise = pR && !(bar[2] && bar[2].fill);
-      // the second half of a phrase mostly repeats what the first half had (TUNE.mirror), and draws less on its own
+      // the second half of a phrase mostly repeats what the first half had (REP().mirror), and draws less on its own
       const pb = partnerOf(b, logs, PL, half),
         second = pb >= 0 && b - pb >= 2,
         m = second ? got[pb] : null,
-        k = m ? (R() < TUNE.mirror ? m : null) : second ? (R() < 0.5 ? 'draw' : null) : 'draw';
+        k = m ? (R() < REP().mirror ? m : null) : second ? (R() < 0.5 ? 'draw' : null) : 'draw';
       if (!k) return;
       if (k === 'dive' || k === 'pair' || (k === 'draw' && R() < pD * boost)) {
         bar[0] = beatOf(R, 0, 'dive');
@@ -2506,7 +2515,8 @@ input[type="range"] {
   }
   // final rules pass over the whole line (motif repeats and fills change each beat's neighbours)
   // how many notes on top (5th and up) may follow each other: Gravity off = no limit, light 3, medium and strong 2
-  const gravLevel = () => (st.mode === 'simple' ? macroOf().gr : +st.gravity || 0);
+  // Simple always keeps the line close at medium (no control for it); Advanced has the Stay close to the root rule
+  const gravLevel = () => (st.mode === 'simple' ? 2 : +st.gravity || 0);
   const topLimit = () => [0, 3, 2, 2][gravLevel()];
   // the note a beat starts on (a double hit counts as its first note); null = not a plain note
   const startNote = x =>
@@ -2579,7 +2589,8 @@ input[type="range"] {
         // a double hit never repeats the previous double hit of the line: draw its shape again, and if this beat's
         // settings only allow that one, turn it around (or make it the same note twice)
         if (RULE('dhvar') && at(i) && at(i).dh) {
-          if (sameDh(at(i), lastDh)) {
+          // only close ones (the same beat-shape twice within 2 beats sounds stuck); further apart a repeat is the riff
+          if (sameDh(at(i), lastDh) && i - lastDhI <= 2) {
             const j = i % 4;
             let v = null;
             for (let t = 0; t < 8 && !v; t++) {
@@ -2675,6 +2686,7 @@ input[type="range"] {
   // the phrase (2, 4 or 8 bars) is a general setting: phrase icons, re-roll phrase, fixed positions and fills follow it.
   // A fill takes beats 3 and 4 without the kick at the end of a phrase: every 1, 2 or 4 phrases, at the end of the loop, or never.
   const phraseLen = () => +(st.phrase || 4);
+  const REP = () => TUNE.repeat[st.repeat] || TUNE.repeat.tight;
   // how often a fill comes: every 2, 4, 8 or 16 bars, at the end of the loop, or never ('0')
   const FILL_EVERY = ['2', '4', '8', '16', 'loop', '0'];
   // fill strength: soft fills leave space, strong ones push into the drop; the Fills 'Energy' choice weights the pick
@@ -2736,7 +2748,7 @@ input[type="range"] {
     const bars = [],
       logs = [];
     // phrase repetition: the first half of each phrase is drawn from the chips, the second half echoes it with a few
-    // beats drawn again (TUNE.echoChange). Re-rolling one bar (opt.fresh) draws it from scratch.
+    // beats drawn again (REP().echoChange). Re-rolling one bar (opt.fresh) draws it from scratch.
     const PL = phraseLen(),
       half = Math.max(1, PL / 2);
     let reuse = false;
@@ -2752,7 +2764,7 @@ input[type="range"] {
         pp = b % PL,
         fresh = opt.fresh && opt.fresh(b);
       // each phrase after the first may start from the first phrase's riff (decided once, at the phrase's first bar)
-      if (pp === 0) reuse = b >= PL && R() < TUNE.phraseRepeat;
+      if (pp === 0) reuse = b >= PL && R() < REP().phraseRepeat;
       const from = pp >= half && b >= half ? b - half : reuse && pp < half ? pp : -1,
         src = from >= 0 && !fresh ? bars[from] : null;
       if (!src) cur = drawBar4(R, M, null, pv, 'draw');
@@ -2763,7 +2775,7 @@ input[type="range"] {
           src[j] === 'skip' ||
           (src[j] && src[j].fill) ||
           (sl[j] && sl[j].src === 'fixed') ||
-          R() < (pp === PL - 1 && j >= 2 ? TUNE.turnChange : TUNE.echoChange)
+          R() < (pp === PL - 1 && j >= 2 ? REP().turnChange : REP().echoChange)
             ? M[j].filter(([k]) => !(['dive', 'rise', 'drop'].includes(k) && cc(j, 'pos_' + k) !== 'chip'))
             : null
         );
@@ -4442,6 +4454,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       .join('');
     renderEnds();
     segSet('phraseSeg', String(st.phrase || 4));
+    segSet('repeatSeg', st.repeat || 'tight');
     segSet('accentSeg', st.accent || 'groove');
     showEnergy();
     renderRules();
@@ -4484,13 +4497,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       '2nd (½ or 1 step up), Octave and 5th chips'
     ],
     [
-      'gr',
-      'Gravity',
-      'Keeps the line smooth: big leaps come less often, fewer notes on top in a row (the octave stays free)',
-      ['off', 'light', 'medium', 'strong'],
-      'Stay close to the root, at the same level'
-    ],
-    [
       'dn',
       'Density',
       'How often a note is left out for air (never on beat 1)',
@@ -4520,7 +4526,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       'use the Dive and Rise chips (here they are drawn bar by bar, more at phrase starts)'
     ]
   ];
-  const MACRO_DEF = { mv: 1, gr: 2, dn: 1, dh: 1, col: 1, sl: 1, dv: 1 };
+  const MACRO_DEF = { mv: 1, dn: 1, dh: 1, col: 1, sl: 1, dv: 1 };
   function buildMacros(m) {
     const ch = [0, 1, 2, 3].map(() => [{ k: 'root', v: 0, w: 100 }]),
       add = (j, k, w, v = 0) => {
@@ -4628,7 +4634,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     st.ch = b.ch;
     st.art = b.art;
     st.cc = clone(b.cc);
-    st.gravity = macroOf().gr;
+    st.gravity = 2;
   }
   function renderSimple() {
     renderEnds();
@@ -4639,7 +4645,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     $('advRules').hidden = simple;
     el.hidden = !simple;
     $('beatsHelp').textContent = simple
-      ? 'seven controls build the line; Advanced shows and edits the chips'
+      ? 'six controls build the line; Advanced shows and edits the chips'
       : 'the chips: what can play on each beat · the slider is the weight · ⚙ settings';
     $('simpleNote').hidden = true;
     // the closed accordion says what is set
@@ -4661,7 +4667,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const note = $('simpleNote');
     note.hidden = !custom;
     note.textContent = custom
-      ? 'The current chips came from a preset or from Advanced. Moving any control rebuilds them from these seven.'
+      ? 'The current chips came from a preset or from Advanced. Moving any control rebuilds them from these six.'
       : '';
   }
   $('modeSeg').addEventListener('click', e => {
@@ -4935,6 +4941,22 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     renderEnds();
     regen(true);
     say(`Phrases of ${st.phrase} bars: the second half of each phrase echoes the first.`);
+  });
+  $('repeatSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    pushHist();
+    st.repeat = b.dataset.v;
+    segSet('repeatSeg', st.repeat);
+    regen(true);
+    say(
+      {
+        loose: 'Repeat: loose. Little repetition, more surprises.',
+        some: 'Repeat: some. Phrases echo, and sometimes come back to the first riff.',
+        tight: 'Repeat: tight. A riff that comes back, changing mostly at the end of each phrase.',
+        loop: 'Repeat: loop. Almost the same riff all the way.'
+      }[st.repeat]
+    );
   });
   $('rgroups').addEventListener('change', e => {
     const k = e.target.dataset.rule;
@@ -5762,7 +5784,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     keys.forEach(k => {
       const v = Math.max(0, Math.min(3, Math.round(t + (r() + r() - 1) * 1.2)));
       // Gravity and Density go the other way round: busy lines pull less and leave fewer gaps
-      m[k] = k === 'gr' ? Math.max(1, 3 - v) : k === 'dn' ? Math.min(2, 3 - v) : v;
+      // Density goes the other way round: busy lines leave fewer gaps
+      m[k] = k === 'dn' ? Math.min(2, 3 - v) : v;
     });
     // a quiet roll still moves a little (Movement at least 'a little') and is not always full of gaps
     if ((st.energy ?? 2) <= 1) {
@@ -6411,6 +6434,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     }
     // phrase length, and how often a fill comes (in bars; older saves are not converted)
     o.phrase = [2, 4, 8].includes(+s.phrase) ? +s.phrase : 4;
+    o.repeat = ['loose', 'some', 'tight', 'loop'].includes(s.repeat) ? s.repeat : 'tight';
     const e = s.end && typeof s.end === 'object' ? s.end : null;
     o.end = { fill: e && FILL_EVERY.includes(String(e.fill)) ? String(e.fill) : '8' };
     o.fillEnergy = FILL_ENERGY[s.fillEnergy] ? s.fillEnergy : 'mixed';
