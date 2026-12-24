@@ -492,22 +492,25 @@ input {
 .rcards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  align-items: start;
   gap: 10px;
 }
 .rcard {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: center;
+  gap: 10px;
   background: var(--well);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 10px 14px;
 }
 .rct {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  cursor: pointer;
 }
 .rct b {
   font-size: 14px;
@@ -528,7 +531,6 @@ input {
 }
 .rseg {
   display: flex;
-  margin-top: 6px;
 }
 .rseg button {
   flex: 1;
@@ -1769,7 +1771,7 @@ input[type="range"] {
 </div>
 <div class="ing acc" aria-label="Beats and fills">
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
-      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · all on in Simple, where the Gravity card sets the pull</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>each one on or off · hover for what it does</small></div><div id="rgroups"></div></div><div class="cols" id="cols"></div></div>
   </div></details>
   <details class="lab" id="fillsAcc"><summary>Fills <label class="sw" data-tip="Fills on or off"><input type="checkbox" id="fillOn" aria-label="Fills on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
       <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp">when phrases end with a fill, and which ones</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="f frow" data-tip="How many bars a phrase has. Fills land at the end of phrases; the piano roll also groups bars by phrase (re-roll and lock under each phrase) and fixed positions (first/last bar of each phrase) follow it.">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div><div class="endg" id="ends"></div></div>
@@ -4348,7 +4350,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
                   k === 'gravity'
                     ? `<span class="seg rseg" role="group" aria-label="Stay close to the root strength">${['Light', 'Medium', 'Strong'].map((l, i) => `<button type="button" data-grav="${i + 1}" aria-pressed="${gravLast === i + 1}"${on ? '' : ' disabled'}>${l}</button>`).join('')}</span>`
                     : '';
-              return `<div class="rcard${on ? '' : ' off2'}"><div class="rct"><b>${n}</b><label class="sw"><input type="checkbox" data-rule="${k}" aria-label="${n}"${on ? ' checked' : ''}><span></span></label></div><p>${d}.</p>${lvl}</div>`;
+              return `<div class="rcard${on ? '' : ' off2'}"><label class="rct" data-tip="${d}."><b>${n}</b><span class="sw"><input type="checkbox" data-rule="${k}" aria-label="${n}"${on ? ' checked' : ''}><span></span></span></label>${lvl}</div>`;
             })
             .join('')}</div></section>`
       )
