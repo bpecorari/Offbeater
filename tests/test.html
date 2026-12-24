@@ -102,6 +102,11 @@ function run(){
     let runs=0;for(let sd=1;sd<=20;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));q.forEach((x,i)=>{if(x===7&&q[i-1]===7&&q[i-2]===7)runs++})}
     const offLow=below();O.setState({rules:1});const onLow=below();
     O.setState({gravity:0,key:32,variation:0});return (offLow===0&&onLow>0&&runs>0)||`notes below the root: rules off ${offLow}, on ${onLow}; runs of three 5ths ${runs}`});
+  check('Vary the double hits: none is the same as the double hit before it (and turning it off allows it)',()=>{
+    const run=dhvar=>{O.setState({gravity:0,variation:2,rules:1,rr:{lead:1,tens:1,dhvar,rep:1,slide:1},ch:[0,1,2,3].map(()=>[{k:'double',v:0,w:80},{k:'root',v:0,w:20}]),cc:[0,1,2,3].map(()=>({dh_second:'octave',dh_shape:'up'})),end:{fill:'0'},locked:[]});
+      let same=0,n=0;for(let sd=1;sd<=20;sd++){let last=null;O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4)).forEach(x=>{if(x&&x.dh){n++;if(last&&last.a===x.dh.a&&last.b===x.dh.b)same++;last=x.dh}})}return [same,n]};
+    const [on,n]=run(1),[off]=run(0);O.setState({variation:0,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1}});
+    return (on===0&&n>50&&off>0)||`repeats with the rule ${on} of ${n}, without ${off}`});
   check('Lead scale adapts the 2nd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',1,10],['phrdom',1,10],['hm',2,11],['nm',2,10]]){O.setState({scale:sc});const x=O.scale();if(x.second!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});

@@ -1925,7 +1925,7 @@ input[type="range"] {
     ch: [[], [], [], []],
     variation: 0,
     rules: 1,
-    rr: { lead: 1, tens: 1, rep: 1, slide: 1 },
+    rr: { lead: 1, tens: 1, dhvar: 1, rep: 1, slide: 1 },
     gravity: 2,
     accent: 'groove',
     energy: 2,
@@ -2069,6 +2069,11 @@ input[type="range"] {
       'tens',
       'No two tensions in a row',
       'The 2nd and the Leading tone never right after one another (the same 2nd twice is fine)'
+    ],
+    [
+      'dhvar',
+      'Vary the double hits',
+      'A double hit never repeats the one before it (same two notes): it takes another shape'
     ],
     ['rep', "Don't repeat a note", 'The same note (other than the root) at most twice in a row, and less likely twice'],
     ['slide', 'Slides start in the scale', 'A slide from above starts on a note of the lead scale', 'bend']
@@ -2389,9 +2394,33 @@ input[type="range"] {
       }
       return true;
     };
+    const sameDh = (x, y) => x && y && x.dh && y.dh && x.dh.a === y.dh.a && x.dh.b === y.dh.b;
     for (let pass = 0; pass < 3; pass++) {
-      let ch = false;
+      let ch = false,
+        lastDh = null;
       for (let i = 0; i < N; i++) {
+        // a double hit never repeats the previous double hit of the line: draw its shape again, and if this beat's
+        // settings only allow that one, turn it around (or make it the same note twice)
+        if (RULE('dhvar') && at(i) && at(i).dh) {
+          if (sameDh(at(i), lastDh)) {
+            const j = i % 4;
+            let v = null;
+            for (let t = 0; t < 8 && !v; t++) {
+              const c = makeDouble(R, j);
+              if (!sameDh(c, lastDh)) v = c;
+            }
+            const d = at(i).dh;
+            v =
+              v ||
+              [
+                { dh: { a: d.b, b: d.a, up: d.up } },
+                { dh: { a: d.a, b: d.a, up: d.up } },
+                { dh: { a: d.a, b: d.a + scaleStepUp(d.a), up: d.up } }
+              ].find(c => !sameDh(c, lastDh));
+            if (v) ch = swap(i, v, 'the same double hit as the one before', 'double') || ch;
+          }
+          lastDh = at(i);
+        }
         const x = at(i),
           pv = at(i - 1),
           nx = at(i + 1),
