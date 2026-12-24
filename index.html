@@ -3579,6 +3579,36 @@ input[type="range"] {
       [12, 3]
     ]
   ];
+  // pluck rhythms on 16ths (picked in about 40% of the seeds): short notes on the 'e' and 'a', one longer note
+  const LEAD_RHYTHM16 = [
+    [
+      [0, 1],
+      [3, 1],
+      [6, 1],
+      [7, 1],
+      [10, 2]
+    ],
+    [
+      [2, 1],
+      [3, 1],
+      [6, 1],
+      [8, 2],
+      [11, 4]
+    ],
+    [
+      [0, 1],
+      [2, 1],
+      [3, 1],
+      [5, 1],
+      [8, 3]
+    ],
+    [
+      [3, 1],
+      [4, 1],
+      [7, 1],
+      [10, 4]
+    ]
+  ];
   // motif shapes: A = the anchor note, N = its neighbour, L = the leap above the anchor (rise, then fall back)
   const LEAD_SHAPE = {
     3: [
@@ -3592,6 +3622,12 @@ input[type="range"] {
       ['A', 'L', 'N', 'A'],
       ['N', 'A', 'A', 'L'],
       ['A', 'N', 'A', 'L']
+    ],
+    5: [
+      ['A', 'N', 'A', 'A', 'L'],
+      ['A', 'A', 'N', 'A', 'L'],
+      ['N', 'A', 'N', 'A', 'L'],
+      ['A', 'L', 'N', 'A', 'A']
     ]
   };
   // the melody's own scale (Lead and Acid), on the root of the main key; the bass keeps the Mood's scale
@@ -3612,21 +3648,46 @@ input[type="range"] {
   const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.pent;
   // the note that gives each scale its colour (it gets a long note now and then, resolving by step)
   const LEAD_COLOR = { pent: 3, minor: 8, dorian: 9, phrygian: 1, phrydom: 4 };
-  // Lead space: how much the lead breathes. Each 4-bar phrase gets a form for its bars 2 and 3 ('full' as built,
-  // 'head' = only the first note of the bar, then the echo, 'rest' = an empty bar); bars 1 (the hook) and 4 (the
-  // cadence) always play. The first phrase only breathes in bar 2, so the hook is heard whole.
-  const LEAD_SPACE = {
+  // Lead space: how much the lead breathes, at two levels. Per 16 bars, each 4-bar phrase is F (full), H (only its
+  // hook bar, then air) or O (silent: the echo of the phrase before answers). Phrase 1 is never silent and the last
+  // phrase always plays its cadence; a silence never follows H. Inside F phrases, bars 2 and 3 may play only their
+  // start ('head') or nothing ('rest'); in the first phrase only bar 2, so the hook is heard whole.
+  const LEAD_FORM = {
     sparse: [
-      ['rest', 'rest'],
-      ['rest', 'head'],
-      ['head', 'rest'],
-      ['rest', 'rest']
+      ['F', 'O', 'H', 'F'],
+      ['H', 'F', 'O', 'F'],
+      ['F', 'O', 'F', 'F'],
+      ['F', 'H', 'H', 'F']
     ],
     medium: [
+      ['F', 'F', 'F', 'F'],
+      ['F', 'H', 'F', 'F'],
+      ['F', 'O', 'F', 'F'],
+      ['H', 'F', 'F', 'F'],
+      ['F', 'F', 'H', 'F']
+    ],
+    busy: [['F', 'F', 'F', 'F']]
+  };
+  const LEAD_FORM8 = {
+    sparse: [['H', 'F']],
+    medium: [
+      ['F', 'F'],
+      ['H', 'F']
+    ],
+    busy: [['F', 'F']]
+  };
+  const LEAD_SPACE = {
+    sparse: [
       ['head', 'full'],
       ['rest', 'full'],
       ['head', 'head'],
-      ['rest', 'head']
+      ['full', 'head']
+    ],
+    medium: [
+      ['full', 'full'],
+      ['head', 'full'],
+      ['full', 'head'],
+      ['full', 'full']
     ],
     busy: [['full', 'full']]
   };
@@ -3698,8 +3759,30 @@ input[type="range"] {
     {
       // lead: one rhythm and one motif from the seed, a 4-bar phrase (state, repeat, vary, resolve) over the loop
       const r = roll('lead'),
-        rh = pick(r, LEAD_RHYTHM),
+        rh0 = pick(r, LEAD_RHYTHM),
+        // a second stream for the 16th vocabulary and the phrase forms (it does not move the draws above)
+        six = rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed).lead * 7919 + 31337),
+        rh = six() < 0.4 ? pick(six, LEAD_RHYTHM16) : rh0,
         sc = leadScale(),
+        inRange = d => d >= -2 && d <= 14,
+        up1 = d => lsIv(lsIndex(d) + 1),
+        dn1 = d => lsIv(lsIndex(d) - 1),
+        color = LEAD_COLOR[st.leadScale] ?? 3,
+        pc = d => ((d % 12) + 12) % 12,
+        near = (d, cs) => cs.reduce((x, y) => (Math.abs(y - d) < Math.abs(x - d) ? y : x)),
+        // smooth leaps: never more than an octave, and after an octave leap the next note stays within a 5th
+        smooth = arr =>
+          arr.reduce((o, d, k) => {
+            let x = d;
+            if (k) {
+              const pv = o[k - 1];
+              if (Math.abs(x - pv) > 12) x += x > pv ? -12 : 12;
+              if (k > 1 && Math.abs(pv - o[k - 2]) >= 12 && Math.abs(x - pv) > 7) x = x > pv ? up1(pv) : dn1(pv);
+              if (!inRange(x)) x = x > pv ? dn1(pv) : up1(pv);
+            }
+            o.push(x);
+            return o;
+          }, []),
         // the anchor (root or 5th), its neighbour (the scale note just above or below) and the leap (inside the octave)
         a = pick(r, [0, 7]),
         nbs = a ? [lsIv(lsIndex(7) - 1), lsIv(lsIndex(7) + 1)] : [lsIv(1), lsIv(-1)],
@@ -3707,14 +3790,24 @@ input[type="range"] {
         shape = pick(r, LEAD_SHAPE[rh.length]),
         nb = pick(r, nbs),
         lp = a ? 12 : pick(r, lps),
-        mot = shape.map(c => (c === 'A' ? a : c === 'N' ? nb : lp)),
+        mot0 = shape.map(c => (c === 'A' ? a : c === 'N' ? nb : lp)),
+        // a real melody, not a bass riff: a motif on root, 5th and octave only gets the colour note (or the 3rd)
+        // in its neighbour slot
+        bare = mot0.every(d => [0, 7].includes(pc(d))),
+        nk = shape.indexOf('N') >= 0 ? shape.indexOf('N') : Math.max(1, mot0.length - 2),
+        tint = inRange(near(mot0[nk], [color - 12, color, color + 12]))
+          ? near(mot0[nk], [color - 12, color, color + 12])
+          : snapLS(3),
+        mot = smooth(bare ? mot0.map((d, k) => (k === nk ? tint : d)) : mot0),
         // the repeat ends open: on the 5th or the 7th when the motif ends on the root, else a scale step away
-        open = mot.map((d, k) =>
-          k < mot.length - 1
-            ? d
-            : d === 0 || d === 12
-              ? pick(r, [7, 10])
-              : lsIv(lsIndex(d) + (lsIv(lsIndex(d) + 1) <= 12 ? 1 : -1))
+        open = smooth(
+          mot.map((d, k) =>
+            k < mot.length - 1
+              ? d
+              : d === 0 || d === 12
+                ? pick(r, [7, 10])
+                : lsIv(lsIndex(d) + (lsIv(lsIndex(d) + 1) <= 12 ? 1 : -1))
+          )
         ),
         // the varied bar: the same rhythm, the motif moved 2 or 3 scale steps up (or down when it already reaches the
         // octave), never the motif itself; a second version for the phrases that end on a turnaround
@@ -3727,44 +3820,90 @@ input[type="range"] {
           .concat([[...mot].reverse()])
           .filter(v => v.join() !== mot.join()),
         vars = cands.length ? cands : [mot.map((d, k) => (k === mot.length - 1 ? (d ? 0 : 7) : d))],
-        varA = pick(r, vars),
-        varB = vars.find(v => v.join() !== varA.join()) || varA,
-        // the resolution: the start of the motif, then a long root from beat 3
+        varA = smooth(pick(r, vars)),
+        varB = smooth(vars.find(v => v.join() !== varA.join()) || varA),
+        // the cadence: the start of the motif, then (in the full cadence) a long root from beat 3
         head = rh.filter(([st]) => st < 8).slice(0, 2),
         closeIv = a && lp === 12 ? 12 : 0,
         // the cadence lands by step: if the head already ends on the closing root, its last note becomes a neighbour
         headIv = head.map((_, k) =>
           k === head.length - 1 && mot[k] === closeIv ? lsIv(lsIndex(closeIv) + (closeIv ? -1 : 1)) : mot[k]
-        );
-      // Life over the loop, from a separate random stream (the 4-bar phrase itself stays as it was): the first
-      // phrase is the hook as it is; the next phrases may give a long note to the scale's colour note; the second
-      // half of every 16 bars answers with one surprise per phrase (an anticipation, a higher peak, a dropped note,
-      // a delayed resolution) and rare ornaments; phrase ends may lead into the next phrase with a pickup.
+        ),
+        // the hook's 16th signature (half the seeds): one short note doubled ('da-dum') or followed by a step up
+        sigK = rh.findIndex(([st, len], k) => k < rh.length - 1 && len >= 2 && rh[k + 1][0] - st >= 2),
+        sig = sigK >= 0 && six() < 0.5 ? { k: sigK, up: six() < 0.33 } : null,
+        // the 'head' bars play a short turn that feeds the echo (half the seeds), or one held note
+        turnHead = six() < 0.5,
+        runFill = six() < 0.6;
+      // Life over the loop (a separate random stream): the first phrase is the hook as it is; the next phrases may
+      // give a long note to the scale's colour note; the second half of every 16 bars answers with one surprise per
+      // phrase and rare ornaments; phrases end with a cadence of their own kind, may lead on with a pickup, and the
+      // phrase forms of Lead space leave whole phrases to the echo.
       const life = rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed).lead * 7919 + 99991),
-        inRange = d => d >= -2 && d <= 14,
-        up1 = d => lsIv(lsIndex(d) + 1),
-        dn1 = d => lsIv(lsIndex(d) - 1),
-        color = LEAD_COLOR[st.leadScale] ?? 3,
-        // per phrase: colour note (bar 2 or 3), pickup at its end; per 16-bar cycle: which surprises are on
         space = LEAD_SPACE[st.leadSpace] || LEAD_SPACE.medium,
-        plan = [...Array(Math.ceil(N / 4))].map((_, i) => {
-          const f = pick(life, space);
+        forms = N >= 16 ? LEAD_FORM[st.leadSpace] || LEAD_FORM.medium : LEAD_FORM8[st.leadSpace] || LEAD_FORM8.medium,
+        P = Math.ceil(N / 4),
+        ptype = [];
+      for (let c = 0; c < P; c += N >= 16 ? 4 : 2) pick(six, forms).forEach((t, i) => (ptype[c + i] = t));
+      // the last phrase always plays its cadence; never two silent phrases in a row
+      ptype[P - 1] = 'F';
+      ptype.forEach((t, i) => (i && t === 'O' && ptype[i - 1] !== 'F' ? (ptype[i] = 'F') : 0));
+      const plan = [...Array(P)].map((_, i) => {
+          const f = pick(life, space),
+            last16 = N < 16 || i % 4 === 3 || i === P - 1,
+            nextOff = ptype[i + 1] === 'O',
+            k = life();
           return {
             color: life() < 0.5 ? (life() < 0.5 ? 1 : 2) : -1,
             pickup: life() < 0.5,
+            run: life() < 0.5,
             orn: life(),
-            // the first phrase keeps bar 3 whole (the hook and its variation are heard once in full)
-            form: i ? f : [f[0] === 'full' ? f[1] : f[0], 'full']
+            form: i ? f : [f[0] === 'full' ? f[1] : f[0], 'full'],
+            // cadence kinds: the full one closes the 16 bars; before a silence it stays open on the 5th
+            cad: last16
+              ? 'full'
+              : nextOff
+                ? 'half'
+                : k < 0.4
+                  ? 'full'
+                  : k < 0.65
+                    ? 'antic'
+                    : k < 0.85
+                      ? 'turn'
+                      : 'decep',
+            back: life() < 0.7
           };
         }),
-        // one chromatic approach per 8 bars (from the second phrase on): which bar, and whether it plays
         chrom = [...Array(Math.ceil(N / 8))].map(() => ({ bar: 4 + Math.floor(life() * 4), on: life() < 0.8 })),
         surprise = [...Array(Math.ceil(N / 16))].map(() => ({
           9: life() < 0.75,
           10: life() < 0.75,
           13: life() < 0.75,
           15: true
-        }));
+        })),
+        cadence = kind => {
+          const c = closeIv;
+          if (kind === 'half') return [...head.map(([st, len], k) => [st, len, headIv[k]]), [8, 7.5, 7]];
+          if (kind === 'decep') {
+            const d = [8, 3, 10].find(x => sc.includes(x)) ?? 10;
+            return [
+              ...head.map(([st, len], k) => [st, len, headIv[k]]),
+              [8, 7.5, near(c, [d, d + 12 > 14 ? d : d + 12])]
+            ];
+          }
+          if (kind === 'antic')
+            return [...head.filter(([st]) => st < 5).map(([st, len], k) => [st, len, headIv[k]]), [6, 9.5, c]];
+          if (kind === 'turn' && inRange(up1(c)) && inRange(dn1(c)))
+            return [
+              ...head.filter(([st]) => st < 4).map(([st, len], k) => [st, len, headIv[k]]),
+              [5, 1, up1(c)],
+              [6, 1, c],
+              [7, 1, dn1(c)],
+              [8, 7.5, c]
+            ];
+          return [...head.map(([st, len], k) => [st, len, headIv[k]]), [8, 7.5, c]];
+        },
+        bars = [];
       for (let b = 0; b < N; b++) {
         const q = b % 4,
           ph = Math.floor(b / 4),
@@ -3772,18 +3911,23 @@ input[type="range"] {
           answer = N >= 16 && c16 >= 8,
           S16 = surprise[Math.floor(b / 16)] || {},
           alt = synTurn(b - q + 3, N);
-        // the bar: [start step, length, interval above the lead base]
+        // the bar: [start step, length, interval above the lead base, chromatic?]
         let notes =
           q === 3
-            ? [...head.map(([st, len], k) => [st, len, headIv[k]]), [8, 7.5, closeIv]]
+            ? cadence(plan[ph].cad)
             : rh.map(([st, len], k) => [st, len, (q === 0 ? mot : q === 1 ? open : alt ? varB : varA)[k]]);
+        // the hook's 16th signature, in the bars that carry the rhythm
+        if (sig && q < 3) {
+          const [st, len, d] = notes[sig.k];
+          notes.splice(sig.k, 1, [st, 1, d], [st + 1, len - 1, sig.up && inRange(up1(d)) ? up1(d) : d]);
+        }
         // the colour note: from the second phrase on, the long note of bar 2 or 3 starts on it and resolves by step
         if (ph >= 1 && plan[ph].color === q) {
           const k = notes.reduce((m, n, i) => (n[1] > notes[m][1] ? i : m), 0),
             [st, len, d] = notes[k];
           if (len >= 4) {
-            const c = [color - 12, color, color + 12].reduce((x, y) => (Math.abs(y - d) < Math.abs(x - d) ? y : x)),
-              to = [up1(c), dn1(c)].reduce((x, y) => (Math.abs(y - d) < Math.abs(x - d) ? y : x));
+            const c = near(d, [color - 12, color, color + 12]),
+              to = near(d, [up1(c), dn1(c)]);
             if (inRange(c) && inRange(to) && c !== d)
               notes.splice(
                 k,
@@ -3798,19 +3942,36 @@ input[type="range"] {
           if (c16 === 9 && S16[9] && notes.length > 1 && notes[1][0] - 1 > notes[0][0])
             notes[1] = [notes[1][0] - 1, notes[1][1] + 1, notes[1][2]];
           if (c16 === 10 && S16[10]) {
-            const top = Math.max(...notes.map(n => n[2])),
-              k = notes.findIndex(n => n[2] === top),
-              hi = up1(top);
+            const t = Math.max(...notes.map(n => n[2])),
+              k = notes.findIndex(n => n[2] === t),
+              hi = up1(t);
             if (hi <= 14) notes[k] = [notes[k][0], notes[k][1], hi];
           }
           if (c16 === 13 && S16[13] && notes.length >= 3) notes.splice(notes.length - 2, 1);
           if (c16 === 15 && S16[15] && q === 3) {
             const last = notes[notes.length - 1],
-              nb = up1(last[2]) <= 14 ? up1(last[2]) : dn1(last[2]);
-            notes.splice(notes.length - 1, 1, [8, 1, nb], [9, 6.5, last[2]]);
+              nbn = up1(last[2]) <= 14 ? up1(last[2]) : dn1(last[2]);
+            notes.splice(notes.length - 1, 1, [last[0], 1, nbn], [last[0] + 1, last[1] - 1, last[2]]);
           }
-          // a rare ornament in the answer bars (never on the cadence): a passing note in a leap, or a grace above a
-          // long note
+          // the climax (bar 15): a run of 16ths fills the first leap of a 3rd or more
+          if (c16 === 14 && runFill) {
+            const k = notes.findIndex(
+              (n, i) => i < notes.length - 1 && Math.abs(notes[i + 1][2] - n[2]) >= 4 && notes[i + 1][0] - n[0] >= 3
+            );
+            if (k >= 0) {
+              const [st, , d] = notes[k],
+                nx = notes[k + 1],
+                go = nx[2] > d ? up1 : dn1,
+                r1 = go(d),
+                r2 = go(r1),
+                fill = [
+                  [nx[0] - 2, 1, r1],
+                  ...(Math.abs(nx[2] - r2) > 0 && (nx[2] - r2) * (nx[2] - d) > 0 ? [[nx[0] - 1, 1, r2]] : [])
+                ];
+              if (nx[0] - 2 > st && fill.every(f => inRange(f[2]))) notes.splice(k + 1, 0, ...fill);
+            }
+          }
+          // a rare ornament (never on the cadence): a passing note in the middle of a leap, or a grace above a long note
           if ((q === 1 || q === 2) && plan[ph].orn < 0.4 && notes.length < 5) {
             const k = notes.findIndex(
               (n, i) => i < notes.length - 1 && Math.abs(notes[i + 1][2] - n[2]) >= 5 && n[1] >= 2
@@ -3818,7 +3979,8 @@ input[type="range"] {
             if (k >= 0) {
               const [st, len, d] = notes[k],
                 nx = notes[k + 1],
-                pass = nx[2] > d ? up1(d) : dn1(d),
+                mid = snapLS(Math.round((d + nx[2]) / 2)),
+                pass = mid !== d && mid !== nx[2] ? mid : nx[2] > d ? up1(d) : dn1(d),
                 at = Math.min(st + len, nx[0]) - 1;
               if (at > st && inRange(pass)) notes.splice(k + 1, 0, [at, 1, pass]);
             } else {
@@ -3827,31 +3989,53 @@ input[type="range"] {
             }
           }
         }
-        // a pickup into the next phrase: the long last note ends earlier and a step leads into the motif's first note
-        if (q === 3 && plan[ph].pickup && b + 1 < N && !synTurn(b, N)) {
+        // a pickup into the next phrase (one step, or a run of three 16ths)
+        if (
+          q === 3 &&
+          plan[ph].pickup &&
+          b + 1 < N &&
+          !synTurn(b, N) &&
+          ptype[ph + 1] !== 'O' &&
+          plan[ph].cad !== 'half'
+        ) {
           const last = notes[notes.length - 1],
             tgt = mot[0],
-            pk = inRange(dn1(tgt)) ? dn1(tgt) : up1(tgt);
-          if (last[0] + 2 <= 14) {
+            below = [3, 2, 1].map(k => lsIv(lsIndex(tgt) - k)),
+            above = [3, 2, 1].map(k => lsIv(lsIndex(tgt) + k)),
+            runP = plan[ph].run ? (below.every(inRange) ? below : above.every(inRange) ? above : null) : null;
+          if (runP && last[0] + 2 <= 12) {
+            notes[notes.length - 1] = [last[0], 12.5 - last[0], last[2]];
+            runP.forEach((d, k) => notes.push([13 + k, 1, d]));
+          } else if (last[0] + 2 <= 14) {
             notes[notes.length - 1] = [last[0], 14.5 - last[0], last[2]];
-            notes.push([15, 1, pk]);
+            notes.push([15, 1, inRange(dn1(tgt)) ? dn1(tgt) : up1(tgt)]);
           }
         }
-        // breathing: bars 2 and 3 of the phrase may play only their start (the echo answers) or nothing
+        // breathing inside the phrase: bars 2 and 3 may play only their start (a held stable note, or a short turn
+        // that feeds the echo) or nothing
         const mode = q === 1 || q === 2 ? plan[ph].form[q - 1] : 'full';
         if (mode === 'rest') notes = [];
-        else if (mode === 'head') {
-          notes = notes.filter(n => n[0] < 6).slice(0, st.leadSpace === 'busy' ? 2 : 1);
-          if (notes.length) {
-            const l = notes[notes.length - 1];
-            notes[notes.length - 1] = [l[0], Math.max(l[1], 4), l[2]];
-          }
+        else if (mode === 'head' && notes.length) {
+          const [st, , d] = notes[0],
+            stable = near(
+              d,
+              [-2, 0, 3, 7, 10, 12].filter(x => [0, 7].includes(pc(x)) || sc.includes(pc(x)))
+            ),
+            u = up1(stable);
+          notes =
+            turnHead && inRange(u) && st <= 12
+              ? [
+                  [st, 1, stable],
+                  [st + 1, 1, u],
+                  [st + 2, 2, stable]
+                ]
+              : [[st, 4, stable]];
         }
         // a chromatic approach: a 16th half a step below (now and then above) a note of the scale, outside the
         // scale, resolving at once; the anchor notes (root, 5th, octave) are the preferred targets
         const ch8 = chrom[Math.floor(b / 8)];
         if (ch8 && ch8.on && b % 8 === ch8.bar && notes.length) {
-          const inLS = iv => leadScale().includes(((iv % 12) + 12) % 12),
+          const inLS = iv => sc.includes(pc(iv)),
             cand = notes
               .map((n, k) => k)
               .filter(k => notes[k][1] >= 2 && notes[k][0] >= 1 && (!k || notes[k][0] - 1 > notes[k - 1][0]))
@@ -3864,19 +4048,52 @@ input[type="range"] {
             break;
           }
         }
-        notes = notes.sort((x, y) => x[0] - y[0]).filter((n, i, a) => !i || n[0] !== a[i - 1][0]);
+        bars[b] = notes.sort((x, y) => x[0] - y[0]).filter((n, i, ar) => !i || n[0] !== ar[i - 1][0]);
+      }
+      // the phrase forms: H keeps only its hook bar (its last note rings to the bar end), O is silent; both may come
+      // back with a lone pickup into the next phrase
+      for (let ph = 0; ph < P; ph++) {
+        const t = ptype[ph];
+        if (t === 'F') continue;
+        for (let q = 0; q < 4; q++) {
+          const b = ph * 4 + q;
+          if (b >= N) break;
+          if (t === 'H' && q === 0) {
+            const l = bars[b][bars[b].length - 1];
+            if (l) bars[b][bars[b].length - 1] = [l[0], 16 - l[0], l[2], l[3]];
+          } else bars[b] = [];
+        }
+        const lb = ph * 4 + 3;
+        if (lb + 1 < N && lb < N && plan[ph].back && ptype[ph + 1] !== 'O') {
+          const tgt = mot[0];
+          bars[lb] = [[15, 1, inRange(dn1(tgt)) ? dn1(tgt) : up1(tgt)]];
+        }
+      }
+      for (let b = 0; b < N; b++) {
+        let notes = bars[b];
+        // at most 5 notes a bar: extra short inner notes go first
+        while (notes.length > 5) {
+          const k = notes.reduce((m, n, i) => (i && i < notes.length - 1 && n[1] <= notes[m][1] ? i : m), 1);
+          notes.splice(k, 1);
+        }
+        bars[b] = notes;
+        // the last note before silence is thrown into a longer echo
+        const nx = bars[b + 1];
+        const silentNext = b + 1 < N && (!nx || !nx.length || nx[0][0] >= 14);
         // dynamics: the repeat softer, the variation stronger, the cadence in between; the first note leads, short notes
         // on the 'e' and 'a' 16ths are lighter (ghosts); a small seeded wobble
-        const role = [0.9, 0.8, 1, 0.85][q];
+        const q = b % 4,
+          role = [0.9, 0.8, 1, 0.85][q];
         notes.forEach(([st, len, d, chroma], k) => {
-          const nx = k + 1 < notes.length ? notes[k + 1][0] : 16,
+          const e = k + 1 < notes.length ? notes[k + 1][0] : 16,
             acc = role * (k === 0 ? 1.1 : 1) * (st % 2 && len < 3 ? 0.72 : 1) * (0.94 + 0.12 * life());
           ev.lead.push({
             s: b * 16 + st,
-            e: b * 16 + Math.min(st + len, nx),
+            e: b * 16 + Math.min(st + len, e),
             p: R + 24 + d,
             acc: Math.max(0.4, Math.min(1.1, acc)),
-            ...(chroma ? { chroma: 1 } : {})
+            ...(chroma ? { chroma: 1 } : {}),
+            ...(silentNext && k === notes.length - 1 ? { thr: 1 } : {})
           });
         });
       }
@@ -3931,7 +4148,27 @@ input[type="range"] {
     return v * v;
   };
   // lead: saw + slightly detuned square, a soft filter pluck that stays open a little, longer notes than a pluck
-  function leadSyn(t, dur, p, acc, out) {
+  // the echo of a throw: dotted 8th, darker and longer than the normal one; built per bar so a requeue removes it
+  function throwOf(sx, to) {
+    const inp = ctx.createGain(),
+      dly = ctx.createDelay(1),
+      lp = ctx.createBiquadFilter(),
+      fb = ctx.createGain(),
+      wet = ctx.createGain();
+    dly.delayTime.value = 3 * sx;
+    lp.type = 'lowpass';
+    lp.frequency.value = 2200;
+    fb.gain.value = 0.62;
+    wet.gain.value = 0.42;
+    inp.connect(dly);
+    dly.connect(lp);
+    lp.connect(fb);
+    fb.connect(dly);
+    lp.connect(wet);
+    wet.connect(to); // through the lead's bus: the synth volume applies
+    return inp;
+  }
+  function leadSyn(t, dur, p, acc, out, thr) {
     const o = ctx.createOscillator(),
       o2 = ctx.createOscillator(),
       f = ctx.createBiquadFilter(),
@@ -3960,6 +4197,7 @@ input[type="range"] {
     hp.connect(g);
     g.connect(out.l);
     g.connect(out.d);
+    if (thr && out.t) g.connect(out.t);
     o.start(t);
     o2.start(t);
     o.stop(end + 0.08);
@@ -4015,7 +4253,12 @@ input[type="range"] {
         } else g.gain.setValueAtTime(lv, t0);
       }
     });
-    if (S.lead) ev.lead.filter(inBar).forEach(n => leadSyn(O + n.s * sx, (n.e - n.s) * sx, n.p, n.acc, out));
+    if (S.lead) {
+      const L = ev.lead.filter(inBar);
+      // a throw: the last note before silence also goes into its own longer echo (about a bar and a half)
+      if (L.some(n => n.thr)) out.t = throwOf(sx, out.l);
+      L.forEach(n => leadSyn(O + n.s * sx, (n.e - n.s) * sx, n.p, n.acc, out, n.thr));
+    }
     if (S.acid) ev.acid.filter(inBar).forEach(n => acidSyn(O + n.s * sx, (n.e - n.s) * sx, n, sx, out));
   }
   const isFillBeat = (bar, j) => {
@@ -4043,7 +4286,7 @@ input[type="range"] {
       });
     }
     scheduleBarNow(b, T, out);
-    sched.push({ T, b, outs: [out.m, out.s, out.l, out.d, out.r].filter(Boolean) });
+    sched.push({ T, b, outs: [out.m, out.s, out.l, out.d, out.r, out.t].filter(Boolean) });
   }
   function scheduleBarNow(b, T, out) {
     // events are cached by draw(), which runs after every change; recompute only if the song object changed
