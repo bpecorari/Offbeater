@@ -2440,7 +2440,13 @@ input[type="range"] {
       PL = phraseLen();
     let last = -2;
     bars.forEach((bar, b) => {
-      if (keep(b) || b - last < 2) return;
+      const hasDive = k => bars[k] && bars[k].slice(0, 4).some(x => x && (x.d !== undefined || x.rise));
+      // kept bars (locks, re-rolls) count: no dive right after or right before one of theirs
+      if (keep(b)) {
+        if (hasDive(b)) last = b;
+        return;
+      }
+      if (b - last < 2 || (b + 1 < bars.length && keep(b + 1) && hasDive(b + 1))) return;
       const boost = b % PL === 0 ? 2 : 1;
       const canRise = pR && !(bar[2] && bar[2].fill);
       if (R() < pD * boost) {
@@ -2469,15 +2475,18 @@ input[type="range"] {
   // the note a beat starts on (a double hit counts as its first note); null = not a plain note
   const startNote = x =>
     typeof x === 'number' ? x : x && x.dh ? x.dh.a : x && x.s !== undefined && !x.d ? x.n || 0 : null;
-  function fixAll(bars, logs, R) {
+  // keep(b): bars that must not change (locked, or the bars around a re-roll). A rule broken across the border of a
+  // kept bar is fixed on the free side instead (fallback), so re-rolls never leave a broken rule behind.
+  function fixAll(bars, logs, R, keep = b => st.locked[b]) {
     const lim = topLimit();
     const N = bars.length * 4,
-      at = i => bars[Math.floor((((i % N) + N) % N) / 4)][(((i % N) + N) % N) % 4];
+      norm = i => ((i % N) + N) % N,
+      at = i => bars[Math.floor(norm(i) / 4)][norm(i) % 4];
     const ok = x => x === 'skip' || (x && x.fill);
     const swap = (i, v, why, k) => {
-      const b = Math.floor(i / 4),
-        j = i % 4;
-      if (st.locked[b]) return false;
+      const b = Math.floor(norm(i) / 4),
+        j = norm(i) % 4;
+      if (keep(b)) return false;
       bars[b][j] = v;
       bars[b][4][j] = '';
       if (logs[b]) {
@@ -2494,10 +2503,35 @@ input[type="range"] {
       }
       return true;
     };
+    // the root on a free beat nearby breaks any of these runs (it is never a tension, never on top, never a double hit)
+    // (or the octave, when a low 3rd follows: the root would make that 3rd muddy)
+    const fallback = (idxs, why) =>
+      idxs.some(
+        i =>
+          !keep(Math.floor(norm(i) / 4)) &&
+          !ok(at(i)) &&
+          at(i) !== 'rest' &&
+          (at(i + 1) === thirdIv()
+            ? swap(i, 12, why + ' (fixed here: the next bar is kept)', 'octave')
+            : swap(i, 0, why + ' (fixed here: the next bar is kept)', 'root'))
+      );
     const sameDh = (x, y) => x && y && x.dh && y.dh && x.dh.a === y.dh.a && x.dh.b === y.dh.b;
+    // both double hits are kept (a re-roll removed the one between them): put a different one on a free beat between
+    const sepDh = (a, z, d) => {
+      for (let i = z - 1; i > a; i--) {
+        const x = at(i);
+        if (keep(Math.floor(norm(i) / 4)) || ok(x) || typeof x !== 'number' || norm(i) % 4 === 0) continue;
+        for (let t = 0; t < 8; t++) {
+          const c = makeDouble(R, norm(i) % 4);
+          if (!sameDh(c, d)) return swap(i, c, 'keeps the double hits around it different', 'double');
+        }
+      }
+      return false;
+    };
     for (let pass = 0; pass < 3; pass++) {
       let ch = false,
-        lastDh = null;
+        lastDh = null,
+        lastDhI = -1;
       for (let i = 0; i < N; i++) {
         // a double hit never repeats the previous double hit of the line: draw its shape again, and if this beat's
         // settings only allow that one, turn it around (or make it the same note twice)
@@ -2517,9 +2551,14 @@ input[type="range"] {
                 { dh: { a: d.a, b: d.a, up: d.up } },
                 { dh: { a: d.a, b: d.a + scaleStepUp(d.a), up: d.up } }
               ].find(c => !sameDh(c, lastDh));
-            if (v) ch = swap(i, v, 'the same double hit as the one before', 'double') || ch;
+            ch =
+              (v && swap(i, v, 'the same double hit as the one before', 'double')) ||
+              fallback([lastDhI], 'the same double hit as the next one') ||
+              sepDh(lastDhI, i, lastDh) ||
+              ch;
           }
           lastDh = at(i);
+          lastDhI = i;
         }
         const x = at(i),
           pv = at(i - 1),
@@ -2536,7 +2575,10 @@ input[type="range"] {
             v = k === 'root' ? 0 : beatOf(R, j, k);
           // a chip with a random register (the 3rd) can land on the same note again: then the root
           if (v === sn) [k, v] = ['root', 0];
-          ch = swap(i, v, 'the same note 3 times in a row', k) || ch;
+          ch =
+            swap(i, v, 'the same note 3 times in a row', k) ||
+            fallback([i - 1], 'the same note 3 times in a row') ||
+            ch;
           continue;
         }
         // notes on top (5th and up, as they sound): at most 2 in a row and not the same one twice (Gravity medium or
@@ -2561,16 +2603,19 @@ input[type="range"] {
               : isHigher(at(i - 2))
                 ? 'a 3rd note on top in a row'
                 : 'the same top note twice';
-          ch = swap(i, v, why, k) || ch;
+          ch = swap(i, v, why, k) || fallback([i - 1, i - 2], why) || ch;
           continue;
         }
         // two tensions in a row are swapped, but the same 2nd twice is fine
         if (RULE('tens') && isTension(x) && isTension(pv) && !(x === secondIv() && pv === secondIv())) {
-          ch = swap(i, 0, 'two tensions in a row', 'root') || ch;
+          ch = swap(i, 0, 'two tensions in a row', 'root') || fallback([i - 1], 'two tensions in a row') || ch;
           continue;
         }
         if (RULE('lead') && isLT(x) && !isRoot(nx) && !isHigher(nx) && !ok(nx)) {
-          ch = swap(i, 0, 'the next beat does not resolve up (root or higher)', 'root') || ch;
+          ch =
+            swap(i, 0, 'the next beat does not resolve up (root or higher)', 'root') ||
+            fallback([i + 1], 'resolves the Leading tone before it') ||
+            ch;
           continue;
         }
         if (RULE('third') && x === thirdIv() && isRoot(pv)) {
@@ -2624,10 +2669,20 @@ input[type="range"] {
     let lastFill = null;
     // fill rules: contrast with the bar it closes (busy bar -> sparse fill) and never the same fill twice in a row
     // busy = the bar really plays 2+ beats that are not a plain root
-    const pickFill = bar => {
-      const busy = bar.slice(0, 2).filter(x => !isRoot(x) && x !== 'fillM').length >= 1;
-      const pref = pool.filter(f => (busy ? FILL_SPARSE : FILL_DENSE).includes(f) && f !== lastFill),
-        any = pool.filter(f => f !== lastFill);
+    // the next fill of a kept bar (re-roll or lock) counts too: a new fill differs from it as well
+    const nextKeptFill = b => {
+      if (!prev) return null;
+      for (let k = b + 1; k < st.bars; k++) {
+        const f = prev.bars[k] && prev.bars[k][2] && prev.bars[k][2].fill;
+        if (endKind(k, st.bars) === 'fill' || f) return keep(k) && f ? f : null;
+      }
+      return null;
+    };
+    const pickFill = (bar, b) => {
+      const busy = bar.slice(0, 2).filter(x => !isRoot(x) && x !== 'fillM').length >= 1,
+        nk = nextKeptFill(b);
+      const pref = pool.filter(f => (busy ? FILL_SPARSE : FILL_DENSE).includes(f) && f !== lastFill && f !== nk),
+        any = pool.filter(f => f !== lastFill && f !== nk);
       const f = pickW(
         R,
         (pref.length && R() < TUNE.fillContrast ? pref : any.length ? any : pool).map(f => [f, fillWeight(f)])
@@ -2645,6 +2700,7 @@ input[type="range"] {
       if (keep(b) && prev && prev.bars[b]) {
         bars.push(clone(prev.bars[b]));
         logs.push((prev.log && prev.log[b]) || null);
+        if (bars[b][2] && bars[b][2].fill) lastFill = bars[b][2].fill;
         continue;
       }
       let cur;
@@ -2685,7 +2741,7 @@ input[type="range"] {
         }
       // fill: takes beats 3 and 4
       if (cur.b[3] === 'fillM') {
-        cur.b[2] = { fill: pickFill(cur.b) };
+        cur.b[2] = { fill: pickFill(cur.b, b) };
         cur.b[3] = 'skip';
         cur.b[4][2] = cur.b[4][3] = '';
         cur.log[2] = { ...cur.log[3] };
@@ -2695,7 +2751,7 @@ input[type="range"] {
       logs.push(cur.log);
     }
     addDives(bars, logs, R, keep);
-    fixAll(bars, logs, R);
+    fixAll(bars, logs, R, keep);
     addSpace(bars, logs, R, keep);
     const sl = bars
       .flatMap(b => b.slice(0, 4))
