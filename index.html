@@ -1579,6 +1579,7 @@ input[type="range"] {
     <div class="f" data-tip="Drums in the preview only (they never go to the MIDI).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and the Mood and stay above the bass. Preview only: never in the MIDI.">Synths<span class="ckg"><label><input type="checkbox" data-syn="lead">Lead</label><button type="button" class="sdice" data-synroll="lead" aria-label="New lead pattern" data-tip="New lead pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
+    <label class="f" data-tip="The scale of the Lead and the Acid, on the root of the key (the bass keeps the Mood). Minor pentatonic: no tension, the easiest to remember. Natural minor: western, melodic. Dorian: a brighter minor. Phrygian: the classic dark psy. Phrygian dominant: Goa, exotic.">Lead scale<select id="leadScale"></select></label>
     <div class="f" data-tip="Follow the bass: the acid takes the note of each bass beat (root, 5th, 7th...). Free: the acid plays on the root, changing only at phrase ends. The lead always sits on the root.">Acid patterns<span class="seg" id="synModeSeg" role="group" aria-label="Acid patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
 <details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines, the seed and the debug copy</small></summary><div class="main pres">
@@ -1747,6 +1748,7 @@ input[type="range"] {
     syn: { lead: 0, acid: 0 },
     synLvl: 0.6,
     synMode: 'follow',
+    leadScale: 'pent',
     synSeed: { lead: 1, acid: 1 },
     cc: [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT })),
     reese: 1,
@@ -3590,12 +3592,42 @@ input[type="range"] {
       ['A', 'N', 'A', 'L']
     ]
   };
-  // in scale degrees (0 root, 1 the 2nd, 2 the 3rd, 3 the 4th, 4 the 5th, 5 the 6th, 6 the 7th, 7 the octave,
-  // -1 the 7th below): the anchor, its neighbours and the leaps that stay inside the octave
-  const LEAD_ANCHOR = [
-    { a: 0, n: [1, 2, -1], l: [3, 4, 5, 7] },
-    { a: 4, n: [3, 5, 6], l: [3] }
-  ];
+  // the melody's own scale (Lead and Acid), on the root of the main key; the bass keeps the Mood's scale
+  const LEAD_SCALES = {
+    pent: [0, 3, 5, 7, 10],
+    minor: [0, 2, 3, 5, 7, 8, 10],
+    dorian: [0, 2, 3, 5, 7, 9, 10],
+    phrygian: [0, 1, 3, 5, 7, 8, 10],
+    phrydom: [0, 1, 4, 5, 7, 8, 10]
+  };
+  const LEAD_SCALE_NAMES = {
+    pent: 'Minor pentatonic',
+    minor: 'Natural minor',
+    dorian: 'Dorian',
+    phrygian: 'Phrygian',
+    phrydom: 'Phrygian dominant'
+  };
+  const leadScale = () => LEAD_SCALES[st.leadScale] || LEAD_SCALES.pent;
+  // the nearest note of the melody's scale (the lower one on a tie), in any octave
+  const snapLS = iv => {
+    const o = Math.floor(iv / 12) * 12,
+      pc = iv - o,
+      c = [...leadScale(), 12].reduce((a, x) => (Math.abs(x - pc) < Math.abs(a - pc) ? x : a));
+    return o + c;
+  };
+  // steps along the melody's scale: index <-> interval (any octave)
+  const lsIndex = iv => {
+    const sc = leadScale(),
+      o = Math.floor(iv / 12);
+    return o * sc.length + sc.indexOf(iv - o * 12);
+  };
+  const lsIv = k => {
+    const sc = leadScale(),
+      o = Math.floor(k / sc.length);
+    return o * 12 + sc[k - o * sc.length];
+  };
+  // acid steps by function, snapped into the melody's scale: root, the note above the root, the 3rd, the 5th, the octave
+  const ACID_IV = { 0: 0, 1: 2, 2: 3, 4: 7, 7: 12 };
   const ACID_RH = ['xxxxxxxxxxxxxxxx', 'xx.xxx.xxx.xxx.x', 'x.xxx.xxx.xxx.xx', 'xxx.xxx.xx.xxx.x'];
   // acid steps in scale degrees: 0 root, 1 the 2nd, 2 the 3rd, 4 the 5th, 7 the octave
   const ACID_MEL = [
@@ -3604,21 +3636,6 @@ input[type="range"] {
     [0, 0, 1, 0, 0, 4, 0, 7],
     [0, 2, 0, 4, 0, 0, 7, 1]
   ];
-  const degSemi = d => {
-    const sc = scaleOf(),
-      o = Math.floor(d / 7);
-    return o * 12 + sc[((d % 7) + 7) % 7];
-  };
-  // scale degree of an interval from the root (nearest scale note), 0-6
-  const degOf = iv => {
-    const sc = scaleOf(),
-      pc = ((iv % 12) + 12) % 12;
-    for (const x of [0, -1, 1, -2, 2]) {
-      const i = sc.indexOf((((pc + x) % 12) + 12) % 12);
-      if (i >= 0) return i;
-    }
-    return 0;
-  };
   let synCache = { key: '', ev: null };
   // synth phrases are twice the bass phrase: patterns span 2 bars and change on the fills (or every other phrase)
   function synTurn(b, N) {
@@ -3627,18 +3644,18 @@ input[type="range"] {
     return (b + 1) % (2 * phraseLen()) === 0;
   }
   function synthEvents(sg) {
-    const key = JSON.stringify([sg.bars, sg.root, st.seed, st.mood, st.synMode, st.synSeed, st.end, st.phrase]);
+    const key = JSON.stringify([sg.bars, sg.root, st.seed, st.leadScale, st.synMode, st.synSeed, st.end, st.phrase]);
     if (synCache.key === key) return synCache.ev;
     const R = sg.root,
       N = sg.bars.length,
       { pl } = events(sg),
       follow = st.synMode !== 'free';
-    // what the bass does: the scale degree of its first note on each beat (the acid follows it)
+    // what the bass does: the interval of its first note on each beat (the acid follows it)
     const anchor = [];
     for (let b = 0; b < N; b++) {
       for (let j = 0; j < 4; j++) {
         const n = pl.find(x => x.s >= b * 16 + j * 4 && x.s < b * 16 + j * 4 + 4);
-        anchor[b * 4 + j] = n ? degOf(n.p - R) : 0;
+        anchor[b * 4 + j] = n ? (((n.p - R) % 12) + 12) % 12 : 0;
       }
     }
     const deg = (b, j) => (follow ? anchor[b * 4 + j] : 0);
@@ -3649,41 +3666,46 @@ input[type="range"] {
       // lead: one rhythm and one motif from the seed, a 4-bar phrase (state, repeat, vary, resolve) over the loop
       const r = roll('lead'),
         rh = pick(r, LEAD_RHYTHM),
-        an = pick(r, LEAD_ANCHOR),
+        sc = leadScale(),
+        // the anchor (root or 5th), its neighbour (the scale note just above or below) and the leap (inside the octave)
+        a = pick(r, [0, 7]),
+        nbs = a ? [lsIv(lsIndex(7) - 1), lsIv(lsIndex(7) + 1)] : [lsIv(1), lsIv(-1)],
+        lps = [5, 7, 8, 9, 12].filter(x => x === 12 || sc.includes(x)),
         shape = pick(r, LEAD_SHAPE[rh.length]),
-        nb = pick(r, an.n),
-        lp = pick(r, an.l),
-        mot = shape.map(c => (c === 'A' ? an.a : c === 'N' ? nb : an.a + lp)),
+        nb = pick(r, nbs),
+        lp = a ? 12 : pick(r, lps),
+        mot = shape.map(c => (c === 'A' ? a : c === 'N' ? nb : lp)),
         // the repeat ends open (the 5th or the 7th) when the motif ends on the root
-        open = mot.map((d, k) => (k === mot.length - 1 && (d === 0 || d === 7) ? pick(r, [4, 6]) : d)),
-        // the varied bar: the same rhythm, the motif higher (as high as the octave allows); a second version for
-        // the phrases that end on a turnaround
-        // (or lower when the motif already reaches the octave), never the motif itself
+        open = mot.map((d, k) => (k === mot.length - 1 && (d === 0 || d === 12) ? pick(r, [7, 10]) : d)),
+        // the varied bar: the same rhythm, the motif moved 2 or 3 scale steps up (or down when it already reaches the
+        // octave), never the motif itself; a second version for the phrases that end on a turnaround
         top = Math.max(...mot),
-        low = Math.min(...mot),
-        cands = [...[2, 3, 4].filter(x => top + x <= 7), ...(top + 2 > 7 ? [-2, -3].filter(x => low + x >= -1) : [])]
-          .map(x => mot.map(d => d + x))
+        mv = k => mot.map(d => lsIv(lsIndex(d) + k)),
+        cands = [2, 3]
+          .filter(k => Math.max(...mv(k)) <= 12)
+          .concat([-2, -3].filter(k => top >= 12 && Math.min(...mv(k)) >= -2))
+          .map(mv)
           .concat([[...mot].reverse()])
           .filter(v => v.join() !== mot.join()),
-        vars = cands.length ? cands : [mot.map((d, k) => (k === mot.length - 1 ? (d ? 0 : 4) : d))],
+        vars = cands.length ? cands : [mot.map((d, k) => (k === mot.length - 1 ? (d ? 0 : 7) : d))],
         varA = pick(r, vars),
         varB = vars.find(v => v.join() !== varA.join()) || varA,
         // the resolution: the start of the motif, then a long root from beat 3
         head = rh.filter(([st]) => st < 8).slice(0, 2),
-        closeDeg = an.a === 4 && lp === 3 ? 7 : 0;
+        closeIv = a && lp === 12 ? 12 : 0;
       for (let b = 0; b < N; b++) {
         const q = b % 4,
           alt = synTurn(b - q + 3, N),
           notes =
             q === 3
-              ? [...head.map(([st, len], k) => [st, len, mot[k]]), [8, 7.5, closeDeg]]
+              ? [...head.map(([st, len], k) => [st, len, mot[k]]), [8, 7.5, closeIv]]
               : rh.map(([st, len], k) => [st, len, (q === 0 ? mot : q === 1 ? open : alt ? varB : varA)[k]]);
         notes.forEach(([st, len, d], k) => {
           const nx = k + 1 < notes.length ? notes[k + 1][0] : 16;
           ev.lead.push({
             s: b * 16 + st,
             e: b * 16 + Math.min(st + len, nx),
-            p: R + 24 + degSemi(d),
+            p: R + 24 + d,
             acc: k === 0 ? 1 : len >= 4 ? 0.9 : 0.8
           });
         });
@@ -3710,8 +3732,7 @@ input[type="range"] {
         for (let i = 0; i < 16; i++)
           if (rh[h][i] === 'x') {
             // kept inside one octave above its base (two octaves over the root): higher notes fold down an octave
-            const d = deg(b, i >> 2) + M[m++ % M.length],
-              iv = degSemi(d);
+            const iv = snapLS(deg(b, i >> 2) + ACID_IV[M[m++ % M.length]]);
             ev.acid.push({
               s: b * 16 + i,
               e: b * 16 + i + 0.6,
@@ -3902,6 +3923,7 @@ input[type="range"] {
       st.reese,
       st.syn,
       st.synMode,
+      st.leadScale,
       st.synSeed,
       st.synLvl,
       st.accent,
@@ -5203,6 +5225,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       say(`New ${k} pattern (from the next bar).`);
     })
   );
+  $('leadScale').innerHTML = Object.entries(LEAD_SCALE_NAMES)
+    .map(([k, n]) => `<option value="${k}">${n}</option>`)
+    .join('');
+  $('leadScale').addEventListener('change', () => {
+    st.leadScale = $('leadScale').value;
+    snap();
+    say(`Lead scale: ${LEAD_SCALE_NAMES[st.leadScale]} (Lead and Acid, from the next bar).`);
+  });
   $('synModeSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
     if (!b) return;
@@ -5211,8 +5241,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     snap();
     say(
       st.synMode === 'free'
-        ? 'Synths play their own patterns on the root.'
-        : 'Synths follow the note of each bass beat.'
+        ? 'The acid plays its own patterns on the root.'
+        : 'The acid follows the note of each bass beat.'
     );
   });
   $('reeseLvl').addEventListener('input', () => {
@@ -5500,6 +5530,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     $('synLvl').value = st.synLvl ?? DEF.synLvl;
     showSynLvl();
     segSet('synModeSeg', st.synMode || 'follow');
+    $('leadScale').value = st.leadScale || 'pent';
     $('reeseOn').checked = !!st.reese;
     $('reeseLvl').value = st.reeseLvl ?? DEF.reeseLvl;
     showReeseLvl();
@@ -5541,7 +5572,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     histUI();
   }
   // preferences, not part of the line: undo, Reset and restoring a saved line all keep them as they are
-  const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'reeseLvl'];
+  const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'leadScale', 'synSeed', 'reeseLvl'];
   const prefs = () => Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]));
   function restore(h) {
     st = { ...h.st, ...prefs() };
@@ -6030,7 +6061,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       // the MIDI octave do not count)
       lineKey = x => {
         const y = sanitize(x);
-        ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'energy', 'reeseLvl'].forEach(k => delete y[k]);
+        ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'leadScale', 'synSeed', 'energy', 'reeseLvl'].forEach(
+          k => delete y[k]
+        );
         return JSON.stringify(y);
       },
       fk = lineKey(f),
@@ -6545,6 +6578,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.syn = Object.fromEntries(SYN_KEYS.map(k => [k, s.syn && s.syn[k] ? 1 : 0]));
     o.synLvl = num(s.synLvl, 0, 1.5, DEF.synLvl);
     o.synMode = s.synMode === 'free' ? 'free' : 'follow';
+    o.leadScale = LEAD_SCALES[s.leadScale] ? s.leadScale : 'pent';
     o.synSeed = Object.fromEntries(SYN_KEYS.map(k => [k, Math.floor(num(s.synSeed && s.synSeed[k], 1, 1e9, 1))]));
     const okCh = (l, j) => {
       if (!Array.isArray(l)) return null;
@@ -6699,7 +6733,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     isTurnBar: (b, n) => isTurnBar(b, n),
     scale: () => ({ second: secondIv(), third: thirdIv(), seventh: seventhIv() }),
     synths: sg => synthEvents(sg || song),
-    scaleSet: () => [...scaleOf()]
+    scaleSet: () => [...scaleOf()],
+    leadScaleSet: () => [...leadScale()]
   };
   window.claude?.hot?.snapshot?.(() => ({ st }));
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

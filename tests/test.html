@@ -330,9 +330,9 @@ function runChecks(){
     for(const k of ['mv','dn','dh','col','sl','dv'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
-  check('Experimental synths: every note in the Mood scale, above the bass and not too high, the lead half-time (5 notes a bar at most), the same seed gives the same parts',()=>{
-    const bad=[];for(const sc of ['psy','morning','dark'])for(const mode of ['follow','free']){O.setState({mood:sc,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
-      const sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.scaleSet(),ok=p=>SC.includes(((p-sg.root)%12+12)%12);
+  check('Experimental synths: every note in the Lead scale, above the bass and not too high, the lead half-time (5 notes a bar at most), the same seed gives the same parts',()=>{
+    const bad=[];for(const [sc,ls] of [['psy','pent'],['morning','minor'],['dark','phrygian'],['psy','dorian'],['dark','phrydom']])for(const mode of ['follow','free']){O.setState({mood:sc,leadScale:ls,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
+      const sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.leadScaleSet(),ok=p=>SC.includes(((p-sg.root)%12+12)%12);
       const notes=[...ev.lead.map(n=>n.p),...ev.acid.map(n=>n.p)];
       if(!ev.lead.length||!ev.acid.length)bad.push(sc+'/'+mode+': empty layer');
       const off=notes.filter(p=>!ok(p));if(off.length)bad.push(sc+'/'+mode+': '+off.length+' notes out of scale');
