@@ -4560,7 +4560,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         if (c) c.w = Math.max(c.w, w);
         else l.push({ k, w });
       };
-    // movement: mostly the 2nd (½ or 1 step up, the sweetest move in psy), then octave and 5th
+    // movement: the 2nd (½ or 1 step up, the sweetest move in psy) and the octave, then the 5th. Higher levels lean on
+    // the octave (movement that stays on the root) more than on the 2nd, and beat 1 never gets the 2nd: with the kick
+    // it is the anchor (root, octave or a dive)
     if (m.mv >= 1) {
       add(1, 'second', 25);
       add(3, 'second', 15);
@@ -4568,16 +4570,16 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       add(3, 'octave', 10);
     }
     if (m.mv >= 2) {
-      add(1, 'second', 35);
-      add(2, 'second', 20);
-      add(3, 'second', 25);
-      add(1, 'octave', 20);
-      add(2, 'octave', 25);
+      add(1, 'second', 28);
+      add(2, 'second', 15);
+      add(3, 'second', 20);
+      add(1, 'octave', 25);
+      add(2, 'octave', 30);
       add(3, 'fifth', 10);
     }
     if (m.mv >= 3) {
-      [0, 1, 2, 3].forEach(j => add(j, 'second', j ? 40 : 20));
-      [0, 1, 2, 3].forEach(j => add(j, 'octave', 15));
+      [1, 2, 3].forEach(j => add(j, 'second', 28));
+      [0, 1, 2, 3].forEach(j => add(j, 'octave', 25));
       [1, 2, 3].forEach(j => add(j, 'fifth', 15));
       [1, 2, 3].forEach(j => {
         ch[j][0].w = 60;

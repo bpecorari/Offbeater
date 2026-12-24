@@ -204,6 +204,10 @@ function run(){
   check('Phrase echo: the second half of each phrase mostly repeats the first',()=>{O.setState({mode:'advanced',phrase:4,gravity:0,ch:[0,1,2,3].map(()=>[root(40),{k:'second',w:30},{k:'octave',w:30}]),end:{fill:'0'},locked:[]});
     let same=0,tot=0,first=0,ftot=0;for(let sd=1;sd<=40;sd++){const B=O.generate({seed:sd}).bars;B.forEach((bar,b)=>{for(let j=0;j<4;j++){if(b%4>=2){tot++;if(JSON.stringify(bar[j])===JSON.stringify(B[b-2][j]))same++}else if(b%4===1){ftot++;if(JSON.stringify(bar[j])===JSON.stringify(B[b-1][j]))first++}}})}
     return (same/tot>0.65&&first/ftot<0.6)||`echo ${(same/tot).toFixed(2)}, first half ${(first/ftot).toFixed(2)}`});
+  check('Simple: beat 1 stays on the root (root, octave or a dive) at every Movement level',()=>{const bad=[];
+    for(const mv of [0,1,2,3]){O.setState({mode:'simple',macro:{mv,dn:1,dh:3,col:3,sl:3,dv:3}});const el=D.querySelector('[data-mac=mv]');el.value=mv;el.dispatchEvent(new w.Event('change',{bubbles:true}));
+      for(let seed=1;seed<=20;seed++)O.generate({seed}).bars.forEach((b,i)=>{const x=b[0];const iv=typeof x==='number'?x:(x&&x.s!==undefined&&x.d===undefined?(x.n||0):null);if(iv!==null&&iv%12!==0)bad.push(`mv ${mv} seed ${seed} bar ${i+1}: ${JSON.stringify(x)}`)})}
+    return !bad.length||`${bad.length} bars, e.g. ${bad[0]}`});
   check('Simple dives are drawn: never in two bars in a row, more at phrase starts, and the dive + rise pair still happens',()=>{O.setState({mode:'simple',phrase:4});const el=D.querySelector('[data-mac=dv]');el.value=3;el.dispatchEvent(new w.Event('change',{bubbles:true}));
     let consec=0,start=0,d=0,pair=0;for(let sd=1;sd<=60;sd++){let last=-9;O.generate({seed:sd}).bars.forEach((bar,b)=>{if(bar[0]&&bar[0].d!==undefined&&bar[2]&&bar[2].rise)pair++;const e=bar.slice(0,4).some(x=>x&&(x.d!==undefined||x.rise));if(bar[0]&&bar[0].d!==undefined){d++;if(b%4===0)start++}if(e){if(b-last===1)consec++;last=b}})}
     O.setState({mode:'advanced'});return (consec===0&&d>50&&start/d>0.33&&pair>10)||`in a row ${consec}, dives ${d}, at phrase starts ${(start/d).toFixed(2)}, dive+rise bars ${pair}`});

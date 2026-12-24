@@ -29,6 +29,7 @@
 - Density card (Simple): rests on beats 2-4 for air; Energy goes the other way (Calm leaves more gaps).
 - Gravity card removed from Simple (fixed at medium there); Riff setting (Free/Loose/Tight/Locked, in Settings) for the phrase echo and riff; Vary the double hits only looks 2 beats back.
 - The 3rd is an Advanced-only chip (Simple Color and the dice never use it); Color is the 7th and the Leading tone.
+- Simple Movement (Dec 24): beat 1 never gets the 2nd (root, octave or a dive with the kick); levels 2-3 lean on the octave more than the 2nd. Wild: root share 71% -> 74%, runs of 3+ beats away in 39% -> 25% of lines, movement unchanged. A hard "max 2 beats away" rule was considered and left out (too blocking).
 - UI review (Dec 24): short status line with the full text in its tooltip; open/closed phrase lock; Undo/Redo dim when empty; Energy arrow keys apply once; No fill in the F menu; saved lines with delete, no duplicates, 24 max; phones: sticky bar in two rows, press and hold for tooltips; piano roll is one tab stop (arrows move inside, focus survives redraws, popover and fill menu return focus); Body is a switch; h1 and main landmarks.
 
 ## Refactoring
