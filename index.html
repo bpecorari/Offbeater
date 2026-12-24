@@ -239,25 +239,67 @@ input {
   height: 28px;
   font-size: 12px;
 }
-.fills.dim .pills,
-.fills.dim .seg {
-  opacity: 0.4;
-}
-.fon {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--ink);
+.sw {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  margin: 0 8px 0 6px;
+  vertical-align: -4px;
   cursor: pointer;
-  margin-right: 4px;
 }
-.fills .f .fon input {
-  width: 18px;
-  height: 18px;
-  padding: 0;
+.sw input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
   margin: 0;
-  accent-color: var(--acc);
+  cursor: pointer;
+}
+.sw span {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--line);
+  transition: background 0.15s;
+  pointer-events: none;
+}
+.sw span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #cfc9d6;
+  transition: transform 0.15s;
+}
+.sw input:checked + span {
+  background: var(--acc);
+}
+.sw input:checked + span::after {
+  transform: translateX(14px);
+  background: #fff;
+}
+.sw input:focus-visible + span {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+#fillsAcc.is-off summary {
+  cursor: default;
+}
+.f.frow {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.frow .seg button,
+.fills .f .seg button {
+  height: 28px;
+  font-size: 12px;
 }
 .fills .pills {
   display: flex;
@@ -891,6 +933,11 @@ input {
   height: 24px;
   background: var(--line);
   margin: 0 4px;
+}
+@media (max-width: 600px) {
+  .chipsIn .vsep {
+    display: none;
+  }
 }
 .bar .seed {
   flex-direction: row;
@@ -1743,7 +1790,6 @@ input[type="range"] {
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 2nd (½ or 1 step above), the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
-    <div class="f" data-tip="How many bars a phrase has. The piano roll groups bars by phrase (re-roll and lock icons), fills land at the end of phrases, and fixed positions (first/last bar of each phrase) follow it.">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
@@ -1751,10 +1797,10 @@ input[type="range"] {
   <div class="chipsIn">
     <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
-    <span class="dicebox" role="group" aria-label="Dice: changes the controls at this energy"><button class="ib chaos" id="chaos" aria-label="Roll the dice" data-tip="Rolls the dice at the energy next to it (Shift+G). Simple: every control is drawn around the energy (low energy = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><label class="energy" data-tip="How intense the dice roll: Calm keeps the line sparse, Wild makes it busy">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label></span>
+    <span class="dicebox" role="group" aria-label="Dice: changes the controls at this energy"><button class="ib chaos" id="chaos" aria-label="Roll the controls" data-tip="Rolls the controls at the energy next to it (Shift+G): the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" id="faceIco" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"></svg></button><label class="energy" data-tip="How intense the dice roll: Calm keeps the line sparse, Wild makes it busy">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label></span>
     <span class="vsep" aria-hidden="true"></span>
     <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-    <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
+    <button class="ib" id="redo" aria-label="Redo" data-tip="Forward again, after going back (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
   </div>
   <div id="msg" role="status"></div>
@@ -1764,8 +1810,8 @@ input[type="range"] {
   <details class="lab" id="beatsAcc"><summary>Beats <small id="beatsSum"></small></summary><div class="accb">
       <div class="row"><h2 class="tbar"><span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><label class="rt"><input type="checkbox" id="rules"><b>Musical rules</b></label><small>off = the draw follows the weights only · always on in Simple, where the Gravity card sets the pull</small></div><div class="rgroups" id="rgroups"><div class="rgrp"><span class="gl">Melody</span><div class="subr" data-g="mel"></div></div><div class="rgrp"><span class="gl">Range</span><div class="subr"><label class="ck" data-tip="With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good."><input type="checkbox" id="keepLow">Keep the line low in high keys</label><span class="ck grav"><label class="ck" data-tip="Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2."><input type="checkbox" id="gravity">Stay close to the root</label><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></span></div></div><div class="rgrp"><span class="gl">Bends</span><div class="subr" data-g="bend"></div></div></div></div><div class="cols" id="cols"></div></div>
   </div></details>
-  <details class="lab" id="fillsAcc"><summary>Fills <small id="fillsSum"></small></summary><div class="accb">
-      <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp">when phrases end with a fill, and which ones</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="endg" id="ends"></div></div>
+  <details class="lab" id="fillsAcc"><summary>Fills <label class="sw" data-tip="Fills on or off"><input type="checkbox" id="fillOn" aria-label="Fills on"><span></span></label><small id="fillsSum"></small></summary><div class="accb">
+      <div class="row ends" id="endsRow"><h2 class="tbar"><small id="fillsHelp">when phrases end with a fill, and which ones</small><button type="button" class="tb det" id="fillDet" aria-pressed="false" data-tip="Shows how fills work">Details</button></h2><div class="f frow" data-tip="How many bars a phrase has. Fills land at the end of phrases; the piano roll also groups bars by phrase (re-roll and lock under each phrase) and fixed positions (first/last bar of each phrase) follow it.">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div><div class="endg" id="ends"></div></div>
   </div></details>
 </div>
 <div class="roll">
@@ -1784,8 +1830,9 @@ input[type="range"] {
     <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
     <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
 </div></details>
-<details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines and the debug copy</small></summary><div class="main pres">
+<details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines, the seed and the debug copy</small></summary><div class="main pres">
       <div class="f grow">Presets<div id="presets" class="presets"></div></div>
+      <label class="f" data-tip="Line number. Same seed + same settings = the same line, always. Type one and press Enter to load it.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
       <div class="f grow">Your saved lines<div id="favs"></div></div>
       <div class="f grow" data-tip="Copies everything (settings, chips and the line exactly as it is now) as text, to send when something sounds wrong.">Debug<span><button type="button" class="tb" id="dbg">Copy setup</button></span><textarea id="dbgTxt" readonly hidden rows="4" style="width:100%;margin-top:6px;font:11px monospace;background:var(--well);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea></div>
 </div></details>
@@ -4569,9 +4616,12 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const on = E.fill !== '0';
     if (on) fillLast = E.fill;
     $('fillsSum').textContent = on
-      ? `${(opts.find(([v]) => v === E.fill) || [0, ''])[1]} · ${st.pool.length} of ${FILL_RAND.length} types`
+      ? `${(opts.find(([v]) => v === E.fill) || [0, ''])[1]} · ${phraseLen()}-bar phrases · ${st.pool.length} of ${FILL_RAND.length} types`
       : 'off';
-    el.innerHTML = `<div class="fills${on ? '' : ' dim'}"><div class="f"><label class="fon"><input type="checkbox" id="fillOn"${on ? ' checked' : ''}>On</label><span class="seg" data-endper="fill">${opts
+    $('fillOn').checked = on;
+    $('fillsAcc').classList.toggle('is-off', !on);
+    if (!on) $('fillsAcc').open = false;
+    el.innerHTML = `<div class="fills"><div class="f">When<span class="seg" data-endper="fill">${opts
       .filter(([v]) => v !== '0')
       .map(
         ([v, l]) =>
@@ -4580,7 +4630,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       .join(
         ''
       )}</span></div><div class="pills">${FILL_RAND.map(v => `<label class="ck"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}</label>`).join('')}</div>
-      <div class="fdet"${fillDetails ? '' : ' hidden'}><p>A fill takes beats 3 and 4 without the kick, at the end of a phrase (a phrase is ${phraseLen()} bars, in Settings). It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}).</p><p>Click F on a fill bar of the piano roll to choose that bar's fill. Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
+      <div class="fdet"${fillDetails ? '' : ' hidden'}><p>A fill takes beats 3 and 4 without the kick, at the end of a phrase (a phrase is ${phraseLen()} bars). It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}).</p><p>Click F on a fill bar of the piano roll to choose that bar's fill. Busy motifs get sparser fills, simple ones denser fills, and the same fill never comes twice in a row.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}</p></div></div>`;
   }
   let fillLast = '2'; // the 'When' that On brings back
   // Beats and Fills are accordions; the app remembers which are open
@@ -4609,14 +4659,25 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     $('fillDet').setAttribute('aria-pressed', fillDetails);
     renderEnds();
   });
-  $('ends').addEventListener('change', e => {
-    if (e.target.id !== 'fillOn') return;
+  // the switch sits in the closed accordion's title: it never opens or closes it; with fills off it stays closed
+  $('fillOn').addEventListener('change', e => {
     pushHist();
     st.end = { fill: e.target.checked ? fillLast : '0' };
     renderEnds();
     regen(true);
-    say(e.target.checked ? 'Fills on.' : 'Fills off: every bar keeps the kick on all four beats.');
+    say(
+      e.target.checked ? 'Fills on. Open Fills to set them.' : 'Fills off: every bar keeps the kick on all four beats.'
+    );
   });
+  $('fillsAcc')
+    .querySelector('summary')
+    .addEventListener('click', e => {
+      if (e.target.closest('.sw')) return;
+      if (st.end.fill === '0') {
+        e.preventDefault();
+        say('Fills are off: turn them on to set them.');
+      }
+    });
   $('ends').addEventListener('click', e => {
     const per = e.target.closest('[data-endper] button');
     if (!per) return;
@@ -5363,11 +5424,28 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
   }
 
   // history (undo)
-  const hist = [];
+  const hist = [],
+    fut = []; // what Undo took back, for Redo (any new change clears it)
   function pushHist() {
     if (!song) return;
     hist.push({ st: clone(st), song: clone(song) });
     if (hist.length > 40) hist.shift();
+    fut.length = 0;
+  }
+  function redo() {
+    const h = fut.pop();
+    if (!h) {
+      say('Nothing to redo.');
+      return;
+    }
+    hist.push({ st: clone(st), song: clone(song) });
+    const m = st.mOct;
+    st = { ...h.st, mOct: m };
+    song = h.song;
+    toUI();
+    draw();
+    snap();
+    say('Forward again.');
   }
   function undo() {
     const h = hist.pop();
@@ -5375,6 +5453,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       say('Nothing to undo.');
       return;
     }
+    fut.push({ st: clone(st), song: clone(song) });
     const m = st.mOct;
     st = { ...h.st, mOct: m };
     song = h.song;
@@ -5637,6 +5716,16 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const e = st.energy ?? 2;
     $('energy').value = e;
     $('energyOut').textContent = ENERGY[e];
+    // a face that gets happier with the energy: flat mouth (Calm) to a wide open grin (Wild)
+    const mouth = [
+      '<path d="M8.5 15.5h7" stroke-linecap="round"/>',
+      '<path d="M8.5 15q3.5 1.6 7 0" stroke-linecap="round"/>',
+      '<path d="M8 14.5q4 3.5 8 0" stroke-linecap="round"/>',
+      '<path d="M7.5 14q4.5 5 9 0" stroke-linecap="round"/>',
+      '<path d="M7 13.5h10q-1 5.5-5 5.5t-5-5.5z" fill="currentColor" stroke-linejoin="round"/>'
+    ][e];
+    $('faceIco').innerHTML =
+      `<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1.2" fill="currentColor" stroke="none"/>${mouth}`;
     document.querySelector('.dicebox').style.setProperty('--eh', String(36 - 9 * e)); // orange (calm) to red (wild)
   }
   function simpleChaos() {
@@ -5724,6 +5813,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     }
   };
   $('undo').onclick = undo;
+  $('redo').onclick = redo;
   $('compact').setAttribute('aria-pressed', compact);
   $('compact').onclick = () => {
     compact = !compact;
@@ -6107,7 +6197,10 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
-      if (k === 'z') {
+      if ((k === 'z' && e.shiftKey) || k === 'y') {
+        e.preventDefault();
+        redo();
+      } else if (k === 'z') {
         e.preventDefault();
         undo();
       } else if (k === 'c' && !String(window.getSelection())) {
