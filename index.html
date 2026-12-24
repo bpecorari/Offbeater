@@ -1799,18 +1799,21 @@ input[type="range"] {
     // shape: low->high (classic), high->low (the two notes swapped), the same note twice,
     // or a step up to the next note of the lead scale (½ step above the root in Phrygian)
     let sh = cc(j, 'dh_shape');
+    // the mix gives the octave (up, down) and the 2nd (step up, step down) the same share
     if (sh === 'random')
       sh = pickW(R, [
-        ['up', 40],
-        ['down', 25],
-        ['same', 15],
-        ['step', 20]
+        ['up', 20],
+        ['down', 15],
+        ['step', 20],
+        ['stepdown', 15],
+        ['same', 15]
       ]);
     if (sh === 'updown') sh = R() < 0.6 ? 'up' : 'down';
     const up = cc(j, 'dh_end') === 'up' ? 1 : 0;
     if (sh === 'down') return { dh: { a: b, b: a, up } };
     if (sh === 'same') return { dh: { a, b: a, up } };
     if (sh === 'step') return { dh: { a, b: a + scaleStepUp(a), up } };
+    if (sh === 'stepdown') return { dh: { a: a + scaleStepUp(a), b: a, up } };
     return { dh: { a, b, up } };
   }
   function drawArt(R, j, x) {
@@ -3686,9 +3689,14 @@ input[type="range"] {
         (cc(j, 'dh_first') === 'note' ? 'note' : 'root') +
         ' + ' +
         { octave: 'octave', third: '3rd', seventh: '7th', fifth: '5th', random: 'random' }[cc(j, 'dh_second')] +
-        ({ down: ' · high→low', same: ' · same note', step: ' · step up', updown: ' · up/down', random: ' · mixed' }[
-          cc(j, 'dh_shape')
-        ] || '') +
+        ({
+          down: ' · high→low',
+          same: ' · same note',
+          step: ' · step up',
+          stepdown: ' · step down',
+          updown: ' · up/down',
+          random: ' · mixed'
+        }[cc(j, 'dh_shape')] || '') +
         (cc(j, 'dh_end') === 'up' ? ' ⤴' : '')
       );
     if (k === 'dive' || k === 'rise' || k === 'drop') {
@@ -4572,8 +4580,9 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
           ['down', 'High → low'],
           ['same', 'Same note twice'],
           ['step', 'Step up (next scale note)'],
+          ['stepdown', 'Step down (next scale note, then back)'],
           ['updown', 'Mix: low → high and high → low'],
-          ['random', 'Mix of all four']
+          ['random', 'Mix of all (octave and 2nd equally)']
         ]) +
         ccSelect(j, 'dh_end', 'Second note ending', [
           ['straight', 'Straight'],
@@ -4865,7 +4874,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       dh_first: pick(['root', 'note']),
       dh_second: pick(['octave', 'fifth', 'third', 'seventh', 'random']),
       dh_end: pick(['straight', 'up']),
-      dh_shape: pick(['up', 'down', 'same', 'step', 'random'])
+      dh_shape: pick(['up', 'down', 'same', 'step', 'stepdown', 'random'])
     }));
     st.end = { fill: pick(['1', '2', '2', '4', 'loop']) };
     st.seed = Math.floor(r() * 99999) + 1;
@@ -5594,7 +5603,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       dh_first: ['root', 'note'],
       dh_second: ['octave', 'fifth', 'third', 'seventh', 'random'],
       dh_end: ['straight', 'up'],
-      dh_shape: ['up', 'down', 'same', 'step', 'updown', 'random'],
+      dh_shape: ['up', 'down', 'same', 'step', 'stepdown', 'updown', 'random'],
       pos_dive: POS_OPTIONS.dive.map(([v]) => v),
       pos_rise: POS_OPTIONS.rise.map(([v]) => v),
       pos_drop: POS_OPTIONS.drop.map(([v]) => v),
