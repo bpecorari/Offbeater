@@ -49,7 +49,7 @@ The app needs no build. For checks while editing: `npm install`, then `npm run l
 
 ## Tests
 
-`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, turnarounds, phrases and Riff, accents, keyboard, saved lines, MIDI export (bend and legato, drag parts) and saved-data validation. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright).
+`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, turnarounds, phrases and Riff, accents, keyboard, locks, undo/redo, saved lines, MIDI export (bend and legato, drag parts, octave, bend resets) and saved-data validation. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright); it also runs the playback checks, which need real audio: a change while playing is heard from the next bar, with nothing doubled or left over, also for a BPM change.
 
 A golden check compares 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars, key, turnarounds, accents and Gravity rotated) and 8 MIDI files with `tests/golden.json`. It hashes only what is heard, so renames and refactors must keep it; after an intended musical change, rewrite it with `python3 tools/golden.py`.
 

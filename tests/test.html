@@ -284,6 +284,33 @@ function runChecks(){
   check('Undo and Redo walk back and forth through the lines',()=>{O.setState({mode:'simple'});const seed=()=>O.state.seed;
     click('#gen');const a=seed();click('#gen');const b=seed();click('#undo');const u=seed();click('#redo');const r=seed();click('#gen');click('#redo');const after=seed();
     return (u===a&&r===b&&after!==b)||`gen ${a},${b} undo ${u} redo ${r} after new change ${after}`});
+  check('Locked bars keep their notes when new lines are generated',()=>{O.setState({mode:'simple',locked:[]});const L=[false,true,false,false,true];O.setState({locked:L});
+    const keep=[1,4].map(b=>JSON.stringify(O.song.bars[b])),other=JSON.stringify(O.song.bars[2]);let moved=false;
+    for(let i=0;i<10;i++){click('#gen');if(JSON.stringify(O.song.bars[2])!==other)moved=true;const now=[1,4].map(b=>JSON.stringify(O.song.bars[b]));if(now.join()!==keep.join()){O.setState({locked:[]});return `locked bar changed after ${i+1} new lines`}}
+    O.setState({locked:[]});return moved||'the unlocked bar never changed'});
+  check('A new change clears Redo, and Undo keeps the last 40 steps',()=>{O.setState({mode:'simple'});
+    click('#gen');click('#gen');click('#undo');const back=O.state.seed;click('#gen');const fresh=O.state.seed;const redoOff=D.getElementById('redo').disabled;click('#redo');const still=O.state.seed===fresh;
+    for(let i=0;i<45;i++)click('#gen');let n=0;while(!D.getElementById('undo').disabled&&n<60){click('#undo');n++}
+    return (redoOff&&still&&n===40)||`redo off ${redoOff} (was ${back}), redo changed nothing ${still}, undo steps ${n} (want 40)`});
+  check('Saved setups: numbers out of range fall back, old keys map to a root, locks are cut to the bars',()=>{const S=O.sanitize,D0=O.sanitize({}),bad=[];
+    if(S({bpm:5}).bpm!==D0.bpm||S({bpm:999}).bpm!==D0.bpm||S({bpm:'x'}).bpm!==D0.bpm)bad.push('bpm');if(S({bpm:150}).bpm!==150)bad.push('bpm 150');
+    if(S({key:60}).key!==D0.key||S({key:-3}).key!==D0.key)bad.push('key out of range');const k3=S({key:3}).key;if(!(k3>=26&&k3<=39))bad.push('key 3 -> '+k3);if(S({key:30}).key!==30)bad.push('key 30');
+    if(S({seed:0}).seed!==D0.seed||S({seed:'a'}).seed!==D0.seed)bad.push('seed');if(S({mOct:9}).mOct!==0||S({mOct:2}).mOct!==2)bad.push('mOct');
+    if(S({bars:8,locked:Array(20).fill(1)}).locked.length!==8)bad.push('locked not cut');if(S({bars:12}).bars!==D0.bars)bad.push('bars');
+    return bad.length?bad.join(', '):true});
+  check('MIDI: the octave shifts every note by 12, bent notes return to center, no empty Glide track',()=>{
+    const parse=m=>{const tr=[];let i=14;const u32=k=>(m[k]<<24|m[k+1]<<16|m[k+2]<<8|m[k+3])>>>0;while(i<m.length){const len=u32(i+4),t=m.slice(i+8,i+8+len);let k=0,run=0,tick=0,name='';const ev=[];const vlq=()=>{let v=0,b;do{b=t[k++];v=(v<<7)|(b&127)}while(b&128);return v};
+      while(k<t.length){tick+=vlq();let st=t[k];if(st===0xFF){const ty=t[k+1];k+=2;const l=vlq();if(ty===3)name=String.fromCharCode(...t.slice(k,k+l));k+=l;continue}if(st&0x80){run=st;k++}else st=run;ev.push([tick,st&0xF0,t[k],t[k+1]]);k+=2}
+      tr.push({name,ev});i+=8+len}return tr.slice(1)};
+    O.setState({bars:16,mOct:0,ch:[[root(40),{k:'dive',w:60}],[root(100)],[root(60),{k:'octave',w:40}],[root(60),{k:'fifth',w:40}]],art:O.state.art.map(a=>({...a,root:{entry:'below',dist:'1',end:'up',freq:'always'}})),reese:1});
+    const notes=tr=>tr.flatMap(t=>t.ev.filter(e=>e[1]===0x90).map(e=>e[2])),a=parse(O.midi(false));O.setState({mOct:1});const b=parse(O.midi(false));O.setState({mOct:0});
+    const na=notes(a),nb=notes(b),bad=[];if(!na.length||na.length!==nb.length||na.some((p,i)=>nb[i]!==p+12))bad.push('octave shift');
+    a.forEach(t=>{let bentOn=false;for(const e of t.ev){if(e[1]===0xE0)bentOn=!(e[2]===0&&e[3]===64);if(e[1]===0x90&&bentOn&&!t.ev.some(x=>x[0]===e[0]&&x[1]===0xE0)){bad.push(t.name+': note starts with a stale bend');break}}
+      const lastPb=[...t.ev].reverse().find(e=>e[1]===0xE0);if(lastPb&&!(lastPb[2]===0&&lastPb[3]===64))bad.push(t.name+': ends bent')});
+    O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100)]],cc:[0,1,2,3].map(()=>({})),reese:0});const ev=O.events();const c=parse(O.midi(false));
+    if(!ev.dv.length&&c.some(t=>/^Glide/.test(t.name)))bad.push('empty Glide track exported');
+    return bad.length?bad.join('; '):true});
+  check('The page has no leftovers of removed or renamed features (WAV, Turnover)',()=>{const txt=D.documentElement.outerHTML;const hits=['WAV','.wav','Turnover','turnover'].filter(x=>txt.includes(x));return !hits.length||'found '+hits.join(', ')});
   check('Energy: letting go of the slider rolls the Simple controls; in Advanced it changes nothing',()=>{O.setState({mode:'simple',energy:2});const m0=JSON.stringify(O.state.macro);
     const el=D.getElementById('energy');let changed=false;for(let t=0;t<5&&!changed;t++){el.value=4;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));changed=JSON.stringify(O.state.macro)!==m0;el.value=2;el.dispatchEvent(new w.Event('input',{bubbles:true}));}
     O.setState({mode:'advanced'});const ch=JSON.stringify(O.state.ch);el.value=0;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));

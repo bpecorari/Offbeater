@@ -5398,7 +5398,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     fut.length = 0;
     histUI();
   }
-  // undo and redo bring the line back; preferences (MIDI octave, the Backing, the reese volume) stay as they are
   // preferences, not part of the line: undo, Reset and restoring a saved line all keep them as they are
   const PREF_KEYS = ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'reeseLvl'];
   const prefs = () => Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]));

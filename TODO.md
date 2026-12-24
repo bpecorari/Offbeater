@@ -41,6 +41,7 @@
 - Slides and ups land on the root or the 5th; whole-step scoops start on Mood notes; the octave drop falls to the 5th.
 - One random stream per bar and stage: turning turnarounds off (or any change in one bar) leaves the other bars as they were.
 - Bars: 8 or 16 (32 removed).
+- Tests (Dec 24): 76 checks; new ones for locks, redo/history cap, sanitize ranges, MIDI octave/bend resets/no empty Glide, no WAV/Turnover leftovers, and playback (tools/test.py: next-bar change, BPM change). Mutation run: 13 of 13 planted bugs caught.
 - MIDI for Ableton (Dec 24): no empty Glide track, no bend-range CCs (±12 is set on the synth), bend points only where the value changes (40% fewer) with flat runs kept and a 0 one tick before a note that starts bent, file names with the MIDI octave, README without empty glide lines.
 - WAV export removed: the zip has only the MIDI (Dec 24).
 - Phone layout removed: desktop browser only (Dec 24).
