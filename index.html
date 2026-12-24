@@ -10,6 +10,7 @@
 <style>
 :root {
   --turn: #ffb347;
+  --lock: #9fb0cc;
   color-scheme: dark;
   --bg: #141317;
   --dev: #1f1d23;
@@ -579,9 +580,11 @@ input {
 .hic.ph2 {
   color: #b9a7ff;
 }
-.hic.ph2:hover,
-.hic.ph2.on {
+.hic.ph2:hover {
   color: var(--acc);
+}
+.hic.ph2.on {
+  color: var(--lock);
 }
 .why.pop {
   position: absolute;
@@ -3050,7 +3053,9 @@ input[type="range"] {
       H = rows * (RH + gap + FH);
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('height', H);
-    let o = '';
+    // locked bars: grey-blue hatching (orange is for the selected bar)
+    let o =
+      '<defs><pattern id="lkHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--lock)" fill-opacity=".06"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--lock)" stroke-opacity=".22" stroke-width="2.5"/></pattern></defs>';
     const Y = p => (hi - p) * ph;
     for (let r = 0; r < rows; r++) {
       const y0 = r * (RH + gap + FH) + gap - 6,
@@ -3075,10 +3080,10 @@ input[type="range"] {
         o += `<rect data-bar="${b}" tabindex="0" role="button" aria-label="Bar ${b + 1}${tb ? ', fill' : ''}${sel ? ', selected' : ''}: Enter selects" x="${bx}" y="-24" width="${16 * sw}" height="${RH + 24}" fill="${sel ? 'rgba(255,107,74,.07)' : 'transparent'}" style="cursor:grab"/>`;
         if (tb)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="var(--turn)" opacity="${ekd === 'fill' ? 0.2 : 0.08}" pointer-events="none"/>`;
-        o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${lk || sel ? 'var(--acc)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}${tb && ekd !== 'fill' ? '<tspan font-weight="700"> e</tspan>' : ''}</text>`;
+        o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${sel ? 'var(--acc)' : lk ? 'var(--lock)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}${tb && ekd !== 'fill' ? '<tspan font-weight="700"> e</tspan>' : ''}</text>`;
         if (ekd === 'fill')
           o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="Choose the fill of bar ${b + 1}" class="fpick" transform="translate(${bx + 8 + 7 * String(b + 1).length},-21)" data-tip="Choose the fill of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">F▾</text></g>`;
-        o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${bx + (tb ? 48 : 22)},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--acc)' : 'none'}" stroke="${lk ? 'var(--acc)' : '#6d6773'}" stroke-width="1.6"/></g>`;
+        o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${bx + (tb ? 48 : 22)},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--lock)' : 'none'}" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/></g>`;
         o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${bx + (tb ? 68 : 42)},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
         o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${bx + (tb ? 88 : 62)},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
         // the phrase that ends in this bar gets a footer under its bars in this row: a bracket, its name,
@@ -3099,7 +3104,7 @@ input[type="range"] {
           o += `<g data-lp="${a}" tabindex="0" role="button" aria-label="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}" class="hic ph2${all ? ' on' : ''}" transform="translate(${cx + 22},${fy - 11})" data-tip="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}">${IC_LOCK2}</g>`;
         }
         if (lk)
-          o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="none" stroke="var(--acc)" stroke-width="1.5" rx="4" pointer-events="none"/>`;
+          o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="url(#lkHatch)" stroke="var(--lock)" stroke-opacity=".7" stroke-width="1.5" rx="4" pointer-events="none"/>`;
         if (sel || drop)
           o += `<rect x="${bx + 1}" y="1" width="${16 * sw - 2}" height="${RH - 2}" fill="none" stroke="${drop ? 'var(--dive)' : 'var(--acc)'}" stroke-width="2" stroke-dasharray="5 4" rx="4" pointer-events="none"/>`;
       }
