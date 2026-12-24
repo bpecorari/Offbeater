@@ -1477,6 +1477,7 @@ input[type="range"] {
 
   // chips: what can happen on each beat (NOTES = pitched options; their interval is relative to the root)
   const NOTES = [
+    ['second', 1, 'Minor 2nd', 'half step above'],
     ['octave', 12, 'Octave', 'octave'],
     ['fifth', 7, '5th', 'perfect 5th'],
     ['seventh', 10, 'Minor 7th', '7th'],
@@ -1503,9 +1504,21 @@ input[type="range"] {
     enumerable: true,
     get: () => (seventhIv() === 11 ? ['Major 7th', 'major 7th'] : ['Minor 7th', 'minor 7th'])
   });
+  // the 2nd is the next scale note above the root: ½ step in Phrygian and Phrygian dominant, 1 step in the minor scales
+  const secondIv = () => (SCALES[st.scale] || SCALES.phr)[1];
+  Object.defineProperty(CHIPS, 'second', {
+    enumerable: true,
+    get: () => (secondIv() === 1 ? ['Minor 2nd', 'half step above'] : ['Major 2nd', 'whole step above'])
+  });
   // interval of a note chip above the root, for the current scale
   const noteIv = k =>
-    k === 'third' ? thirdIv() : k === 'seventh' ? seventhIv() : (NOTES.find(n => n[0] === k) || [0, 0])[1];
+    k === 'third'
+      ? thirdIv()
+      : k === 'seventh'
+        ? seventhIv()
+        : k === 'second'
+          ? secondIv()
+          : (NOTES.find(n => n[0] === k) || [0, 0])[1];
   const ALL = ['root', ...NOTES.map(n => n[0]), 'dive', 'rise', 'double', 'drop', 'rest'];
   // the motif has no fills: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in Endings
   const COLS = [ALL, ALL, ALL, ALL];
@@ -1540,7 +1553,8 @@ input[type="range"] {
     4: 'third',
     15: 'third',
     16: 'third',
-    11: 'seventh'
+    11: 'seventh',
+    2: 'second'
   };
   // presets: motif chips per beat as [key, weight] plus the endings
   const presetChips = mot => mot.map(l => l.map(([k, w]) => ({ k, v: 0, w })));
@@ -1920,7 +1934,11 @@ input[type="range"] {
     return NOTE_KEYS.includes(k) ? noteIv(k) : 0;
   }
   const isRoot = x => x === 0 || (x && x.s !== undefined && !x.n);
-  const isTension = x => x === -1 || x === thirdIv() || (x && x.s !== undefined && (x.n === -1 || x.n === thirdIv()));
+  // tensions: the leading tone, the 3rd and the 2nd (they want to move on, two in a row sound unresolved)
+  const isTension = x => {
+    const t = v => v === -1 || v === thirdIv() || v === secondIv();
+    return t(x) || (x && x.s !== undefined && t(x.n));
+  };
   // judged on the pitch that really sounds (after effIv), not on the chip's nominal interval
   const soundIv = v => effIv(v, rootOf(st.key));
   const isHigher = x =>
@@ -2052,7 +2070,8 @@ input[type="range"] {
           pv = at(i - 1),
           nx = at(i + 1),
           j = i % 4;
-        if (isTension(x) && isTension(pv)) {
+        // two tensions in a row are swapped, but the same 2nd twice is fine
+        if (isTension(x) && isTension(pv) && !(x === secondIv() && pv === secondIv())) {
           ch = swap(i, 0, 'two tensions in a row', 'root') || ch;
           continue;
         }
@@ -3784,7 +3803,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       'Movement',
       'How often the line leaves the root',
       ['root only', 'a little', 'moves', 'busy'],
-      'Octave and 5th chips; the shapes of the Double hits (⚙ Shape)'
+      '2nd (½ or 1 step up), Octave and 5th chips; the shapes of the Double hits (⚙ Shape)'
     ],
     [
       'dh',
@@ -3831,21 +3850,24 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         if (c) c.w = Math.max(c.w, w);
         else l.push({ k, v, w });
       };
-    // movement: octave and 5th, then a double hit at the top
+    // movement: mostly the 2nd (½ or 1 step up, the sweetest move in psy), then octave and 5th
     if (m.mv >= 1) {
-      add(1, 'octave', 25);
-      add(2, 'octave', 20);
+      add(1, 'second', 25);
+      add(3, 'second', 15);
+      add(2, 'octave', 10);
     }
     if (m.mv >= 2) {
-      add(0, 'octave', 15);
-      add(1, 'octave', 35);
-      add(2, 'octave', 30);
-      add(2, 'fifth', 15);
-      add(3, 'fifth', 15);
+      add(1, 'second', 35);
+      add(2, 'second', 20);
+      add(3, 'second', 25);
+      add(1, 'octave', 15);
+      add(2, 'octave', 20);
+      add(3, 'fifth', 10);
     }
     if (m.mv >= 3) {
-      [0, 1, 2, 3].forEach(j => add(j, 'octave', 35));
-      [1, 2, 3].forEach(j => add(j, 'fifth', 25));
+      [0, 1, 2, 3].forEach(j => add(j, 'second', j ? 40 : 20));
+      [0, 1, 2, 3].forEach(j => add(j, 'octave', 15));
+      [1, 2, 3].forEach(j => add(j, 'fifth', 15));
       [1, 2, 3].forEach(j => {
         ch[j][0].w = 60;
       });
@@ -3879,7 +3901,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         { entry: 'below', dist: 'both' },
         { end: 'up' }
       ],
-      OTHER = ['octave', 'fifth', 'seventh', 'third', 'leading'];
+      OTHER = ['second', 'octave', 'fifth', 'seventh', 'third', 'leading'];
     if (m.sl === 1) [0, 1, 2, 3].forEach(j => set(j, 'root', KIND[j], 'rare'));
     if (m.sl === 2)
       [0, 1, 2, 3].forEach(j => {
@@ -4847,7 +4869,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const r = Math.random,
       pick = a => a[Math.floor(r() * a.length)],
       wt = () => 5 * Math.ceil(r() * 20);
-    const EXTRA = ['octave', 'fifth', 'seventh', 'third', 'leading', 'dive', 'rise', 'double', 'drop', 'rest'];
+    const EXTRA = ['second', 'second', 'octave', 'fifth', 'seventh', 'third', 'leading', 'dive', 'rise', 'double', 'drop', 'rest'];
     st.ch = [0, 1, 2, 3].map(j => {
       const l = [];
       if (r() < 0.8) l.push({ k: 'root', v: 0, w: 40 + 5 * Math.floor(r() * 13) });
@@ -4926,7 +4948,8 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
         if (victim) ch[j] = ch[j].filter(c => c !== victim);
       }
       const opts = [
-        ['octave', 35],
+        ['second', 35],
+        ['octave', 25],
         ['fifth', 25],
         ['seventh', 12],
         ['third', 12],

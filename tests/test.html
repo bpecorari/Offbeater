@@ -74,6 +74,8 @@ function run(){
   check('Double hit shapes: down swaps the notes, same repeats, step goes to the next scale note',()=>{const bad=[],dh=sh=>{O.setState({scale:'phr',variation:0,ch:[[root(100)],[root(100)],[root(100)],[{k:'double',v:0,w:100}]],cc:[{},{},{},{dh_shape:sh,dh_second:'octave'}],end:{fill:'0'}});return O.generate({seed:5}).bars[0][3].dh};
     const u=dh('up'),d=dh('down'),s=dh('same'),t=dh('step');if(!(u.a===0&&u.b===12))bad.push('up '+JSON.stringify(u));if(!(d.a===12&&d.b===0))bad.push('down '+JSON.stringify(d));if(!(s.a===0&&s.b===0))bad.push('same '+JSON.stringify(s));if(!(t.a===0&&t.b===1))bad.push('step '+JSON.stringify(t));
     O.setState({scale:'hm'});const t2=O.generate({seed:5}).bars[0][3].dh;if(t2.b!==2)bad.push('step in harmonic minor '+t2.b);O.setState({scale:'phr'});return bad.length?bad.join('; '):true});
+  check('The 2nd follows the lead scale: ½ step in Phrygian, 1 step in harmonic minor',()=>{const iv=sc=>{O.setState({scale:sc,variation:0,ch:[[root(100)],[{k:'second',v:0,w:100}],[root(100)],[root(100)]],cc:[{},{},{},{}],end:{fill:'0'}});return O.generate({seed:3}).bars[0][1]};
+    const a=iv('phr'),b=iv('hm');O.setState({scale:'phr'});return (a===1&&b===2)||a+' / '+b});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
