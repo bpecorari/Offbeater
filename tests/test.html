@@ -36,7 +36,7 @@ document.getElementById('app').addEventListener('load',()=>goldP.then(()=>setTim
 document.getElementById('app').src='../index.html';
 function run(){
   let w;try{w=document.getElementById('app').contentWindow;if(!w.offbeater)throw new Error('offbeater API not found')}catch(e){document.getElementById('sum').textContent='Could not reach the app: '+e.message+' (serve the folder over http).';return}
-  const O=w.offbeater,root=c=>({k:'root',v:0,w:c});
+  const O=w.offbeater,root=c=>({k:'root',w:c});
   const empty=[[],[],[],[]];
   // ---- golden snapshot: the exact lines for fixed seeds and settings (MIDI events hashed, so a refactor that
   // changes the internal beat format still has to give the same music). After an intended musical change, open
@@ -64,7 +64,7 @@ function run(){
     return g.bars.every(b=>b.slice(0,4).every(x=>x===0)&&b[4].every(a=>!a))||'found non-root beats'});
 
   check('Rules: no forbidden combinations in 150 lines',()=>{
-    O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',v:0,w:30},{k:'third',v:0,w:30},{k:'octave',v:0,w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'})),rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},variation:2});
+    O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',w:30},{k:'third',w:30},{k:'octave',w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'})),rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1}});
     let bad=0;for(let s=1;s<=150;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
       for(let i=0;i<q.length;i++){const x=q[i],pv=q[(i-1+q.length)%q.length],nx=q[(i+1)%q.length],t=y=>y===-1||y===3;
         if((x===-1&&!higher(nx)&&!(nx===0||(nx&&nx.s!==undefined&&!nx.n)))||(x===3&&pv===0)||(t(x)&&t(pv)))bad++}}
@@ -75,7 +75,7 @@ function run(){
     O.setState({rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1}});return n>0||'expected some low 3rds after the root'});
 
   check('Fixed-position dive only plays on phrase starts',()=>{
-    O.setState({ch:[[root(100),{k:'dive',v:0,w:100}],[],[],[]],cc:[{pos_dive:'start'},{},{},{}],end:{fill:'0'},variation:0});
+    O.setState({ch:[[root(100),{k:'dive',w:100}],[],[],[]],cc:[{pos_dive:'start'},{},{},{}],end:{fill:'0'}});
     const pat=O.generate({seed:3}).bars.map(b=>b[0]&&b[0].d?'D':'.').join('');return pat==='D...D...D...D...'||pat});
 
   check('Fills land on the last bar of every 16 bars, or every 2 bars',()=>{
@@ -93,69 +93,66 @@ function run(){
     const bad=[];if(!a.every(v=>v===100))bad.push('off not flat');if(new Set(b).size<4||b.some(v=>v<60||v>127))bad.push('groove '+Math.min(...b)+'-'+Math.max(...b));
     for(const part of ['pl','cp']){const m=O.midiPart(part),ntr=m[10]<<8|m[11];if(ntr!==2)bad.push(part+': '+ntr+' tracks')}
     return bad.length?bad.join(', '):true});
-  check('Double hit shapes: down swaps the notes, same repeats, step goes to the next scale note',()=>{const bad=[],dh=sh=>{O.setState({scale:'phr',variation:0,ch:[[root(100)],[root(100)],[root(100)],[{k:'double',v:0,w:100}]],cc:[{},{},{},{dh_shape:sh,dh_second:'octave'}],end:{fill:'0'}});return O.generate({seed:5}).bars[0][3].dh};
+  check('Double hit shapes: down swaps the notes, same repeats, step goes to the next scale note',()=>{const bad=[],dh=sh=>{O.setState({scale:'phr',ch:[[root(100)],[root(100)],[root(100)],[{k:'double',w:100}]],cc:[{},{},{},{dh_shape:sh,dh_second:'octave'}],end:{fill:'0'}});return O.generate({seed:5}).bars[0][3].dh};
     const sd=dh('stepdown'),u=dh('up'),d=dh('down'),s=dh('same'),t=dh('step');if(!(sd.a===1&&sd.b===0))bad.push('stepdown '+JSON.stringify(sd));if(!(u.a===0&&u.b===12))bad.push('up '+JSON.stringify(u));if(!(d.a===12&&d.b===0))bad.push('down '+JSON.stringify(d));if(!(s.a===0&&s.b===0))bad.push('same '+JSON.stringify(s));if(!(t.a===0&&t.b===1))bad.push('step '+JSON.stringify(t));
     O.setState({scale:'hm'});const t2=O.generate({seed:5}).bars[0][3].dh;if(t2.b!==2)bad.push('step in harmonic minor '+t2.b);O.setState({scale:'phr'});return bad.length?bad.join('; '):true});
-  check('The 2nd follows the lead scale: ½ step in Phrygian, 1 step in harmonic minor',()=>{const iv=sc=>{O.setState({scale:sc,variation:0,ch:[[root(100)],[{k:'second',v:0,w:100}],[root(100)],[root(100)]],cc:[{},{},{},{}],end:{fill:'0'}});return O.generate({seed:3}).bars[0][1]};
+  check('The 2nd follows the lead scale: ½ step in Phrygian, 1 step in harmonic minor',()=>{const iv=sc=>{O.setState({scale:sc,ch:[[root(100)],[{k:'second',w:100}],[root(100)],[root(100)]],cc:[{},{},{},{}],end:{fill:'0'}});return O.generate({seed:3}).bars[0][1]};
     const a=iv('phr'),b=iv('hm');O.setState({scale:'phr'});return (a===1&&b===2)||a+' / '+b});
-  check('Stay close to the root: big leaps (the 5th) thin out, the octave stays free',()=>{const share=(g,k,iv)=>{O.setState({gravity:g,variation:2,rr:{lead:1,tens:1,third:1,rep:0,slide:1},scale:'phr',ch:[0,1,2,3].map(()=>[{k:'root',v:0,w:50},{k,v:0,w:50}]),end:{fill:'0'}});let o=0,n=0;for(let sd=1;sd<=40;sd++)O.generate({seed:sd}).bars.forEach(b=>b.slice(0,4).forEach(x=>{if(x===iv)o++;n++}));return o/n};
+  check('Stay close to the root: big leaps (the 5th) thin out, the octave stays free',()=>{const share=(g,k,iv)=>{O.setState({gravity:g,rr:{lead:1,tens:1,third:1,rep:0,slide:1},scale:'phr',ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k,w:50}]),end:{fill:'0'}});let o=0,n=0;for(let sd=1;sd<=40;sd++)O.generate({seed:sd}).bars.forEach(b=>b.slice(0,4).forEach(x=>{if(x===iv)o++;n++}));return o/n};
     // medium and strong share the same limit of notes on top, so any difference between them is the pull alone
-    const f0=share(0,'fifth',7),f2=share(2,'fifth',7),f3=share(3,'fifth',7),o2=share(2,'octave',12),o3=share(3,'octave',12);O.setState({gravity:0,rr:{lead:1,tens:1,third:1,rep:1,slide:1},variation:0});
+    const f0=share(0,'fifth',7),f2=share(2,'fifth',7),f3=share(3,'fifth',7),o2=share(2,'octave',12),o3=share(3,'octave',12);O.setState({gravity:0,rr:{lead:1,tens:1,third:1,rep:1,slide:1}});
     return (f2<f0*0.8&&f3<f2&&Math.abs(o3-o2)<0.03)||`5th ${f0.toFixed(2)}/${f2.toFixed(2)}/${f3.toFixed(2)}, octave ${o2.toFixed(2)}/${o3.toFixed(2)}`});
-  check('Gravity medium: at most 2 notes on top in a row, never the same top note twice',()=>{O.setState({gravity:2,variation:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',v:0,w:80},{k:'fifth',v:0,w:40},{k:'root',v:0,w:10},{k:'second',v:0,w:10}]),end:{fill:'0'},locked:[]});
+  check('Gravity medium: at most 2 notes on top in a row, never the same top note twice',()=>{O.setState({gravity:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'fifth',w:40},{k:'root',w:10},{k:'second',w:10}]),end:{fill:'0'},locked:[]});
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let bad=0;
     for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const a=q[i],b=q[(i-1+q.length)%q.length],c=q[(i-2+q.length)%q.length];if(top(a)&&top(b)&&(top(c)||JSON.stringify(a)===JSON.stringify(b)))bad++}}
-    O.setState({gravity:0,variation:0});return bad===0||bad+' violations'});
-  check('Gravity light allows 3 notes on top in a row but never 4',()=>{O.setState({gravity:1,variation:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',v:0,w:80},{k:'fifth',v:0,w:80},{k:'root',v:0,w:10}]),end:{fill:'0'},locked:[]});
+    O.setState({gravity:0});return bad===0||bad+' violations'});
+  check('Gravity light allows 3 notes on top in a row but never 4',()=>{O.setState({gravity:1,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'fifth',w:80},{k:'root',w:10}]),end:{fill:'0'},locked:[]});
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let four=0,three=0;
     for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const t=n=>top(q[(i-n+q.length)%q.length]);if(t(0)&&t(1)&&t(2)){three++;if(t(3))four++}}}
-    O.setState({gravity:0,variation:0});return (four===0&&three>0)||`${four} runs of 4, ${three} runs of 3`});
-  check('The same note (other than the root) never 3 times in a row',()=>{O.setState({gravity:0,variation:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},scale:'phr',ch:[0,1,2,3].map(()=>[{k:'second',v:0,w:90},{k:'root',v:0,w:10},{k:'double',v:0,w:30}]),cc:[0,1,2,3].map(()=>({dh_first:'note',dh_second:'second'})),end:{fill:'0'},locked:[]});
+    O.setState({gravity:0});return (four===0&&three>0)||`${four} runs of 4, ${three} runs of 3`});
+  check('The same note (other than the root) never 3 times in a row',()=>{O.setState({gravity:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},scale:'phr',ch:[0,1,2,3].map(()=>[{k:'second',w:90},{k:'root',w:10},{k:'double',w:30}]),cc:[0,1,2,3].map(()=>({dh_first:'note',dh_second:'second'})),end:{fill:'0'},locked:[]});
     const sn=x=>typeof x==='number'?x:x&&x.dh?x.dh.a:null;let bad=0,two=0;
     for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const a=sn(q[i]),b=sn(q[(i-1+q.length)%q.length]),c=sn(q[(i-2+q.length)%q.length]);if(a&&a===b){two++;if(a===c)bad++}}}
-    O.setState({variation:0,ch:null});return (bad===0&&two>0)||`${bad} runs of 3 (${two} of 2)`});
-  check('Each musical rule can be turned off on its own',()=>{const base={gravity:0,variation:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},scale:'phr',ch:[0,1,2,3].map(()=>[{k:'second',v:0,w:90},{k:'root',v:0,w:10}]),end:{fill:'0'},locked:[]};
+    O.setState({ch:null});return (bad===0&&two>0)||`${bad} runs of 3 (${two} of 2)`});
+  check('Each musical rule can be turned off on its own',()=>{const base={gravity:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},scale:'phr',ch:[0,1,2,3].map(()=>[{k:'second',w:90},{k:'root',w:10}]),end:{fill:'0'},locked:[]};
     const runs=rr=>{O.setState({...base,rr});let n=0;for(let sd=1;sd<=30;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=2;i<q.length;i++)if(q[i]===1&&q[i-1]===1&&q[i-2]===1)n++}return n};
-    const on=runs({lead:1,tens:1,third:1,rep:1,slide:1}),off=runs({lead:1,tens:1,third:1,rep:0,slide:1});O.setState({variation:0,rr:{lead:1,tens:1,third:1,rep:1,slide:1}});
+    const on=runs({lead:1,tens:1,third:1,rep:1,slide:1}),off=runs({lead:1,tens:1,third:1,rep:0,slide:1});O.setState({rr:{lead:1,tens:1,third:1,rep:1,slide:1}});
     return (on===0&&off>0)||`runs of three 2nds: rule on ${on}, off ${off}`});
-  check('Notes on top stay limited even when the redraw lands on a high 3rd',()=>{O.setState({gravity:2,variation:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},keepLow:0,key:28,ch:[0,1,2,3].map(()=>[{k:'octave',v:0,w:80},{k:'third',v:0,w:80},{k:'root',v:0,w:5}]),cc:[0,1,2,3].map(()=>({third_reg:'random'})),end:{fill:'0'},locked:[]});
+  check('Notes on top stay limited even when the redraw lands on a high 3rd',()=>{O.setState({gravity:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},keepLow:0,key:28,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'third',w:80},{k:'root',w:5}]),cc:[0,1,2,3].map(()=>({third_reg:'random'})),end:{fill:'0'},locked:[]});
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let bad=0;
     for(let sd=1;sd<=60;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const t=n=>top(q[(i-n+q.length)%q.length]);if(t(0)&&t(1)&&t(2))bad++}}
-    O.setState({gravity:0,variation:0,keepLow:1});return bad===0||bad+' runs of 3 on top'});
-  check('Each Range rule has its own switch: Keep low off plays nothing below the root, Gravity off allows runs on top',()=>{O.setState({gravity:0,keepLow:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:0,slide:1},key:36,variation:2,ch:[0,1,2,3].map(()=>[{k:'fifth',v:0,w:90},{k:'root',v:0,w:10}]),end:{fill:'0'},locked:[]});
+    O.setState({gravity:0,keepLow:1});return bad===0||bad+' runs of 3 on top'});
+  check('Each Range rule has its own switch: Keep low off plays nothing below the root, Gravity off allows runs on top',()=>{O.setState({gravity:0,keepLow:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:0,slide:1},key:36,ch:[0,1,2,3].map(()=>[{k:'fifth',w:90},{k:'root',w:10}]),end:{fill:'0'},locked:[]});
     const below=()=>{const sg=O.generate({seed:5});return O.events(sg).pl.filter(n=>n.p<sg.root).length};
     let runs=0;for(let sd=1;sd<=20;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));q.forEach((x,i)=>{if(x===7&&q[i-1]===7&&q[i-2]===7)runs++})}
     const offLow=below();O.setState({keepLow:1});const onLow=below();
-    O.setState({gravity:0,key:32,variation:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1}});return (offLow===0&&onLow>0&&runs>0)||`notes below the root: rules off ${offLow}, on ${onLow}; runs of three 5ths ${runs}`});
+    O.setState({gravity:0,key:32,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1}});return (offLow===0&&onLow>0&&runs>0)||`notes below the root: rules off ${offLow}, on ${onLow}; runs of three 5ths ${runs}`});
   check('Vary the double hits: none is the same as a double hit within 2 beats before it (and turning it off allows it)',()=>{
-    const run=dhvar=>{O.setState({gravity:0,variation:2,rr:{lead:1,tens:1,dhvar,rep:1,slide:1},ch:[0,1,2,3].map(()=>[{k:'double',v:0,w:80},{k:'root',v:0,w:20}]),cc:[0,1,2,3].map(()=>({dh_second:'octave',dh_shape:'up'})),end:{fill:'0'},locked:[]});
+    const run=dhvar=>{O.setState({gravity:0,rr:{lead:1,tens:1,dhvar,rep:1,slide:1},ch:[0,1,2,3].map(()=>[{k:'double',w:80},{k:'root',w:20}]),cc:[0,1,2,3].map(()=>({dh_second:'octave',dh_shape:'up'})),end:{fill:'0'},locked:[]});
       let same=0,n=0;for(let sd=1;sd<=20;sd++){let last=null,li=-9;O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4)).forEach((x,i)=>{if(x&&x.dh){n++;if(last&&i-li<=2&&last.a===x.dh.a&&last.b===x.dh.b)same++;last=x.dh;li=i}})}return [same,n]};
-    const [on,n]=run(1),[off]=run(0);O.setState({variation:0,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1}});
+    const [on,n]=run(1),[off]=run(0);O.setState({rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1}});
     return (on===0&&n>50&&off>0)||`repeats with the rule ${on} of ${n}, without ${off}`});
   check('Density: rests only on beats 2-4, on plain notes, never two in a row, more with each level',()=>{const per=[],bad=[];try{
-    for(const dn of [0,1,2,3]){O.setState({mode:'simple',macro:{mv:2,gr:2,dn,dh:1,col:1,sl:1,dv:1},variation:2});const el=w.document.querySelector('[data-mac=dn]');el.value=dn;el.dispatchEvent(new w.Event('change',{bubbles:true}));
+    for(const dn of [0,1,2,3]){O.setState({mode:'simple',macro:{mv:2,dn,dh:1,col:1,sl:1,dv:1}});const el=w.document.querySelector('[data-mac=dn]');el.value=dn;el.dispatchEvent(new w.Event('change',{bubbles:true}));
       let r=0,bars=0;for(let sd=1;sd<=30;sd++){const sg=O.generate({seed:sd});bars+=sg.bars.length;const q=sg.bars.flatMap(b=>b.slice(0,4));
         q.forEach((x,i)=>{if(x!=='rest')return;r++;if(i%4===0)bad.push('beat 1');if(q[i-1]==='rest'||q[i+1]==='rest')bad.push('two in a row');if(q[i-1]===-1)bad.push('after a Leading tone')})}
       per.push(r/bars)}
-    }finally{O.setState({mode:'advanced',gravity:0,variation:0})}
+    }finally{O.setState({mode:'advanced',gravity:0})}
     return (!bad.length&&per[0]===0&&per[1]<per[2]&&per[2]<per[3]&&per[3]>0.6)||`${bad.slice(0,3).join(', ')} rests per bar ${per.map(x=>x.toFixed(2)).join('/')}`});
   check('Lead scale adapts the 2nd, the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t2,t,s7] of [['phr',1,3,10],['phrdom',1,4,10],['hm',2,3,11],['nm',2,3,10]]){O.setState({scale:sc});const x=O.scale();if(x.second!==t2||x.third!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
 
-  check('Old saved settings (Portuguese keys) are migrated',()=>{
-    const s=O.sanitize({corpo:0,viraEvery:'8',ch:[[{k:'tonica',v:0,w:80}],[{k:'escura',v:1,w:40}],[],[]],cc:[{esc_alt:'alta',pos_mergulho:'ini'},{},{},{}],art:[{tonica:{ent:'cima',fim:'reto',dist:'ambos',freq:'as'}},{},{},{}],pool:['mergulho']});
-    return (s.body===0&&!s.ch.flat().some(c=>c.v)&&s.ch[0][0].k==='root'&&s.cc[0].third_reg==='high'&&s.cc[0].pos_dive==='start'&&s.art[0].root.entry==='above'&&!s.pool.includes('longdive')&&s.pool.length===11)||JSON.stringify(s)});
 
   check('MIDI export builds a valid file',()=>{const m=O.midi(false);return (m[0]===0x4D&&m[1]===0x54&&m[2]===0x68&&m[3]===0x64)||'bad header'});
 
-  check('Same seed and settings give the same line',()=>{O.setState({ch:[[root(60),{k:'octave',v:0,w:40}],[root(100)],[root(100)],[root(100)]],variation:2});
+  check('Same seed and settings give the same line',()=>{O.setState({ch:[[root(60),{k:'octave',w:40}],[root(100)],[root(100)],[root(100)]]});
     return JSON.stringify(O.generate({seed:9}).bars)===JSON.stringify(O.generate({seed:9}).bars)||'not deterministic'});
 
   // ---- lead scales: 3rd and 7th chips and the Double hit follow the scale ----
   check('3rd, 7th and Double hit notes follow each lead scale',()=>{const bad=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){
-      O.setState({scale:sc,key:30,variation:2,rr:{lead:0,tens:0,third:0,dhvar:0,rep:0,slide:0},ch:[[{k:'third',v:0,w:100}],[{k:'seventh',v:0,w:100}],[{k:'double',v:0,w:100}],[{k:'double',v:0,w:100}]],cc:[{third_reg:'random'},{},{dh_second:'random'},{dh_second:'third'}]});
+      O.setState({scale:sc,key:30,rr:{lead:0,tens:0,third:0,dhvar:0,rep:0,slide:0},ch:[[{k:'third',w:100}],[{k:'seventh',w:100}],[{k:'double',w:100}],[{k:'double',w:100}]],cc:[{third_reg:'random'},{},{dh_second:'random'},{dh_second:'third'}]});
       for(let i=1;i<=20;i++){const g=O.generate({seed:i});g.bars.forEach(b=>{
         if(b[0]!==t&&b[0]!==t+12&&!(b[0]&&b[0].s))bad.push(sc+' 3rd='+JSON.stringify(b[0]));
         if(b[1]!==s7&&!(b[1]&&b[1].s))bad.push(sc+' 7th='+JSON.stringify(b[1]));
@@ -166,7 +163,7 @@ function run(){
   // ---- musical rules in every key, judged on the pitch that sounds (5th/7th drop an octave in high keys with Keep low on) ----
   check('Musical rules hold in every key, Keep low on and off',()=>{let bad=[];
     for(const keepLow of [1,0])for(let key=26;key<=39;key++){
-      O.setState({key,keepLow,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},scale:'phr',variation:2,ch:[0,1,2,3].map(()=>[root(40),{k:'leading',v:0,w:40},{k:'fifth',v:0,w:30},{k:'seventh',v:0,w:30},{k:'third',v:0,w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'}))});
+      O.setState({key,keepLow,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},scale:'phr',ch:[0,1,2,3].map(()=>[root(40),{k:'leading',w:40},{k:'fifth',w:30},{k:'seventh',w:30},{k:'third',w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'}))});
       const sound=v=>keepLow&&key>=34&&v>=7&&v<12?v-12:v;
       const high=y=>(typeof y==='number'&&sound(y)>=7)||(y&&(y.drop||(y.dh&&Math.max(sound(y.dh.a),sound(y.dh.b))>=7)||(y.s!==undefined&&sound(y.n||0)>=7)||y.fill))||y==='skip';
       for(let s=1;s<=15;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
@@ -197,7 +194,7 @@ function run(){
     click('#barsSeg button[data-v="8"]');click('#pst');
     const s=O.song;return (s.bars.length===8&&s.bars.every(Boolean)&&D.getElementById('why').hidden)||`bars ${s.bars.length}, holes ${s.bars.some(b=>!b)}`});
 
-  check('Phrase echo: the second half of each phrase mostly repeats the first',()=>{O.setState({mode:'advanced',phrase:4,gravity:0,ch:[0,1,2,3].map(()=>[root(40),{k:'second',v:0,w:30},{k:'octave',v:0,w:30}]),end:{fill:'0'},locked:[]});
+  check('Phrase echo: the second half of each phrase mostly repeats the first',()=>{O.setState({mode:'advanced',phrase:4,gravity:0,ch:[0,1,2,3].map(()=>[root(40),{k:'second',w:30},{k:'octave',w:30}]),end:{fill:'0'},locked:[]});
     let same=0,tot=0,first=0,ftot=0;for(let sd=1;sd<=40;sd++){const B=O.generate({seed:sd}).bars;B.forEach((bar,b)=>{for(let j=0;j<4;j++){if(b%4>=2){tot++;if(JSON.stringify(bar[j])===JSON.stringify(B[b-2][j]))same++}else if(b%4===1){ftot++;if(JSON.stringify(bar[j])===JSON.stringify(B[b-1][j]))first++}}})}
     return (same/tot>0.65&&first/ftot<0.6)||`echo ${(same/tot).toFixed(2)}, first half ${(first/ftot).toFixed(2)}`});
   check('Simple dives are drawn: never in two bars in a row, more at phrase starts, and the dive + rise pair still happens',()=>{O.setState({mode:'simple',phrase:4});const el=D.querySelector('[data-mac=dv]');el.value=3;el.dispatchEvent(new w.Event('change',{bubbles:true}));
@@ -206,10 +203,10 @@ function run(){
   check('Fill energy: Soft favours soft fills, Strong the strong ones',()=>{const S={silence:1,gap:1,walk:1,callresp:1,eighths:2,gallop:2,triplets:2,octaveup:2,roll:3,stutter:3,stairs:3};
     const share=fe=>{O.setState({fillEnergy:fe,end:{fill:'2'},pool:Object.keys(S),ch:[0,1,2,3].map(()=>[root(100)])});let st=0,n=0;for(let sd=1;sd<=30;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[2]&&b[2].fill){n++;if(S[b[2].fill]===3)st++}});return st/n};
     const soft=share('soft'),strong=share('strong');O.setState({fillEnergy:'mixed',end:{fill:'8'}});return (strong>soft*3)||`strong share: soft ${soft.toFixed(2)}, strong ${strong.toFixed(2)}`});
-  check('Harmonic minor in high keys: a 7th that sounds as the Leading tone follows its rules',()=>{O.setState({mode:'advanced',scale:'hm',key:36,keepLow:1,gravity:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},ch:[[root(100)],[root(30),{k:'seventh',v:0,w:70}],[{k:'second',v:0,w:60},{k:'third',v:0,w:40}],[root(50),{k:'second',v:0,w:50}]],cc:[{},{},{third_reg:'low'},{}],end:{fill:'0'},locked:[]});
+  check('Harmonic minor in high keys: a 7th that sounds as the Leading tone follows its rules',()=>{O.setState({mode:'advanced',scale:'hm',key:36,keepLow:1,gravity:0,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},ch:[[root(100)],[root(30),{k:'seventh',w:70}],[{k:'second',w:60},{k:'third',w:40}],[root(50),{k:'second',w:50}]],cc:[{},{},{third_reg:'low'},{}],end:{fill:'0'},locked:[]});
     let bad=0;for(let sd=1;sd<=30;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));q.forEach((x,i)=>{const nx=q[(i+1)%q.length];if(x===11&&(nx===2||nx===3))bad++})}
     O.setState({scale:'phr',key:32,cc:[{},{},{},{}]});return bad===0||bad+' 7ths (sounding as the Leading tone) went to the 2nd or a low 3rd'});
-  check('Re-rolling bars keeps every rule at their borders (double hits, repeats, dives, fills)',()=>{O.setState({mode:'advanced',gravity:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},ch:[[root(60),{k:'double',v:0,w:40}],[{k:'second',v:0,w:50},{k:'double',v:0,w:50}],[root(30),{k:'octave',v:0,w:40},{k:'double',v:0,w:30}],[{k:'double',v:0,w:60},{k:'leading',v:0,w:40}]],end:{fill:'2'},pool:['roll','gap','walk'],locked:[],bars:16});
+  check('Re-rolling bars keeps every rule at their borders (double hits, repeats, dives, fills)',()=>{O.setState({mode:'advanced',gravity:2,rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1},ch:[[root(60),{k:'double',w:40}],[{k:'second',w:50},{k:'double',w:50}],[root(30),{k:'octave',w:40},{k:'double',w:30}],[{k:'double',w:60},{k:'leading',w:40}]],end:{fill:'2'},pool:['roll','gap','walk'],locked:[],bars:16});
     const sel=b=>D.querySelector(`svg [data-bar="${b}"]`).dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true})),key=k=>D.body.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true}));
     const sn=x=>typeof x==='number'?x:x&&x.dh?x.dh.a:null;let bad=[];
     for(let i=0;i<64;i++){const b=(i*7)%16;sel(b);key('r');sel(b);const q=O.song.bars.flatMap(x=>x.slice(0,4));let last=null;
@@ -236,7 +233,7 @@ function run(){
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
   check('Experimental synths: every note is in the lead scale, above the bass, and the same seed gives the same parts',()=>{
-    const bad=[];for(const sc of ['phr','phrdom','hm','nm'])for(const mode of ['follow','free']){O.setState({scale:sc,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',v:0,w:50},{k:'fifth',v:0,w:30},{k:'seventh',v:0,w:20},{k:'third',v:0,w:20}])});
+    const bad=[];for(const sc of ['phr','phrdom','hm','nm'])for(const mode of ['follow','free']){O.setState({scale:sc,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
       const sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.scaleSet(),ok=p=>SC.includes(((p-sg.root)%12+12)%12);
       const notes=[...ev.pluck.map(n=>n.p),...ev.acid.map(n=>n.p)];
       if(!ev.pluck.length||!ev.acid.length)bad.push(sc+'/'+mode+': empty layer');
@@ -250,9 +247,9 @@ function run(){
 
   check('Simple mode: the five controls sit side by side in a grid',()=>{O.setState({mode:'simple'});const el=D.getElementById('simple'),ok=w.getComputedStyle(el).display==='grid';O.setState({mode:'advanced'});return ok||'Simple controls are not laid out as a grid'});
 
-  check('Simple mode: the "chips from outside" note does not squeeze the cards',()=>{O.setState({mode:'simple',macro:{mv:1,dh:1,col:1,sl:1,dv:1,tn:2}});
+  check('Simple mode: the "chips from outside" note does not squeeze the cards',()=>{O.setState({mode:'simple',macro:{mv:1,dh:1,col:1,sl:1,dv:1}});
     D.querySelector('[data-mac="mv"]').dispatchEvent(new w.Event('change',{bubbles:true}));const wd=()=>Math.round(D.querySelector('.mac').getBoundingClientRect().width);const a=wd(),n1=D.getElementById('simpleNote').hidden;
-    const s=O.state;s.ch[0]=[...s.ch[0],{k:'fifth',v:0,w:33}];O.setState({ch:s.ch});const b=wd(),n2=D.getElementById('simpleNote').hidden;O.setState({mode:'advanced'});
+    const s=O.state;s.ch[0]=[...s.ch[0],{k:'fifth',w:33}];O.setState({ch:s.ch});const b=wd(),n2=D.getElementById('simpleNote').hidden;O.setState({mode:'advanced'});
     return (n1&&!n2&&a===b)||`note ${n1}/${n2}, width ${a} -> ${b}`});
 
   check('Phrase icons follow the phrase length',()=>{const n=ph=>{O.setState({phrase:ph,bars:16});return D.querySelectorAll('#svg [data-rp]').length};const a=n(8),b=n(2),c=n(4);return (a===2&&b===8&&c===4)||[a,b,c].join(',')});
@@ -261,7 +258,7 @@ function run(){
 
   // ---- MIDI file ----
   check('MIDI: header, pitch bend range ±12, event order and length',()=>{
-    O.setState({bars:16,ch:[[root(60),{k:'dive',v:0,w:40}],[root(100)],[root(100)],[root(60),{k:'octave',v:0,w:40}]],art:O.state.art.map(a=>({...a,root:{entry:'below',dist:'1',end:'up',freq:'always'}})),body:1});
+    O.setState({bars:16,ch:[[root(60),{k:'dive',w:40}],[root(100)],[root(100)],[root(60),{k:'octave',w:40}]],art:O.state.art.map(a=>({...a,root:{entry:'below',dist:'1',end:'up',freq:'always'}})),body:1});
     const m=O.midi(false),u32=i=>(m[i]<<24|m[i+1]<<16|m[i+2]<<8|m[i+3])>>>0,str=i=>String.fromCharCode(m[i],m[i+1],m[i+2],m[i+3]);
     if(str(0)!=='MThd'||u32(4)!==6)return 'bad header';
     const fmt=m[8]<<8|m[9],ntr=m[10]<<8|m[11],tpb=m[12]<<8|m[13];if(fmt!==1||tpb!==480)return `format ${fmt}, ticks ${tpb}`;
@@ -281,8 +278,6 @@ function run(){
     const g=O.song;const bad=JSON.parse(JSON.stringify(g));bad.bars[0][1]=null;const bad2=JSON.parse(JSON.stringify(g));bad2.bars[1][2]={weird:1};const bad3=JSON.parse(JSON.stringify(g));bad3.bars[0][4]=['zz','','',''];
     return (O.validSong(g)&&!O.validSong(bad)&&!O.validSong(bad2)&&!O.validSong(bad3))||'validation wrong'});
 
-  check('Old saved rise setting (3 semitones below) migrates to the minor 6th',()=>{const s=O.sanitize({cc:[{em:'3'},{rise_from:'3'},{},{}]});
-    return (s.cc[0].rise_from==='4'&&s.cc[1].rise_from==='4')||JSON.stringify(s.cc.map(c=>c.rise_from))});
 
   O.setState({ch:empty,bars:16});
   restoreStorage();

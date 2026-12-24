@@ -326,9 +326,6 @@ input {
 .tt.on:hover {
   color: var(--turn);
 }
-.chip.vr {
-  border-color: rgba(255, 179, 71, 0.45);
-}
 .adds {
   display: flex;
   gap: 6px;
@@ -1600,9 +1597,6 @@ input[type="range"] {
 .ctop .cm {
   cursor: default;
 }
-.chip.vr {
-  border-color: rgba(255, 107, 74, 0.45);
-}
 .chip input.w {
   width: calc(100% - 16px);
   margin: 0 8px 6px;
@@ -1862,7 +1856,6 @@ input[type="range"] {
     drop: ['Octave drop', 'octave falling at the end'],
     rest: ['Rest', 'silence'],
     fill: ['Fill', 'beats 3 and 4, no kick'],
-    motif: ['Keep motif', 'repeats the motif beat'],
     ...Object.fromEntries(NOTES.map(([k, , n, t]) => [k, [n, t]]))
   };
   // the 3rd and the 7th follow the lead scale (minor or major): getters, so nothing is rewritten when the scale changes
@@ -1927,7 +1920,7 @@ input[type="range"] {
     2: 'second'
   };
   // presets: motif chips per beat as [key, weight] plus the fill setting
-  const presetChips = mot => mot.map(l => l.map(([k, w]) => ({ k, v: 0, w })));
+  const presetChips = mot => mot.map(l => l.map(([k, w]) => ({ k, w })));
   const PRESETS = {
     double: {
       name: 'Double hit',
@@ -2238,7 +2231,7 @@ input[type="range"] {
   // Double hit: the beat split into two dry attacks (3rd and 4th 16ths)
   const dhSecond = m => (m === 'third' ? thirdIv() : m === 'seventh' ? seventhIv() : { octave: 12, fifth: 7 }[m]);
   function makeDouble(R, j) {
-    const nk = motifList(j).filter(([k]) => NOTE_KEYS.includes(k));
+    const nk = chipList(j).filter(([k]) => NOTE_KEYS.includes(k));
     const a =
       cc(j, 'dh_first') === 'note' && nk.length
         ? (() => {
@@ -2292,13 +2285,12 @@ input[type="range"] {
     return a;
   };
   // ---------- engine: structure (motif + fills) -> weighted draw per beat with musical rules ----------
-  // draw lists: [key, weight] pairs from the motif chips (v=0; v=1 only exists in old saves, converted by sanitize)
-  const chipList = (j, v) =>
+  // draw list of beat j: [key, weight] pairs from its chips, heaviest first
+  const chipList = j =>
     (st.ch[j] || [])
-      .filter(c => c.v === v && c.w > 0)
+      .filter(c => c.w > 0)
       .sort((a, b) => b.w - a.w)
       .map(c => [c.k, c.w]);
-  const motifList = j => chipList(j, 0);
   // the share of a chip in words, as a producer would say it; the exact % stays in the tooltip
   const pctWord = p => TUNE.words.find(([t]) => p >= t)[1];
   const pctOf = (list, k) => {
@@ -2428,10 +2420,6 @@ input[type="range"] {
       const keep = [];
       for (const pr of cand) {
         const k = pr[0];
-        if (k === 'motif') {
-          keep.push(pr);
-          continue;
-        }
         // the Leading tone resolves up: half a step to the root (the classic resolution) or a jump to a higher note
         if (RULE('lead') && needUp && k !== 'root' && !isHigherKey(k, j)) {
           veto.push([k, 'a Leading tone has to resolve up (to the root or higher)']);
@@ -2482,7 +2470,7 @@ input[type="range"] {
     let prev = prevBeat,
       needUp = false;
     for (let j = 0; j < 4; j++) {
-      if (!lists[j] || !lists[j].length || (lists[j].length === 1 && lists[j][0][0] === 'motif')) {
+      if (!lists[j] || !lists[j].length) {
         b[j] = base ? clone(base[j]) : 0;
         plain[j] = base ? 2 : 1;
         log[j] = {
@@ -2494,24 +2482,17 @@ input[type="range"] {
         needUp = false;
         continue;
       }
-      const useMot = hasK(lists[j], 'motif');
       const r = drawOne(
         R,
         j,
         lists[j],
         prev,
         needUp,
-        j < 3 ? (lists[j + 1] && lists[j + 1].length ? lists[j + 1] : motifList(j + 1)) : motifList(0)
+        j < 3 ? (lists[j + 1] && lists[j + 1].length ? lists[j + 1] : chipList(j + 1)) : chipList(0)
       );
-      if (r.k === 'motif' || (useMot && r.fb)) {
-        b[j] = base ? clone(base[j]) : 0;
-        plain[j] = base ? 2 : 1;
-        log[j] = { src, keptMotif: 1, k: 'motif', p: pctOf(lists[j], 'motif'), veto: r.veto };
-      } else {
-        b[j] = r.x;
-        if (r.fb) plain[j] = 1;
-        log[j] = { src, k: r.k, p: r.p, veto: r.veto, fb: r.fb };
-      }
+      b[j] = r.x;
+      if (r.fb) plain[j] = 1;
+      log[j] = { src, k: r.k, p: r.p, veto: r.veto, fb: r.fb };
       needUp = isLT(b[j]) && j < 3;
       prev = b[j];
     }
@@ -2717,7 +2698,7 @@ input[type="range"] {
         // chips without that note (the root is always there to fall back on)
         const sn = startNote(x);
         if (RULE('rep') && sn !== null && sn !== 0 && startNote(pv) === sn && startNote(at(i - 2)) === sn) {
-          const alt = motifList(j)
+          const alt = chipList(j)
             .filter(([k]) => NOTE_KEYS.includes(k) && beatOf(R, j, k) !== sn)
             .map(([k, w]) => [k, gravW(k, j, w, pv)]);
           let k = alt.length ? pickW(R, alt) : 'root',
@@ -2740,7 +2721,7 @@ input[type="range"] {
             ? isHigher(at(i - 2)) || JSON.stringify(x) === JSON.stringify(pv)
             : isHigher(at(i - 2)) && isHigher(at(i - 3)));
         if (tooHigh) {
-          const low = motifList(j)
+          const low = chipList(j)
             .filter(([k]) => NOTE_KEYS.includes(k) && !isHigher(beatOf(R, j, k)))
             .map(([k, w]) => [k, gravW(k, j, w, pv)]);
           let k = low.length ? pickW(R, low) : 'root',
@@ -2815,7 +2796,7 @@ input[type="range"] {
     const R = rngOf(opt.seed ?? st.seed);
     const pool = Array.isArray(st.pool) && st.pool.length ? st.pool : FILL_RAND;
     // the chips of each beat (what can play there)
-    const M = [0, 1, 2, 3].map(motifList);
+    const M = [0, 1, 2, 3].map(chipList);
     let lastFill = null;
     // fill rules: contrast with the bar it closes (busy bar -> sparse fill) and never the same fill twice in a row
     // busy = the bar really plays 2+ beats that are not a plain root
@@ -3259,9 +3240,8 @@ input[type="range"] {
     song.bars.forEach((bar, b) =>
       bar.slice(0, 4).forEach((x, j) => {
         const l = song.log && song.log[b] && song.log[b][j];
-        const r = l && l.src === 'endfill' ? 'v' : 'm';
-        const k = l && !l.keep && l.src !== 'motif' ? l.k : keyOf(x, j);
-        if (k) cnt[r + j + ':' + k] = (cnt[r + j + ':' + k] || 0) + 1;
+        const k = l && !l.keep ? l.k : keyOf(x, j);
+        if (k) cnt[j + ':' + k] = (cnt[j + ':' + k] || 0) + 1;
       })
     );
     document.querySelectorAll('[data-cnt]').forEach(el => (el.textContent = (cnt[el.dataset.cnt] || 0) + '×'));
@@ -4558,36 +4538,36 @@ input[type="range"] {
         : '')
     );
   }
-  const chipsIn = (j, v) => (st.ch[j] || []).filter(c => c.v === v).sort((a, b) => b.w - a.w);
+  const chipsIn = j => [...(st.ch[j] || [])].sort((a, b) => b.w - a.w);
   function chipHTML(j, c, list) {
-    const { k, v, w } = c,
+    const { k, w } = c,
       id = j + ':' + k,
       nm = CHIPS[k][0],
       nt = NOTES.find(n => n[0] === k),
       sum = artSum(j, k),
-      key = `${j}:${k}:${v}`;
+      key = `${j}:${k}`;
     const pc = pctOf(
       list.map(x => [x.k, x.w]),
       k
     );
-    return `<div class="chip on${v ? ' vr' : ''}" data-j="${j}" data-k="${k}" data-v="${v}" data-hl="${k === 'motif' ? '' : id}">
-<div class="ctop"><div class="cm"><b>${nm}${nt ? ` <span class="nm" data-nm="${k}"></span>` : ''}</b><small><span class="pc" data-pc="${key}" data-tip="${pc}% of the draws on this beat">${pctWord(pc)}</span> · <span data-cnt="${v ? 'v' : 'm'}${id}">0×</span>${sum ? ' · ' + sum : ''}</small></div>
+    return `<div class="chip on" data-j="${j}" data-k="${k}" data-hl="${id}">
+<div class="ctop"><div class="cm"><b>${nm}${nt ? ` <span class="nm" data-nm="${k}"></span>` : ''}</b><small><span class="pc" data-pc="${key}" data-tip="${pc}% of the draws on this beat">${pctWord(pc)}</span> · <span data-cnt="${id}">0×</span>${sum ? ' · ' + sum : ''}</small></div>
 ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expanded="false" aria-label="Settings: ${nm} on ${BEAT_NAMES[j]}">⚙</button>` : ''}<button type="button" class="x" data-rm="${key}" aria-label="Remove ${nm} from ${BEAT_NAMES[j]}">×</button></div>
 <input type="range" class="w" min="0" max="100" step="5" value="${w}" data-w="${key}" aria-label="Weight of ${nm} on ${BEAT_NAMES[j]}"></div>`;
   }
   function renderRows() {
     // one box per beat: the motif chips (what can play every bar)
     const box = j => {
-      const m = chipsIn(j, 0),
+      const m = chipsIn(j),
         haveM = new Set(m.map(c => c.k)),
         optsM = COLS[j].filter(k => !haveM.has(k)),
-        kM = j + ':0';
+        kM = String(j);
       return (
         `<div class="area" data-j="${j}">` +
         (m.length ? m.map(c => chipHTML(j, c, m)).join('') : '<div class="same">empty = root</div>') +
         `<div class="adds"><button type="button" class="addb" data-addopen="${kM}" aria-expanded="${addOpen === kM}">+ add</button></div>` +
         (addOpen === kM
-          ? `<div class="offs">${optsM.map(k => `<button type="button" class="off" data-add="${j}:${k}:0" data-hl="${j + ':' + k}">${CHIPS[k][0]}</button>`).join('')}</div>`
+          ? `<div class="offs">${optsM.map(k => `<button type="button" class="off" data-add="${j}:${k}" data-hl="${j + ':' + k}">${CHIPS[k][0]}</button>`).join('')}</div>`
           : '') +
         `</div>`
       );
@@ -4671,12 +4651,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   ];
   const MACRO_DEF = { mv: 1, dn: 1, dh: 1, col: 1, sl: 1, dv: 1 };
   function buildMacros(m) {
-    const ch = [0, 1, 2, 3].map(() => [{ k: 'root', v: 0, w: 100 }]),
-      add = (j, k, w, v = 0) => {
+    const ch = [0, 1, 2, 3].map(() => [{ k: 'root', w: 100 }]),
+      add = (j, k, w) => {
         const l = ch[j],
-          c = l.find(x => x.k === k && x.v === v);
+          c = l.find(x => x.k === k);
         if (c) c.w = Math.max(c.w, w);
-        else l.push({ k, v, w });
+        else l.push({ k, w });
       };
     // movement: mostly the 2nd (½ or 1 step up, the sweetest move in psy), then octave and 5th
     if (m.mv >= 1) {
@@ -4738,8 +4718,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         set(j, 'root', KIND[j], j % 2 ? 'always' : 'sometimes');
         OTHER.forEach(k => set(j, k, KIND[(j + 1) % 4], 'sometimes'));
       });
-    // dives: the teal gestures. They use fixed positions (gear 'Where'), so they come now and then instead of
-    // every bar (with Identical variation a chip drawn into the motif would repeat in all bars)
+    // dives: the teal gestures, drawn bar by bar after the line (addDives), so they come now and then
     const cc = [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT }));
     // double hits: how many beats get one and how often (never beat 1: it would weaken the downbeat)
     if (m.dh === 1) add(3, 'double', 25);
@@ -4988,17 +4967,17 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       return;
     }
     if (ad) {
-      const [j, k, v] = ad.dataset.add.split(':');
+      const [j, k] = ad.dataset.add.split(':');
       addOpen = null;
-      const l = [...st.ch[+j], { k, v: +v, w: 50 }];
+      const l = [...st.ch[+j], { k, w: 50 }];
       setCh(+j, l, `${BEAT_NAMES[+j]}: ${CHIPS[k][0]} added with weight 50.`);
       return;
     }
     if (rm) {
-      const [j, k, v] = rm.dataset.rm.split(':');
+      const [j, k] = rm.dataset.rm.split(':');
       setCh(
         +j,
-        st.ch[+j].filter(c => !(c.k === k && c.v === +v)),
+        st.ch[+j].filter(c => c.k !== k),
         `${BEAT_NAMES[+j]}: ${CHIPS[k][0]} removed.`
       );
       return;
@@ -5018,10 +4997,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   beatsBox.addEventListener('input', e => {
     const t = e.target.closest('[data-w]');
     if (!t) return;
-    const [j, k, v] = t.dataset.w.split(':');
-    const list = chipsIn(+j, +v).map(c => [c.k, c.k === k ? +t.value : c.w]);
+    const [j, k] = t.dataset.w.split(':');
+    const list = chipsIn(+j).map(c => [c.k, c.k === k ? +t.value : c.w]);
     list.forEach(([kk]) => {
-      const el = document.querySelector(`[data-pc="${j}:${kk}:${v}"]`),
+      const el = document.querySelector(`[data-pc="${j}:${kk}"]`),
         p = pctOf(list, kk);
       if (el) {
         el.textContent = pctWord(p);
@@ -5035,20 +5014,20 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       const t = e.target.closest('[data-w]');
       if (!t) return;
       e.stopPropagation();
-      const [j, k, v] = t.dataset.w.split(':'),
+      const [j, k] = t.dataset.w.split(':'),
         w = +t.value;
       if (!w) {
         setCh(
           +j,
-          st.ch[+j].filter(c => !(c.k === k && c.v === +v)),
+          st.ch[+j].filter(c => c.k !== k),
           `${BEAT_NAMES[+j]}: ${CHIPS[k][0]} removed (weight zero).`
         );
         return;
       }
-      const l = st.ch[+j].map(c => (c.k === k && c.v === +v ? { ...c, w } : c));
-      const list = l.filter(c => c.v === +v).map(c => [c.k, c.w]);
+      const l = st.ch[+j].map(c => (c.k === k ? { ...c, w } : c));
+      const list = l.map(c => [c.k, c.w]);
       setCh(+j, l, `${BEAT_NAMES[+j]}, ${CHIPS[k][0]}: weight ${w} (${pctOf(list, k)}%).`);
-      const el = document.querySelector(`[data-w="${j}:${k}:${v}"]`);
+      const el = document.querySelector(`[data-w="${j}:${k}"]`);
       if (el) el.focus();
     },
     true
@@ -5211,9 +5190,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
             const nm = CHIPS[l.k] ? CHIPS[l.k][0] : l.k;
             how = l.keep
               ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · repeats the ${SRC_NAMES[l.src] || l.src}`
-              : l.keptMotif
-                ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · kept the motif${l.p != null ? ` (${l.p}%)` : ''}`
-                : `${nm} · ${SRC_NAMES[l.src] || l.src}${l.p != null && l.p < 100 ? ` (${l.p}%)` : ''}${l.fb ? ' · everything vetoed, root used' : ''}${l.swapped ? ' · swapped by a rule' : ''}`;
+              : `${nm} · ${SRC_NAMES[l.src] || l.src}${l.p != null && l.p < 100 ? ` (${l.p}%)` : ''}${l.fb ? ' · everything vetoed, root used' : ''}${l.swapped ? ' · swapped by a rule' : ''}`;
           }
           const vt = l
             ? (l.veto || [])
@@ -5671,7 +5648,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   const FAV_MAX = 24;
   let favs = [];
   try {
-    favs = JSON.parse(localStorage.getItem('offbeater_favs') || localStorage.getItem('gbfo_favs') || '[]');
+    favs = JSON.parse(localStorage.getItem('offbeater_favs') || '[]');
   } catch (e) {}
   function drawFavs() {
     const el = $('favs');
@@ -5720,18 +5697,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       localStorage.setItem('offbeater_favs', JSON.stringify(favs));
     } catch (e) {}
   }
-  // favorites: {id, at, st, song}. Older versions saved only the settings (a plain state object); those still load.
+  // favorites: {id, at, st, song}; anything else in storage is dropped
   function normFav(f) {
-    if (!f || typeof f !== 'object') return null;
-    if (f.st && typeof f.st === 'object') {
-      const s = sanitize(legacy(f.st));
-      delete s.mOct;
-      return { id: f.id || String(Math.random()).slice(2), at: f.at || 0, st: s, song: f.song || null };
-    }
-    const s = sanitize(legacy(f));
+    if (!f || typeof f !== 'object' || !f.st || typeof f.st !== 'object') return null;
+    const s = sanitize(f.st);
     delete s.mOct;
-    s.locked = [];
-    return { id: String(Math.random()).slice(2), at: 0, st: s, song: null };
+    return { id: f.id || String(Math.random()).slice(2), at: f.at || 0, st: s, song: f.song || null };
   }
   let msgT = 0;
   // the status line shows a short version (no 'Ctrl/Cmd+Z undoes', the first sentence of long messages); the full
@@ -5780,11 +5751,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     ];
     st.ch = [0, 1, 2, 3].map(j => {
       const l = [];
-      if (r() < 0.8) l.push({ k: 'root', v: 0, w: 40 + 5 * Math.floor(r() * 13) });
+      if (r() < 0.8) l.push({ k: 'root', w: 40 + 5 * Math.floor(r() * 13) });
       const n = 1 + Math.floor(r() * 2.2);
       for (let i = 0; i < n; i++) {
         const k = pick(EXTRA);
-        if (!l.some(c => c.k === k && c.v === 0)) l.push({ k, v: 0, w: wt() });
+        if (!l.some(c => c.k === k)) l.push({ k, w: wt() });
       }
       return l;
     });
@@ -5838,7 +5809,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         return l[0][0];
       };
     const ch = clone(st.ch),
-      every = j => ch[j].filter(c => c.v === 0);
+      every = j => ch[j];
     const rootTop = j => {
       const e = every(j);
       if (!e.length) return true;
@@ -5878,16 +5849,15 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         );
       if (opts.length) {
         const k = pickW(opts);
-        ch[j].push({ k, v: 0, w: 20 + 5 * Math.floor(r() * 7) });
+        ch[j].push({ k, w: 20 + 5 * Math.floor(r() * 7) });
       }
-      if (!every(j).some(c => c.k === 'root')) ch[j].push({ k: 'root', v: 0, w: 60 });
+      if (!every(j).some(c => c.k === 'root')) ch[j].push({ k: 'root', w: 60 });
     }
     // root first on at least 3 beats
     for (let j = 0, ok = [0, 1, 2, 3].filter(rootTop).length; ok < 3 && j < 4; j++)
       if (!rootTop(j)) {
         const rt =
-          every(j).find(c => c.k === 'root') ||
-          (ch[j].push({ k: 'root', v: 0, w: 0 }), every(j).find(c => c.k === 'root'));
+          every(j).find(c => c.k === 'root') || (ch[j].push({ k: 'root', w: 0 }), every(j).find(c => c.k === 'root'));
         rt.w = Math.min(100, Math.max(...every(j).map(c => c.w)) + 10);
         ok++;
       }
@@ -6569,79 +6539,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   });
 
   const cap = t => (t ? t[0].toUpperCase() + t.slice(1) : t);
-  // older versions stored keys and values in Portuguese: translate any saved state before validating it
-  const LEGACY_KEYS = {
-    tonica: 'root',
-    pulo: 'octave',
-    quinta: 'fifth',
-    quase: 'seventh',
-    escura: 'third',
-    puxa: 'leading',
-    mergulho: 'dive',
-    duplo: 'rise',
-    dois: 'double',
-    queda: 'drop',
-    pausa: 'rest',
-    motivo: 'motif',
-    corpo: 'body',
-    corpoLvl: 'bodyLvl',
-    viraEvery: 'turnEvery',
-    varia: 'variation',
-    esc_alt: 'third_reg',
-    dt1: 'dh_first',
-    dt2: 'dh_second',
-    dtfim: 'dh_end',
-    pos_mergulho: 'pos_dive',
-    pos_duplo: 'pos_rise',
-    em: 'rise_from',
-    ement: 'rise_start',
-    ent: 'entry',
-    fim: 'end'
-  };
-  const LEGACY_VALS = {
-    reta: 'straight',
-    reto: 'straight',
-    baixo: 'below',
-    cima: 'above',
-    sobe: 'up',
-    ambos: 'both',
-    as: 'sometimes',
-    sempre: 'always',
-    sorteio: 'random',
-    grave: 'low',
-    alta: 'high',
-    nota: 'note',
-    rapido: 'fast',
-    segura: 'hold',
-    oitava: 'octave',
-    ini: 'start',
-    fim: 'end',
-    colcheias: 'eighths',
-    rolagem: 'roll',
-    galope: 'gallop',
-    silencio: 'silence'
-  };
-  const LEGACY_POOL = {
-    colcheias: 'eighths',
-    rolagem: 'roll',
-    oitava: 'octaveup',
-    galope: 'gallop',
-    mergulho: 'longdive',
-    silencio: 'silence'
-  };
-  function legacy(s) {
-    if (!s || typeof s !== 'object') return s;
-    const tr = x =>
-      Array.isArray(x)
-        ? x.map(tr)
-        : x && typeof x === 'object'
-          ? Object.fromEntries(Object.entries(x).map(([k, v]) => [LEGACY_KEYS[k] || k, tr(v)]))
-          : typeof x === 'string'
-            ? LEGACY_KEYS[x] || LEGACY_VALS[x] || x
-            : x;
-    const pool = Array.isArray(s.pool) ? s.pool.map(v => LEGACY_POOL[v] || v) : s.pool;
-    return { ...tr(s), pool };
-  }
   // validates saved state (older versions or corrupted data must never break the page)
   function sanitize(s) {
     const o = { ...clone(DEF), mOct: 0 };
@@ -6658,7 +6555,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.bars = [8, 16, 32].includes(+s.bars) ? +s.bars : DEF.bars;
     o.seed = Math.floor(num(s.seed, 1, 2147483647, DEF.seed));
     o.mOct = num(s.mOct, 0, 3, 0) | 0;
-    o.keepLow = s.keepLow !== undefined ? (s.keepLow ? 1 : 0) : s.reg === 'acima' ? 0 : 1;
+    o.keepLow = s.keepLow === undefined || s.keepLow ? 1 : 0;
     o.body = s.body === undefined ? 1 : s.body ? 1 : 0;
     o.bodyLvl = num(s.bodyLvl, 0, 1.5, DEF.bodyLvl);
     o.perc = Object.fromEntries(
@@ -6675,52 +6572,22 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       for (const c of l) {
         if (!c || typeof c !== 'object') continue;
         const k = c.k,
-          v = c.v ? 1 : 0,
           w = Math.round(num(c.w, 0, 100, 0));
-        if (!w || !(k === 'motif' ? v === 1 : COLS[j].includes(k) || (k === 'fill' && j === 3)) || seen.has(k + v))
-          continue;
-        seen.add(k + v);
-        out.push({ k, v, w });
+        if (!w || !COLS[j].includes(k) || seen.has(k)) continue;
+        seen.add(k);
+        out.push({ k, w });
       }
       return out;
     };
-    const fromRank = (l, v) => l.map((k, i) => ({ k, v, w: Math.round(((l.length - i) / l.length) * 100) }));
     if (Array.isArray(s.ch) && s.ch.length === 4) o.ch = s.ch.map((l, j) => okCh(l, j) || []);
-    else if (Array.isArray(s.mot) && s.mot.length === 4)
-      o.ch = [0, 1, 2, 3].map(
-        j =>
-          okCh(
-            [
-              ...fromRank(Array.isArray(s.mot[j]) ? s.mot[j] : [], 0),
-              ...fromRank(Array.isArray(s.vir) && Array.isArray(s.vir[j]) ? s.vir[j] : [], 1)
-            ],
-            j
-          ) || []
-      );
-    else if (Array.isArray(s.cols) && s.cols.length === 4) {
-      // migration from the old 3-level chips: highlight weighs 75, spice 25
-      o.ch = s.cols.map((c, j) =>
-        COLS[j].filter(k => k !== 'fill' && +(c || {})[k] > 0).map(k => ({ k, v: 0, w: +c[k] === 2 ? 75 : 25 }))
-      );
-      if (+(s.cols[3] || {}).fill > 0) o.ch[3].push({ k: 'fill', v: 1, w: 50 }, { k: 'motif', v: 1, w: 50 });
-      o.turnEvery = s.fillAt === '4' ? '4' : s.fillAt === '8' ? '8' : 'loop';
-      o.variation = 2;
-    }
     // phrase length, and how often a fill comes (in bars; older saves are not converted)
     o.phrase = [2, 4, 8].includes(+s.phrase) ? +s.phrase : 4;
     o.riff = ['free', 'loose', 'tight', 'locked'].includes(s.riff) ? s.riff : 'tight';
-    delete o.repeat;
     const e = s.end && typeof s.end === 'object' ? s.end : null;
     o.end = { fill: e && FILL_EVERY.includes(String(e.fill)) ? String(e.fill) : '8' };
     o.fillEnergy = FILL_ENERGY[s.fillEnergy] ? s.fillEnergy : 'mixed';
-    o.ch[3] = (o.ch[3] || []).filter(c => c.k !== 'fill');
-    o.ch = o.ch.map(l => l.filter(c => c.v === 0));
-    delete o.turnEvery;
-    delete o.variation;
-    delete o.rules;
     o.rr = Object.fromEntries(RULES.map(([k]) => [k, (s.rr || {})[k] === 0 ? 0 : 1]));
     o.gravity = [0, 1, 2, 3].includes(+s.gravity) ? +s.gravity : 2;
-    delete o.ceiling;
     o.accent = s.accent in ACCENTS ? s.accent : 'groove';
     o.energy = [0, 1, 2, 3, 4].includes(+s.energy) ? +s.energy : 2;
     // a saved setup from before Simple mode keeps its chips, so it opens in Advanced
@@ -6745,20 +6612,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       rise_from: ['random', '4', '5', '7', 'octave'],
       rise_start: ['random', 'kick', 'off']
     };
-    const old = {
-      pos_dive: (s.pos || {}).dive,
-      pos_rise: (s.pos || {}).rise,
-      dive: s.dive,
-      dshape: s.dshape,
-      rise_from: s.rise_from,
-      rise_start: s.rise_start
-    };
-    // rise_from '3' (3 semitones below the root) is outside all four lead scales: older saves move to '4' (the minor 6th)
     o.cc = [0, 1, 2, 3].map(j =>
       Object.fromEntries(
         Object.keys(CC_DEFAULT).map(k => {
-          let v = String(Array.isArray(s.cc) ? (s.cc[j] || {})[k] : old[k]);
-          if (k === 'rise_from' && v === '3') v = '4';
+          const v = String(Array.isArray(s.cc) ? (s.cc[j] || {})[k] : undefined);
           return [k, ccOK[k].includes(v) ? v : CC_DEFAULT[k]];
         })
       )
@@ -6826,14 +6683,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   function start(d) {
     let saved = null;
     try {
-      saved = JSON.parse(
-        localStorage.getItem('offbeater_state') ||
-          localStorage.getItem('gbfo4_state') ||
-          localStorage.getItem('gbfo_state') ||
-          'null'
-      );
+      saved = JSON.parse(localStorage.getItem('offbeater_state') || 'null');
     } catch (e) {}
-    st = sanitize(legacy(d && d.st ? { ...saved, ...d.st } : saved));
+    st = sanitize(d && d.st ? { ...saved, ...d.st } : saved);
     if (!saved && !(d && d.st)) applyMacros(); // first visit: Simple mode with its default controls
     favs = Array.isArray(favs) ? favs.map(normFav).filter(Boolean) : [];
     toUI();
@@ -6863,7 +6715,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     midi: legato => midiFile(!!legato),
     midiPart: part => midiFile(false, part),
     validSong: sg => validSong(sg),
-    sanitize: s => sanitize(legacy(s)),
+    sanitize: s => sanitize(s),
     isTurnBar: (b, n) => isTurnBar(b, n),
     scale: () => ({ second: secondIv(), third: thirdIv(), seventh: seventhIv() }),
     synths: sg => synthEvents(sg || song),

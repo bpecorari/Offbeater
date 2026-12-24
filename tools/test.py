@@ -12,7 +12,11 @@ try:
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto('http://localhost:8768/tests/test.html')
-        pg.wait_for_function("document.getElementById('sum').textContent!=='Running…'", timeout=180000)
+        try:
+            pg.wait_for_function("document.getElementById('sum').textContent!=='Running…'", timeout=180000)
+        except Exception:
+            print('The tests did not finish.', 'page errors:', errs)
+            sys.exit(1)
         out = pg.inner_text('#out')
         print('\n'.join(l for l in out.splitlines() if not l.startswith('✓')) or '')
         print(pg.inner_text('#sum'))
