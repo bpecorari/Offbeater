@@ -1,8 +1,8 @@
-# Offbeater
+# Offbeat Beginner's Workbench
 
 A small browser tool for learning how full on psytrance offbeat basslines are built.
 
-You choose what can happen on each beat (root, octave jumps, glides, slides, double hits…) and how often. Offbeater draws each phrase, echoes its first half in the second half, and closes phrases with turnarounds, and explains why each note is there and which options were left out because they usually don't sound good.
+You choose what can happen on each beat (root, octave jumps, glides, slides, double hits…) and how often. The Workbench draws each phrase, echoes its first half in the second half, and closes phrases with turnarounds, and explains why each note is there and which options were left out because they usually don't sound good.
 
 **Try it:** open `index.html` in any browser, or use the GitHub Pages link of this repo.
 

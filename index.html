@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1100">
-<title>Offbeater</title>
+<title>Offbeat Beginner's Workbench</title>
 <meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus turnarounds that close the phrases, per-beat weighted options, musical rules, a reese layer, a looping preview and MIDI export.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1530,7 +1530,7 @@ input[type="range"] {
 <body>
 <div class="wrap">
 <header class="top">
-  <div class="brand"><h1>Offbeater</h1><span>full on bassline generator · offbeat · slides into the kick</span></div>
+  <div class="brand"><h1>Offbeat Beginner's Workbench</h1><span>full on bassline generator · offbeat · slides into the kick</span></div>
   <div class="exp" role="group" aria-label="Export"><span class="xl">Export</span>
     <div class="mini tr" data-tip="MIDI octave: only changes the exported MIDI; the preview stays the same.">Octave<span class="seg" id="moct" role="group" aria-label="MIDI octave"></span></div>
     <button class="ib wide tr" id="dl" data-tip="Downloads a .zip with the MIDI: one file with pitch bend ±12 and one legato, each with a Line track, a Glide track when the line has glides and a Reese track when it is on"><svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>MIDI</button>
@@ -4135,14 +4135,14 @@ input[type="range"] {
   }
   // file names carry the root as Ableton shows it (MIDI octave included), like the README
   const fileBase = (part = '') =>
-    `Offbeater_${part ? part + '_' : ''}${noteLabel(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}`;
+    `OBW_${part ? part + '_' : ''}${noteLabel(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}`;
   async function doDownload() {
     const base = fileBase(),
       sixteen = (60 / st.bpm / 4) * 1000,
       dv = events(song).dv,
       slides = slidesIn(song),
       lines = [
-        'Offbeater - full on bassline generator',
+        "Offbeat Beginner's Workbench (OBW) - full on bassline generator",
         `Root ${noteLabel(song.root)} (Ableton name) | ${st.bpm} BPM | ${song.bars.length} bars | seed ${st.seed}`,
         '',
         `Tracks: Line${dv.length ? ', Glide' : ''}${st.reese ? ', Reese' : ''}.`,
