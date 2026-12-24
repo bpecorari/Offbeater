@@ -800,6 +800,9 @@ header.top .mini {
   .bar#transport .chipsIn {
     flex-wrap: wrap;
   }
+  .bar#transport #msg:empty {
+    display: none;
+  }
 }
 .bar .seed input {
   width: 74px;
@@ -848,19 +851,6 @@ header.top .mini {
     <span class="drag" id="dragMidi" data-tip="Drag a part straight into Ableton (or to a folder): one MIDI clip with pitch bend ±12. Works in Chrome and Edge; in other browsers use the MIDI button."><span class="dh" aria-hidden="true">⠿</span><span draggable="true" data-drag="pl" role="button" tabindex="0">Line</span><span draggable="true" data-drag="dv" role="button" tabindex="0">Dive</span><span draggable="true" data-drag="cp" role="button" tabindex="0">Body</span></span>
   </div>
 </header>
-<div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
-  <div class="chipsIn">
-    <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
-    <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
-    <button class="ib mild" id="mild" aria-label="Mild chaos" data-tip="Mild chaos: changes 1 or 2 beats of your current setup, keeping the root on top and at most one effect, so the result stays musical (Shift+H). Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-6 12 12)"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.8" cy="8.2" r="1.3" fill="currentColor"/></svg></button>
-    <button class="ib chaos" id="chaos" aria-label="Chaos generate" data-tip="Chaos generate: like Generate, but it also shuffles the chips, weights and settings, to discover new ideas (Shift+G). Keeps key, scale, BPM, bars, motif variation and the musical rules. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="vsep" aria-hidden="true"></span>
-    <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-    <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
-    <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
-  </div>
-  <div id="msg" role="status"></div>
-</div>
 <style>
 .roll {
   background: var(--dev);
@@ -1508,7 +1498,7 @@ input[type="range"] {
   color: var(--ink);
 }
 </style>
-<div class="dev topset"><div class="sechead"><h2>Settings</h2><button type="button" class="txt rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes.">↺ Reset all</button></div><div class="main" aria-label="Song settings">
+<div class="dev topset"><div class="sechead"><h2>Settings</h2></div><div class="main" aria-label="Song settings">
     <label class="f tl" data-tip="Root note of the line: the note that dominates and where every slide lands.">Key<select id="key"></select></label>
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
@@ -1517,15 +1507,20 @@ input[type="range"] {
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
-<details class="lab" id="soundBox"><summary>Sound <small>body, drums and experimental synths for the preview · <span id="soundSum"></span></small></summary><div class="main">
-    <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
-    <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
-    <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
-    <div class="brk" aria-hidden="true"></div>
-    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
-    <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
-    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
-</div></details>
+<div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
+  <div class="chipsIn">
+    <button class="ib play" id="play" aria-label="Play" data-tip="Play / stop the preview (Space)"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg></button>
+    <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
+    <button class="ib mild" id="mild" aria-label="Mild chaos" data-tip="Mild chaos: changes 1 or 2 beats of your current setup, keeping the root on top and at most one effect, so the result stays musical (Shift+H). Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-6 12 12)"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.8" cy="8.2" r="1.3" fill="currentColor"/></svg></button>
+    <button class="ib chaos" id="chaos" aria-label="Chaos generate" data-tip="Chaos generate: like Generate, but it also shuffles the chips, weights and settings, to discover new ideas (Shift+G). Keeps key, scale, BPM, bars, motif variation and the musical rules. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4" transform="rotate(-12 12 12)"/><circle cx="8" cy="8.5" r="1.3" fill="currentColor"/><circle cx="16" cy="8" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="16" r="1.3" fill="currentColor"/><circle cx="16" cy="15.5" r="1.3" fill="currentColor"/><path d="M19.5 1.5l-2 3.2h2.4l-2 3.3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="vsep" aria-hidden="true"></span>
+    <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
+    <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+  </div>
+  <div id="msg" role="status"></div>
+  <button type="button" class="ib wide rst" id="reset" data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, lead scale, BPM and MIDI octave stay. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>Reset</button>
+</div>
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
@@ -1541,6 +1536,15 @@ input[type="range"] {
 </div>
 <p id="info"></p>
 
+<details class="lab" id="soundBox"><summary>Sound <small>body, drums and experimental synths for the preview · <span id="soundSum"></span></small></summary><div class="main">
+    <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
+    <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
+    <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
+    <div class="brk" aria-hidden="true"></div>
+    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
+    <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
+    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
+</div></details>
 <details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines and the debug copy</small></summary><div class="main pres">
       <div class="f grow">Presets<div id="presets" class="presets"></div></div>
       <div class="f grow">Your saved lines<div id="favs"></div></div>
