@@ -46,7 +46,7 @@ The app needs no build. For checks while editing: `npm install`, then `npm run l
 
 ## Tests
 
-`tests/test.html` checks the engine: musical rules, fixed positions, endings and fills, lead scales, accents, keyboard access, MIDI export, determinism and migration of old saves. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request.
+`tests/test.html` checks the engine: musical rules, fixed positions, endings and fills, lead scales, accents, keyboard access, MIDI export, determinism and migration of old saves. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright). A golden check compares 60 fixed lines (seeds × modes × Riff levels) with `tests/golden.json`; after an intended musical change, rewrite it with `python3 tools/golden.py`.
 
 ## License
 

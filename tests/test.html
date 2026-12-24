@@ -30,12 +30,33 @@ function report(){
   const bad=results.filter(r=>!r[1]).length;
   document.getElementById('sum').textContent=bad?`${bad} of ${results.length} checks failed.`:`All ${results.length} checks passed.`;
 }
-document.getElementById('app').addEventListener('load',()=>setTimeout(run,300));
+let GOLD=null;
+const goldP=fetch('golden.json').then(r=>r.json()).then(j=>{GOLD=j}).catch(()=>{});
+document.getElementById('app').addEventListener('load',()=>goldP.then(()=>setTimeout(run,300)));
 document.getElementById('app').src='../index.html';
 function run(){
   let w;try{w=document.getElementById('app').contentWindow;if(!w.offbeater)throw new Error('offbeater API not found')}catch(e){document.getElementById('sum').textContent='Could not reach the app: '+e.message+' (serve the folder over http).';return}
   const O=w.offbeater,root=c=>({k:'root',v:0,w:c});
   const empty=[[],[],[],[]];
+  // ---- golden snapshot: the exact lines for fixed seeds and settings (MIDI events hashed, so a refactor that
+  // changes the internal beat format still has to give the same music). After an intended musical change, open
+  // test.html?golden to print the new tests/golden.json.
+  const DEFS=O.sanitize({}),hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
+  const GOLD_CFG=[];
+  for(const seed of [1,7,42,1234,99999])for(const [mode,mac] of [['simple',null],['simple',{mv:3,dn:2,dh:3,col:3,sl:3,dv:3}],['simple',{mv:0,dn:0,dh:0,col:0,sl:0,dv:0}],['advanced',null]])
+    for(const riff of ['free','tight','locked'])GOLD_CFG.push({seed,mode,mac,riff,bars:seed%2?16:32,phrase:seed%3?4:8,scale:['phr','min','hmin'][seed%3]});
+  const goldOf=c=>{O.setState({...DEFS,mode:c.mode,riff:c.riff,bars:c.bars,phrase:c.phrase,scale:c.scale,seed:c.seed,locked:[]});
+    // Advanced starts from the chips that the busiest Simple setting builds, so it has something to play
+    // (the slider is looked up after setState, which redraws the Simple panel)
+    O.setState({mode:'simple'});const mac=c.mac||(c.mode==='advanced'?{mv:3,dn:2,dh:3,col:3,sl:3,dv:3}:{mv:1,dn:1,dh:1,col:1,sl:1,dv:1});
+    O.setState({macro:{...mac}});const el=w.document.querySelector('[data-mac=mv]');el.value=mac.mv;el.dispatchEvent(new w.Event('change',{bubbles:true}));if(c.mode==='advanced')O.setState({mode:'advanced'});
+    const sg=O.generate({seed:c.seed});return hash(JSON.stringify(O.events(sg)))};
+  const goldNow=GOLD_CFG.map(goldOf);
+  O.setState({...DEFS,locked:[]});
+  if(/[?&]golden\b/.test(location.search)){const pre=document.createElement('pre');pre.textContent=JSON.stringify(goldNow);document.body.prepend(pre)}
+  check('Golden lines: '+GOLD_CFG.length+' fixed seeds and settings give the exact same MIDI as tests/golden.json',()=>{
+    if(!GOLD)return 'tests/golden.json not loaded';const diff=goldNow.map((h,i)=>h===GOLD[i]?null:i).filter(i=>i!==null);
+    return !diff.length||`${diff.length} differ, e.g. ${JSON.stringify(GOLD_CFG[diff[0]])} (if the change is intended, open test.html?golden)`});
   O.setState({mode:'advanced',gravity:0}); // engine checks run in Advanced, the new rules off unless a check turns them on
   const higher=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||y.dh||y.fill))||y==='skip';
 
