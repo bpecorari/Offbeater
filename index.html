@@ -3529,39 +3529,72 @@ input[type="range"] {
   // ---------- experimental synths (preview only) ----------
   // Lead and Acid follow the key and the Mood's scale, sit above the bass (high-passed) and come from the seed,
   // so the same line always gets the same parts. Each layer has its own re-roll counter (synSeed).
-  // Lead: half-time, in the offbeat / progressive way: 2 to 5 longer notes per bar, a short motif in 2-bar call and
-  // answer, two octaves above the root and inside one octave, always on the root (it never follows the bass).
+  // Lead: a short melody in the offbeat / progressive way, built the way catchy melodies are: one rhythm (3-4 notes,
+  // one of them long) and one 3-4 note motif with a single leap, then a 4-bar phrase: state, repeat (ending open),
+  // vary (same rhythm, higher), resolve (the start of the motif and a long root). Two octaves above the root, inside
+  // one octave, always on the root (it never follows the bass). The turnarounds change only the varied bar.
   // Acid: Follow the bass builds each beat on the scale degree of the bass note on that beat; Free stays on the root.
   const SYN_KEYS = ['lead', 'acid'];
-  // the call bar (2-4 notes, on 8ths, often syncopated) and the answer bar (fewer notes or none)
-  const LEAD_CALL = [
-    'x.....x.....x...',
-    '..x.......x.....',
-    'x.......x..x....',
-    '..x...x.....x...',
-    'x.....x...x.....',
-    '......x.......x.',
-    'x..x..x.........',
-    '..x..x......x...'
+  // rhythms: [start step, length in 16ths]; syncopated, room for the echo, one long note
+  const LEAD_RHYTHM = [
+    [
+      [0, 2],
+      [3, 2],
+      [6, 6]
+    ],
+    [
+      [2, 2],
+      [6, 2],
+      [10, 5]
+    ],
+    [
+      [0, 3],
+      [3, 3],
+      [6, 2],
+      [10, 5]
+    ],
+    [
+      [2, 4],
+      [8, 2],
+      [11, 4]
+    ],
+    [
+      [0, 2],
+      [2, 2],
+      [6, 8]
+    ],
+    [
+      [3, 3],
+      [6, 2],
+      [8, 6]
+    ],
+    [
+      [0, 4],
+      [6, 2],
+      [8, 2],
+      [12, 3]
+    ]
   ];
-  const LEAD_ANSWER = [
-    '..x.............',
-    'x.......x.......',
-    '................',
-    'x.....x.........',
-    '......x.........'
-  ];
-  // motifs in scale degrees (0 root, 1 the 2nd, 2 the 3rd, 4 the 5th, 6 the 7th, 7 the octave); the answer ends on
-  // the root or the 5th
-  const LEAD_MEL = [
-    [0, 0, 4],
-    [4, 6, 7],
-    [7, 6, 4],
-    [0, 2, 4],
-    [4, 4, 1],
-    [7, 4, 0],
-    [0, 4, 6, 7],
-    [2, 1, 0]
+  // motif shapes: A = the anchor note, N = its neighbour, L = the leap above the anchor (rise, then fall back)
+  const LEAD_SHAPE = {
+    3: [
+      ['A', 'A', 'L'],
+      ['A', 'L', 'N'],
+      ['N', 'A', 'L'],
+      ['A', 'L', 'A']
+    ],
+    4: [
+      ['A', 'A', 'L', 'N'],
+      ['A', 'L', 'N', 'A'],
+      ['N', 'A', 'A', 'L'],
+      ['A', 'N', 'A', 'L']
+    ]
+  };
+  // in scale degrees (0 root, 1 the 2nd, 2 the 3rd, 3 the 4th, 4 the 5th, 5 the 6th, 6 the 7th, 7 the octave,
+  // -1 the 7th below): the anchor, its neighbours and the leaps that stay inside the octave
+  const LEAD_ANCHOR = [
+    { a: 0, n: [1, 2, -1], l: [3, 4, 5, 7] },
+    { a: 4, n: [3, 5, 6], l: [3] }
   ];
   const ACID_RH = ['xxxxxxxxxxxxxxxx', 'xx.xxx.xxx.xxx.x', 'x.xxx.xxx.xxx.xx', 'xxx.xxx.xx.xxx.x'];
   // acid steps in scale degrees: 0 root, 1 the 2nd, 2 the 3rd, 4 the 5th, 7 the octave
@@ -3613,29 +3646,46 @@ input[type="range"] {
       roll = k => rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed)[k] * 7919 + SYN_KEYS.indexOf(k) * 104729),
       pick = (r, a) => a[Math.floor(r() * a.length)];
     {
-      // lead: a 2-bar cell (call + answer); a second cell on the turnaround bars; each note lasts until the next one
-      // (an 8th to a quarter), so the dotted-8th echo has room
+      // lead: one rhythm and one motif from the seed, a 4-bar phrase (state, repeat, vary, resolve) over the loop
       const r = roll('lead'),
-        mk = () => ({
-          call: pick(r, LEAD_CALL),
-          ans: pick(r, LEAD_ANSWER),
-          mel: pick(r, LEAD_MEL),
-          end: pick(r, [0, 4])
-        }),
-        A = mk(),
-        B = mk();
-      for (let t = 0; t < 8 && B.mel === A.mel; t++) B.mel = pick(r, LEAD_MEL); // the second cell always differs
+        rh = pick(r, LEAD_RHYTHM),
+        an = pick(r, LEAD_ANCHOR),
+        shape = pick(r, LEAD_SHAPE[rh.length]),
+        nb = pick(r, an.n),
+        lp = pick(r, an.l),
+        mot = shape.map(c => (c === 'A' ? an.a : c === 'N' ? nb : an.a + lp)),
+        // the repeat ends open (the 5th or the 7th) when the motif ends on the root
+        open = mot.map((d, k) => (k === mot.length - 1 && (d === 0 || d === 7) ? pick(r, [4, 6]) : d)),
+        // the varied bar: the same rhythm, the motif higher (as high as the octave allows); a second version for
+        // the phrases that end on a turnaround
+        // (or lower when the motif already reaches the octave), never the motif itself
+        top = Math.max(...mot),
+        low = Math.min(...mot),
+        cands = [...[2, 3, 4].filter(x => top + x <= 7), ...(top + 2 > 7 ? [-2, -3].filter(x => low + x >= -1) : [])]
+          .map(x => mot.map(d => d + x))
+          .concat([[...mot].reverse()])
+          .filter(v => v.join() !== mot.join()),
+        vars = cands.length ? cands : [mot.map((d, k) => (k === mot.length - 1 ? (d ? 0 : 4) : d))],
+        varA = pick(r, vars),
+        varB = vars.find(v => v.join() !== varA.join()) || varA,
+        // the resolution: the start of the motif, then a long root from beat 3
+        head = rh.filter(([st]) => st < 8).slice(0, 2),
+        closeDeg = an.a === 4 && lp === 3 ? 7 : 0;
       for (let b = 0; b < N; b++) {
-        const h = b % 2,
-          P = synTurn(b - h + 1, N) ? B : A,
-          rh = h ? P.ans : P.call,
-          steps = [...rh].map((c, i) => (c === 'x' ? i : -1)).filter(i => i >= 0);
-        steps.forEach((i, k) => {
-          // the call plays the motif; the answer plays its start and lands on the root or the 5th
-          const d = h ? (k === steps.length - 1 ? P.end : P.mel[k % P.mel.length]) : P.mel[k % P.mel.length],
-            nx = k + 1 < steps.length ? steps[k + 1] : 16,
-            len = Math.max(2, Math.min(4, nx - i));
-          ev.lead.push({ s: b * 16 + i, e: b * 16 + i + len, p: R + 24 + degSemi(d), acc: k ? 0.8 : 1 });
+        const q = b % 4,
+          alt = synTurn(b - q + 3, N),
+          notes =
+            q === 3
+              ? [...head.map(([st, len], k) => [st, len, mot[k]]), [8, 7.5, closeDeg]]
+              : rh.map(([st, len], k) => [st, len, (q === 0 ? mot : q === 1 ? open : alt ? varB : varA)[k]]);
+        notes.forEach(([st, len, d], k) => {
+          const nx = k + 1 < notes.length ? notes[k + 1][0] : 16;
+          ev.lead.push({
+            s: b * 16 + st,
+            e: b * 16 + Math.min(st + len, nx),
+            p: R + 24 + degSemi(d),
+            acc: k === 0 ? 1 : len >= 4 ? 0.9 : 0.8
+          });
         });
       }
     }
