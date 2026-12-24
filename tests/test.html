@@ -97,6 +97,10 @@ function run(){
     const runs=rr=>{O.setState({...base,rr});let n=0;for(let sd=1;sd<=30;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=2;i<q.length;i++)if(q[i]===1&&q[i-1]===1&&q[i-2]===1)n++}return n};
     const on=runs({lead:1,tens:1,third:1,rep:1,slide:1}),off=runs({lead:1,tens:1,third:1,rep:0,slide:1});O.setState({variation:0,rr:{lead:1,tens:1,third:1,rep:1,slide:1}});
     return (on===0&&off>0)||`runs of three 2nds: rule on ${on}, off ${off}`});
+  check('Notes on top stay limited even when the redraw lands on a high 3rd',()=>{O.setState({gravity:2,variation:2,rules:1,keepLow:0,key:28,ch:[0,1,2,3].map(()=>[{k:'octave',v:0,w:80},{k:'third',v:0,w:80},{k:'root',v:0,w:5}]),cc:[0,1,2,3].map(()=>({third_reg:'random'})),end:{fill:'0'},locked:[]});
+    const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let bad=0;
+    for(let sd=1;sd<=60;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const t=n=>top(q[(i-n+q.length)%q.length]);if(t(0)&&t(1)&&t(2))bad++}}
+    O.setState({gravity:0,variation:0,keepLow:1});return bad===0||bad+' runs of 3 on top'});
   check('Lead scale adapts the 3rd and the 7th',()=>{const r=[];
     for(const [sc,t,s7] of [['phr',3,10],['phrdom',4,10],['hm',3,11],['nm',3,10]]){O.setState({scale:sc});const x=O.scale();if(x.third!==t||x.seventh!==s7)r.push(sc)}
     O.setState({scale:'phr'});return !r.length||'wrong: '+r.join(', ')});
