@@ -5045,12 +5045,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   document.querySelectorAll('[data-synroll]').forEach(b =>
     b.addEventListener('click', () => {
       const k = b.dataset.synroll;
-      pushHist();
+      // synth patterns are a preview preference (like the rest of the Backing): not in the undo history
       st.synSeed = { ...(st.synSeed || DEF.synSeed), [k]: Math.floor(Math.random() * 1e6) + 2 };
       st.syn = { ...(st.syn || DEF.syn), [k]: 1 };
       syncSettings();
       snap();
-      say(`New ${k} pattern (from the next bar). Ctrl/Cmd+Z goes back.`);
+      say(`New ${k} pattern (from the next bar).`);
     })
   );
   $('synModeSeg').addEventListener('click', e => {
