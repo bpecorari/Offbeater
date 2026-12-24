@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=1100">
 <title>Offbeater</title>
-<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus turnarounds that close the phrases, per-beat weighted options, musical rules, a reese layer, a looping preview and MIDI/WAV export.">
+<meta name="claude:search" content="Full on psytrance bassline generator: offbeat bass built from repeating riffs plus turnarounds that close the phrases, per-beat weighted options, musical rules, a reese layer, a looping preview and MIDI export.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -1017,11 +1017,6 @@ header.top .mini {
   grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
 }
-@media (max-width: 860px) {
-  .dev {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 .main {
   display: flex;
   flex-wrap: wrap;
@@ -1029,12 +1024,6 @@ header.top .mini {
   padding: 14px 16px;
   border-bottom: 1px solid var(--line);
   align-items: flex-start;
-}
-@media (max-width: 860px) {
-  .main {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
 }
 .f {
   display: flex;
@@ -3020,7 +3009,7 @@ input[type="range"] {
     if (!song) return;
     validSel();
     const W = svg.clientWidth || 700,
-      per = W < 560 ? 2 : compact && W >= 900 ? 8 : 4,
+      per = compact && W >= 900 ? 8 : 4,
       G = 30,
       steps = per * 16,
       sw = (W - G) / steps;
