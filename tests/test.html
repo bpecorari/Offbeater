@@ -176,6 +176,13 @@ function run(){
     click('#barsSeg button[data-v="8"]');click('#pst');
     const s=O.song;return (s.bars.length===8&&s.bars.every(Boolean)&&D.getElementById('why').hidden)||`bars ${s.bars.length}, holes ${s.bars.some(b=>!b)}`});
 
+  check('Undo and Redo walk back and forth through the lines',()=>{O.setState({mode:'simple'});const seed=()=>O.state.seed;
+    click('#gen');const a=seed();click('#gen');const b=seed();click('#undo');const u=seed();click('#redo');const r=seed();click('#gen');click('#redo');const after=seed();
+    return (u===a&&r===b&&after!==b)||`gen ${a},${b} undo ${u} redo ${r} after new change ${after}`});
+  check('Energy: letting go of the slider rolls the Simple controls; in Advanced it changes nothing',()=>{O.setState({mode:'simple',energy:2});const m0=JSON.stringify(O.state.macro);
+    const el=D.getElementById('energy');let changed=false;for(let t=0;t<5&&!changed;t++){el.value=4;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));changed=JSON.stringify(O.state.macro)!==m0;el.value=2;el.dispatchEvent(new w.Event('input',{bubbles:true}));}
+    O.setState({mode:'advanced'});const ch=JSON.stringify(O.state.ch);el.value=0;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));
+    const same=JSON.stringify(O.state.ch)===ch;O.setState({energy:2});return (changed&&same)||`simple changed ${changed}, advanced untouched ${same}`});
   check('Simple mode: every control level builds a valid line; old saved setups open in Advanced',()=>{
     O.setState({mode:'simple'});const bad=[],set=(k,v)=>{const el=D.querySelector(`[data-mac="${k}"]`);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}))};
     for(const k of ['mv','gr','dn','dh','col','sl','dv'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
