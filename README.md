@@ -8,17 +8,17 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 
 ## What it does
 
-- Per-beat options with weights for the motif, plus endings that close each phrase
+- Per-beat options with weights for the motif, plus fills that close the phrases
 - Lead scale (Phrygian, Phrygian dominant, Harmonic minor, Natural minor): the bass adapts its 3rd, 7th and slides to your melody; roots from D0 to D#1 (Ableton names)
-- Preview drums (kick, hat, clap, shaker) and a Reset all button
+- Preview drums (kick, hat, clap, shaker) and a Reset button in the play bar
 - Experimental synths in the preview only (pluck and acid), in the collapsed Sound section (with the body and the drums): they follow the key and lead scale, sit above the bass, and either follow the bass note of each beat or play their own patterns; each has its own re-roll
 - Beats in two modes: Simple (seven controls: Movement, Gravity, Double hits, Color, Bends, Dives, Fills build the chips; the dice moves them around the chosen energy) and Advanced (one box per beat with the motif; ▶ hears a chip; weights in words)
-- Phrase length (2, 4 or 8 bars) is a general setting; fills land at the end of phrases (every 1, 2 or 4 phrases, end of loop, never). 11 fill types; fills contrast with the motif (busy motif, sparse fill) and never repeat twice in a row
+- Phrase length (2, 4 or 8 bars) is a general setting; fills land at the end of phrases (every 1, 2 or 4 phrases, end of loop, never). 11 fill types, chosen in both modes; fills contrast with the motif (busy motif, sparse fill) and never repeat twice in a row; the F of a fill bar picks that bar's fill
 - Accents (Off / Groove / Strong): velocity per note in the MIDI and the preview
 - Drag a part (Line, Dive, Body) straight into Ableton as a 1-track MIDI (Chrome and Edge)
 - Generate (new seed) and the dice with an Energy slider (Calm to Wild): in Simple it draws every control around the energy; in Advanced, Calm and Low change 1-2 beats, Mid and up shuffle chips and settings
 - Starts in Simple mode; presets, saved lines and the debug copy are in a collapsed section at the bottom
-- Rules (always on in Simple, checkboxes in Advanced): musical rules, keep the line low in high keys, stay close to the root (big leaps from the note before are drawn less, the octave counts as the same note, and fewer notes on top in a row: light, medium or strong; the Gravity card in Simple), the same note at most twice in a row
+- Rules (always on in Simple, a panel in Advanced): musical rules split in five (resolve the Leading tone, no two tensions in a row, no low 3rd after the root, don't repeat a note, slides start in the scale), keep the line low in high keys, stay close to the root (big leaps from the note before are drawn less, the octave counts as the same note, and fewer notes on top in a row: light, medium or strong; the Gravity card in Simple)
 - An ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock icons per bar and per phrase, all usable from the keyboard
 - Browser preview (bass, dive layer and a soft "body" layer)
 - Export: MIDI (pitch bend or legato) and WAV stems in a .zip

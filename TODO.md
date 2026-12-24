@@ -1,7 +1,12 @@
 # To do
 
 ## Ideas
-- **Smarter chaos** (partly done: the Mild chaos button and chaos in Simple mode). Still open:
+- **Open decisions (Dec 23)**, talked through but not built:
+  - **Retire the motif** (Identical / Some / Loose) for a looser repetition at phrase level (the second half of a phrase echoes the first with a few notes changed). The motif is why Dives use fixed positions.
+  - **Density card**: how often a note disappears (rests on beats 2-4, never two in a row, never in a fill or on a dive). The Rest chip exists in Advanced only.
+  - **Dives drawn for real**: a chance per bar, preferring phrase starts, never two bars in a row, instead of fixed positions.
+  - **The name** of the app.
+- **Smarter chaos** (partly done: chaos in Simple mode, one dice with an Energy slider). Still open:
   - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
   - keep the root on top in at least 3 of the 4 beats in full chaos too;
   - a budget of 1-2 effects per line in full chaos;
@@ -11,12 +16,13 @@
 - **A/B** between the current and the previous line; solo/mute per layer.
 - **Learn from 👍/👎**: nudge the weights towards what the user likes.
 - **Subgenre profiles** (Full on, Night, Progressive, Tribal).
-- **Short fill for the small ending** (one beat: roll or stutter on beat 4, kick on beat 3 kept).
-- **Hear an ending** (▶ on the ending chips, like the beat chips).
+- **Short fill** (one beat: roll or stutter on beat 4, kick on beat 3 kept).
 
 ## Done
 - Velocity / accents (Off, Groove, Strong), in the MIDI and in the preview.
 - Drag Line / Dive / Body out as MIDI (Chrome and Edge).
+- Gravity by leap (the octave counts as the same note); the same note at most twice in a row; notes-on-top limit follows Gravity.
+- Fill types in both modes; F menu on fill bars; the musical rules split in five.
 
 ## Refactoring
 Done (Dec 2026): one output chain for live and offline audio (`buildOut`, `withContext`); the 3rd and 7th follow the scale through getters (no more `applyScale()` mutation); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); dead code removed.
