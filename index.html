@@ -5483,6 +5483,10 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       const v = Math.max(0, Math.min(3, Math.round(t + (r() + r() - 1) * 1.2)));
       m[k] = k === 'gr' ? Math.max(1, 3 - v) : v;
     });
+    // at least one control that changes the notes gets a level: with everything at none, every Generate would
+    // give the same root-only line
+    const NOTE_MACROS = ['mv', 'dh', 'col', 'sl', 'dv'];
+    if (NOTE_MACROS.every(k => !m[k])) m[NOTE_MACROS[Math.floor(r() * NOTE_MACROS.length)]] = 1;
     const moved = keys;
     st.macro = m;
     applyMacros();
@@ -5508,6 +5512,12 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     if (st.mode === 'simple') {
       const t = simpleChaos();
       toUI();
+      // a quiet roll can still draw a motif that is only the root: try other seeds until something moves
+      const flat = sg =>
+        sg.bars.every(
+          bar => bar.slice(0, 4).every(x => x === 0 || x === 'skip' || (x && x.fill)) && !(bar[4] || []).some(Boolean)
+        );
+      for (let i = 0; i < 50 && flat(generate(song)); i++) st.seed = Math.floor(Math.random() * 99999) + 1;
       regen(true);
       say(`Dice (${e}): ${t} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`);
       return;
