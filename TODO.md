@@ -5,7 +5,7 @@
   - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
   - keep the root on top in at least 3 of the 4 beats in full chaos too;
   - a budget of 1-2 effects per line in full chaos;
-  - a chaos amount slider.
+  - ~~a chaos amount slider~~ (done: the Energy slider next to the single dice).
 - **Arrangement export**: intro with body only, bass entry, break and return, instead of one loop.
 - **Line link**: the whole setup in the URL, so whoever opens it hears the same line.
 - **A/B** between the current and the previous line; solo/mute per layer.
