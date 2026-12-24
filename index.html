@@ -146,11 +146,6 @@ input {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
 }
-.fills summary {
-  cursor: pointer;
-  font-size: 12px;
-  color: var(--mute);
-}
 .fills .f {
   display: flex;
   flex-wrap: wrap;
@@ -264,30 +259,6 @@ input {
 }
 .fills input {
   accent-color: var(--acc);
-}
-.tt {
-  border: 0;
-  border-left: 1px solid var(--line);
-  background: transparent;
-  color: #6d6773;
-  width: 26px;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-}
-.tt.on {
-  color: var(--turn);
-}
-.tt.fixed {
-  display: grid;
-  place-items: center;
-  cursor: default;
-}
-.tt:hover {
-  color: var(--ink);
-}
-.tt.on:hover {
-  color: var(--turn);
 }
 .adds {
   display: flex;
@@ -708,23 +679,6 @@ input {
   width: 100%;
   margin: 4px 0 0;
 }
-.seed {
-  display: flex;
-  flex-direction: column;
-  font-size: 11px;
-  color: var(--mute);
-  line-height: 1.1;
-}
-.seed input {
-  width: 84px;
-  height: 30px;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  padding: 0 6px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--well);
-}
 .exp {
   display: flex;
   align-items: center;
@@ -852,24 +806,6 @@ input {
   .chipsIn .vsep {
     display: none;
   }
-}
-.bar .seed {
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-  height: 40px;
-  box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--well);
-  padding: 0 2px 0 10px;
-  font-size: 12px;
-}
-.bar .seed input:focus {
-  outline: none;
-}
-.bar .seed:focus-within {
-  border-color: var(--acc);
 }
 .bar .mini {
   flex-direction: row;
@@ -1052,20 +988,6 @@ header.top .mini {
   .bar#transport .ib.go .lbl {
     display: none;
   }
-}
-.bar .seed input {
-  border: 0;
-  background: transparent;
-  height: 36px;
-  padding: 0 4px;
-  width: 74px;
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-.bar .seed input::-webkit-inner-spin-button,
-.bar .seed input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 .sechead {
   display: flex;
@@ -1444,15 +1366,6 @@ input[type="range"] {
 #favs button:hover {
   color: var(--acc);
 }
-.txt {
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 9px;
-  border: 1px solid var(--line);
-  background: var(--well);
-  cursor: pointer;
-  font-size: 14px;
-}
 .row h2 {
   font-size: 15px;
   margin: 0 0 8px;
@@ -1628,17 +1541,6 @@ input[type="range"] {
   flex-direction: column;
   gap: 6px;
 }
-.area.ta {
-  border: 1px dashed rgba(255, 107, 74, 0.4);
-  border-radius: 10px;
-  padding: 6px;
-  margin-top: 4px;
-}
-.area.over {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-  border-radius: 10px;
-}
 .ckg {
   display: flex;
   gap: 10px;
@@ -1679,18 +1581,6 @@ input[type="range"] {
   order: 99;
   margin-left: auto;
   align-self: center;
-}
-.chip.on .mv {
-  border: 0;
-  border-left: 1px solid var(--line);
-  background: transparent;
-  color: var(--mute);
-  width: 26px;
-  cursor: pointer;
-  font-size: 13px;
-}
-.chip.on .mv:hover {
-  color: var(--ink);
 }
 </style>
 </head>
@@ -1812,7 +1702,7 @@ input[type="range"] {
           ? secondIv()
           : (NOTES.find(n => n[0] === k) || [0, 0])[1];
   const ALL = ['root', ...NOTES.map(n => n[0]), 'dive', 'rise', 'double', 'drop', 'rest'];
-  // the motif has no fills: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in the Fills section
+  // no fill chip: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in the Fills section
   const COLS = [ALL, ALL, ALL, ALL];
   const NOTE_KEYS = ['root', ...NOTES.map(n => n[0])];
   const HAS_SETTINGS = { dive: 1, rise: 1, drop: 1, double: 1, ...Object.fromEntries(NOTE_KEYS.map(k => [k, 1])) };
@@ -1848,7 +1738,7 @@ input[type="range"] {
     11: 'seventh',
     2: 'second'
   };
-  // presets: motif chips per beat as [key, weight] plus the fill setting
+  // presets: chips per beat as [key, weight] plus the fill setting
   const presetChips = mot => mot.map(l => l.map(([k, w]) => ({ k, w })));
   const PRESETS = {
     double: {
@@ -2047,9 +1937,7 @@ input[type="range"] {
     'stutter',
     'callresp'
   ];
-  // long dive / long rise fills were removed (dives and rises already come from the Dives control and the beat chips);
-  // they stay readable in old saved lines
-  // fill rule 3 (contrast): sparse fills for busy motifs, dense fills for simple motifs
+  // fill rule 3 (contrast): sparse fills after busy bars, dense fills after simple ones
   const FILL_SPARSE = ['octaveup', 'silence', 'gap', 'stairs'],
     FILL_DENSE = ['eighths', 'roll', 'gallop', 'triplets', 'walk', 'stutter', 'callresp'];
 
@@ -2103,10 +1991,7 @@ input[type="range"] {
     return r < 28 ? r + 12 : r;
   };
   // roots from A#0 up (58 Hz+): the 5th and 7th drop an octave (when keepLow is on) so the line stays low
-  // rule switches: all on in Simple mode; in Advanced each one has its checkbox
-  // in Advanced the main 'Musical rules' switch gates every rule (keep low, gravity and the others)
-  const ON = k => st.mode === 'simple' || !!st[k];
-  // the musical rules, one by one (Advanced can turn each off; the main checkbox turns them all off)
+  // the musical rules, one by one: all on in Simple; Advanced can turn each off
   const RULES = [
     ['lead', 'Resolve the Leading tone', 'It goes up to the root or higher, and only where the next beat can do that'],
     [
@@ -2136,7 +2021,7 @@ input[type="range"] {
     ]
   ];
   const RULE = k => st.mode === 'simple' || (st.rr || {})[k] !== 0;
-  const playsLower = R => ON('keepLow') && R >= 34;
+  const playsLower = R => (st.mode === 'simple' || !!st.keepLow) && R >= 34;
   const effIv = (x, R) => (playsLower(R) && typeof x === 'number' && x >= 7 && x < 12 ? x - 12 : x);
   const SCALES = {
     phr: [0, 1, 3, 5, 7, 8, 10],
@@ -2220,7 +2105,7 @@ input[type="range"] {
     }
     return a;
   };
-  // ---------- engine: structure (motif + fills) -> weighted draw per beat with musical rules ----------
+  // ---------- engine: phrases + fills -> weighted draw per beat with musical rules ----------
   // draw list of beat j: [key, weight] pairs from its chips, heaviest first
   const chipList = j =>
     (st.ch[j] || [])
@@ -2341,7 +2226,7 @@ input[type="range"] {
     // chips with a fixed position (gear 'Where') are not part of the weighted draw: they only play at their position
     const veto = [],
       isFixed = k => (k === 'dive' || k === 'rise' || k === 'drop') && cc(j, 'pos_' + k) !== 'chip';
-    let cand = list.filter(([k]) => (k !== 'fill' || j === 3) && !isFixed(k));
+    let cand = list.filter(([k]) => !isFixed(k));
     const onlyFixed = !cand.length;
     let forceHigh = false;
     {
@@ -2433,7 +2318,10 @@ input[type="range"] {
   // Density (Simple): now and then a note is left out, for air. Only on beats 2-4 (beat 1 holds the groove with the
   // kick), only on plain notes (never a dive, rise, double hit or fill), never two rests in a row, never right after a
   // Leading tone (it has to resolve). Chance per bar: rare 25%, some 50%, lots 90%.
-  const densityLevel = () => (st.mode === 'simple' ? macroOf().dn || 0 : 0);
+  // Simple's Dives and Density are passes after the draw, not chips: they also run in Advanced while the chips are still
+  // the ones the controls built (switching modes keeps the line); editing a chip hands the line over to the chips
+  const simpleLayers = () => st.mode === 'simple' || macrosMatch();
+  const densityLevel = () => (simpleLayers() ? macroOf().dn || 0 : 0);
   // the bar a bar repeats: its first half for the second half of a phrase, the first phrase's bar for a riff bar
   const partnerOf = (b, logs, PL, half) =>
     b % PL >= half && b >= half ? b - half : ((logs[b] || []).find(l => l && l.src === 'riff') || { from: -1 }).from;
@@ -2469,7 +2357,7 @@ input[type="range"] {
   // phrase starts are twice as likely and two bars in a row never both get one. Chance per bar by level:
   // dives rare 12% / some 22% / lots 35%, rises half of that from 'some' up; from 'some' up a dive bar also gets
   // the rise on beat 3 30% / 45% of the time.
-  const diveLevel = () => (st.mode === 'simple' ? macroOf().dv || 0 : 0);
+  const diveLevel = () => (simpleLayers() ? macroOf().dv || 0 : 0);
   function addDives(bars, logs, RB, keep) {
     const lv = diveLevel();
     if (!lv) return;
@@ -2490,7 +2378,10 @@ input[type="range"] {
       if (b - last < 2 || (b + 1 < bars.length && keep(b + 1) && hasDive(b + 1))) return;
       const R = RB(b),
         boost = b % PL === 0 ? 2 : 1;
-      const canRise = pR && !(bar[2] && bar[2].fill);
+      // the decisions ignore fills (a fill bar just does not get its rise), so turning fills on or off never moves
+      // the dives of other bars
+      const canRise = !!pR,
+        fillHere = !!(bar[2] && bar[2].fill);
       // the second half of a phrase mostly repeats what the first half had (REP().mirror), and draws less on its own
       const pb = partnerOf(b, logs, PL, half),
         second = pb >= 0 && b - pb >= 2,
@@ -2505,21 +2396,27 @@ input[type="range"] {
         got[b] = 'dive';
         // the classic pair: dive on beat 1 and a rise on beat 3 of the same bar
         if (canRise && (k === 'pair' || (k === 'draw' && R() < pPair))) {
-          bar[2] = makeRise(R, 2);
-          if (bar[4]) bar[4][2] = '';
-          if (logs[b]) logs[b][2] = { src: 'dives', k: 'rise', p: null, veto: [] };
+          const rise = makeRise(R, 2);
+          if (!fillHere) {
+            bar[2] = rise;
+            if (bar[4]) bar[4][2] = '';
+            if (logs[b]) logs[b][2] = { src: 'dives', k: 'rise', p: null, veto: [] };
+          }
           got[b] = 'pair';
         }
       } else if (canRise && (k === 'rise' || (k === 'draw' && R() < pR * boost))) {
-        bar[2] = makeRise(R, 2);
-        if (bar[4]) bar[4][2] = '';
-        if (logs[b]) logs[b][2] = { src: 'dives', k: 'rise', p: null, veto: [] };
+        const rise = makeRise(R, 2);
+        if (!fillHere) {
+          bar[2] = rise;
+          if (bar[4]) bar[4][2] = '';
+          if (logs[b]) logs[b][2] = { src: 'dives', k: 'rise', p: null, veto: [] };
+        }
         last = b;
         got[b] = 'rise';
       }
     });
   }
-  // final rules pass over the whole line (motif repeats and fills change each beat's neighbours)
+  // final rules pass over the whole line (echoes, dives and fills change each beat's neighbours)
   // how many notes on top (5th and up) may follow each other: Gravity off = no limit, light 3, medium and strong 2
   // Simple always keeps the line close at medium (no control for it); Advanced has the Stay close to the root rule
   const gravLevel = () => (st.mode === 'simple' ? 2 : +st.gravity || 0);
@@ -2529,7 +2426,7 @@ input[type="range"] {
   // keep(b): bars that must not change (locked, or the bars around a re-roll). A rule broken across the border of a
   // kept bar is fixed on the free side instead (fallback), so re-rolls never leave a broken rule behind.
   // RI(i): the random stream of beat i (bar * 4 + beat)
-  function fixAll(bars, logs, RI, keep = b => st.locked[b]) {
+  function fixAll(bars, logs, RI, keep) {
     const lim = topLimit();
     const N = bars.length * 4,
       norm = i => ((i % N) + N) % N,
@@ -2718,7 +2615,8 @@ input[type="range"] {
   function endKind(b, n) {
     const f = endOf().fill;
     if (f === '0') return false;
-    if (f === 'loop') return b === n - 1 ? 'fill' : false;
+    // every 16 with 8 bars (or any period as long as the loop) means the end of the loop
+    if (f === 'loop' || +f >= n) return b === n - 1 ? 'fill' : false;
     return (b + 1) % +f === 0 ? 'fill' : false;
   }
   const isTurnBar = (b, n) => !!endKind(b, n);
@@ -3142,8 +3040,9 @@ input[type="range"] {
     if (iv !== null) return iv === 0 ? 'root' : IV_TO_KEY[iv] || 'note';
     return null;
   }
-  function updateChipInfo(pl, R, dv) {
-    const cnt = {};
+  function updateChipInfo() {
+    const cnt = {},
+      R = song.root;
     song.bars.forEach((bar, b) =>
       bar.slice(0, 4).forEach((x, j) => {
         const l = song.log && song.log[b] && song.log[b][j];
@@ -3167,6 +3066,11 @@ input[type="range"] {
   }
   const svg = $('svg');
   let rovKey = null; // the piano roll's tab stop (roving tabindex), kept across redraws
+  const ROV_KEYS = ['data-bar', 'data-fillpick', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp'],
+    rovOf = el => {
+      const a = el && el.getAttribute && ROV_KEYS.find(k => el.hasAttribute(k));
+      return a ? `[${a}="${el.getAttribute(a)}"]` : null;
+    };
   // small icons of the piano roll header (16x16 boxes)
   const IC_ROLL =
     '<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M12.5 4.5A5.5 5.5 0 1 0 13 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 4.5h3.5V1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -3230,13 +3134,12 @@ input[type="range"] {
         const bx = G + bb * 16 * sw,
           sel = selBar === b,
           drop = dropBar === b && dragSrc !== b;
-        const ekd = endKind(b, song.bars.length),
-          tb = !!ekd;
+        const tb = !!endKind(b, song.bars.length);
         o += `<rect data-bar="${b}" tabindex="0" role="button" aria-label="Bar ${b + 1}${tb ? ', fill' : ''}${sel ? ', selected' : ''}: Enter selects" x="${bx}" y="-24" width="${16 * sw}" height="${RH + 24}" fill="${sel ? 'rgba(255,107,74,.07)' : 'transparent'}" style="cursor:grab"/>`;
         if (tb)
-          o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="var(--turn)" opacity="${ekd === 'fill' ? 0.2 : 0.08}" pointer-events="none"/>`;
-        o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${sel ? 'var(--acc)' : lk ? 'var(--lock)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}${tb && ekd !== 'fill' ? '<tspan font-weight="700"> e</tspan>' : ''}</text>`;
-        if (ekd === 'fill')
+          o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="var(--turn)" opacity="0.2" pointer-events="none"/>`;
+        o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${sel ? 'var(--acc)' : lk ? 'var(--lock)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}</text>`;
+        if (tb)
           o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="Choose the fill of bar ${b + 1}" class="fpick" transform="translate(${bx + 8 + 7 * String(b + 1).length},-21)" data-tip="Choose the fill of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">F▾</text></g>`;
         o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${bx + (tb ? 48 : 22)},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--lock)' : 'none'}" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/></g>`;
         o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${bx + (tb ? 68 : 42)},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
@@ -3312,36 +3215,19 @@ input[type="range"] {
       o += `<line class="ph" data-row="${r}" x1="-10" x2="-10" y1="0" y2="${RH}" stroke="var(--acc)" stroke-width="2"/>`;
       o += '</g>';
     }
-    const fa = document.activeElement,
-      fk =
-        fa && svg.contains(fa)
-          ? ['data-bar', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp', 'data-fillpick'].find(a =>
-              fa.hasAttribute(a)
-            )
-          : null,
-      fv = fk && fa.getAttribute(fk);
     // keyboard: the piano roll is one tab stop; arrows move between its controls (roving tabindex), and the focused
     // control survives the redraw
-    const KEYS = ['data-bar', 'data-fillpick', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp'],
-      rovOf = el => {
-        const a = el && el.getAttribute && KEYS.find(k => el.hasAttribute(k));
-        return a ? `[${a}="${el.getAttribute(a)}"]` : null;
-      },
-      had = svg.contains(document.activeElement) ? rovOf(document.activeElement) : null;
+    const had = svg.contains(document.activeElement) ? rovOf(document.activeElement) : null;
     svg.innerHTML = o;
     rovSet(svg.querySelector(had || rovKey || '[data-bar]'), !!had);
-    if (fk) {
-      const el = svg.querySelector(`[${fk}="${fv}"]`);
-      if (el) el.focus({ preventScroll: true });
-    }
     layout = { W, per, G, sw, steps };
-    updateChipInfo(pl, R, dv);
+    updateChipInfo();
     renderWhy();
     const sixteen = (60 / st.bpm / 4) * 1000;
     const R0 = song.root,
       esc = (SCALES[st.scale] || SCALES.phr).map(i => NAMES[(R0 + i) % 12]).join(' ');
     $('info').textContent =
-      `${NAMES[R0 % 12]} ${SCALE_NAMES[st.scale] || 'Phrygian'}: ${esc}${R0 >= 34 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the minor 7th plays lower' : ''}` : ''} · note names as in Ableton · ${diveInfo(dv, sixteen)}${
+      `${NAMES[R0 % 12]} ${SCALE_NAMES[st.scale] || 'Phrygian'}: ${esc}${R0 >= 34 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${diveInfo(dv, sixteen)}${
         slidesIn(song).length
           ? ' · slides from above: ' +
             slidesIn(song)
@@ -3994,18 +3880,24 @@ input[type="range"] {
     }
     raf = requestAnimationFrame(frame);
   }
+  let starting = false; // a second click while the audio is waking up must not start a second playback
   async function play() {
+    if (starting) return;
     if (playing) {
       stop();
       return;
     }
+    starting = true;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
       await ctx.resume();
     } catch (e) {
       say('The browser did not allow audio.');
       return;
+    } finally {
+      starting = false;
     }
+    clearInterval(timer);
     ({ master, bodyBus, synBus, synDelay } = buildOut(ctx, { live: true, synths: true }));
     playing = true;
     nextBar = 0;
@@ -4417,7 +4309,7 @@ input[type="range"] {
   $('key').innerHTML = Array.from({ length: 14 }, (_, i) => 26 + i)
     .map(m => `<option value="${m}">${abletonName(m)}</option>`)
     .join('');
-  // ---------- beats grid: one box of weighted motif chips per beat ----------
+  // ---------- beats grid: one box of weighted chips per beat ----------
   const BEAT_NAMES = ['Beat 1', 'Beat 2', 'Beat 3', 'Beat 4'];
   const SRC_NAMES = {
     draw: 'drawn from the chips',
@@ -4483,7 +4375,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
 <input type="range" class="w" min="0" max="100" step="5" value="${w}" data-w="${key}" aria-label="Weight of ${nm} on ${BEAT_NAMES[j]}"></div>`;
   }
   function renderRows() {
-    // one box per beat: the motif chips (what can play every bar)
+    // one box per beat: its chips (what can play on that beat)
     const box = j => {
       const m = chipsIn(j),
         haveM = new Set(m.map(c => c.k)),
@@ -4509,7 +4401,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     showEnergy();
     renderRules();
     renderSimple();
-    if (song) updateChipInfo(null, song.root, null);
+    if (song) updateChipInfo();
   }
   // ---------- Advanced rules: one card per rule, each with its own switch ----------
   const ruleOn = k => (k === 'keepLow' ? !!st.keepLow : k === 'gravity' ? !!st.gravity : (st.rr || {})[k] !== 0);
@@ -4536,7 +4428,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       .join('');
   }
   // ---------- Simple mode ----------
-  // Seven controls (0-3 each) build the chips, weights and slides behind the scenes; Advanced shows what they built.
+  // Six controls (0-3 each) build the chips, weights and slides behind the scenes; Advanced shows what they built.
   const MACROS = [
     // [key, name, what it does, levels, what it sets in Advanced]
     [
@@ -4685,7 +4577,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     st.ch = b.ch;
     st.art = b.art;
     st.cc = clone(b.cc);
-    st.gravity = 2;
   }
   function renderSimple() {
     renderEnds();
@@ -4724,6 +4615,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   $('modeSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
     if (!b || b.dataset.v === st.mode) return;
+    pushHist();
     st.mode = b.dataset.v;
     renderRows();
     snap();
@@ -4732,7 +4624,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         ? macrosMatch()
           ? 'Simple mode.'
           : 'Simple mode: your chips stay until you move a control.'
-        : 'Advanced: these are the chips the controls built. Edit freely.'
+        : 'Advanced: these are the chips the controls built (their dives and gaps stay until you edit a chip).'
     );
   });
   $('simple').addEventListener('input', e => {
@@ -4754,10 +4646,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const el = document.querySelector(`[data-mac="${t.dataset.mac}"]`);
     if (el) el.focus();
   });
-  // ---------- Fills panel ----------
-  // ---------- Fill panel (Advanced) ----------
-  // the Fills row shows in both modes: the fill types are the same in Simple and Advanced; 'When' comes from the
-  // Fills card in Simple and is set here in Advanced
+  // ---------- Fills panel (both modes) ----------
   function renderEnds() {
     const el = $('ends');
     if (!el) return;
@@ -4959,11 +4848,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     true
   );
   function refreshChips() {
-    const open = document.querySelector('[data-cfg][aria-expanded=true]');
-    const id = open && open.closest('.chip') ? [open.closest('.chip').dataset.v, open.dataset.cfg] : null;
+    // the open gear panel stays open across the redraw
+    const open = document.querySelector('[data-cfg][aria-expanded=true]'),
+      id = open && open.dataset.cfg;
     renderRows();
     if (id) {
-      const b = document.querySelector(`.chip[data-v="${id[0]}"] [data-cfg="${id[1]}"]`);
+      const b = document.querySelector(`[data-cfg="${id}"]`);
       if (b) toggleCfg(b);
     }
   }
@@ -5295,8 +5185,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   );
   const posSelect = (k, j) =>
     `<label>Where<select data-cc="${j}:pos_${k}">${POS_OPTIONS[k].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`;
-  const POS_NOTE =
-    '<p class="nt">In fixed positions it always plays there, on the beats where the chip is in the motif.</p>';
+  const POS_NOTE = '<p class="nt">In fixed positions it always plays there, on the beats that have the chip.</p>';
   function cfgHTML(k, j) {
     if (NOTE_KEYS.includes(k)) {
       const alt =
@@ -5635,7 +5524,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   // message is its tooltip
   function say(t, short) {
     let s = short || t.replace(/\s*Ctrl\/Cmd\+Z[^.]*\./g, '').trim();
-    if (!short && s.length > 70 && /[.:]\s/.test(s)) s = s.slice(0, s.search(/[.:]\s/) + 1).replace(/:$/, '');
+    if (!short && s.length > 70 && /\.\s/.test(s)) s = s.slice(0, s.search(/\.\s/) + 1);
     $('msg').textContent = s;
     $('msg').dataset.tip = t;
     clearTimeout(msgT);
@@ -5716,11 +5605,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   }
   // Mild shake (the face in Advanced at Calm or Low energy): changes 1-2 beats of the current setup, with rules that keep the result musical:
   // - the root stays the strongest chip on at least 3 of the 4 beats
-  // - at most one effect (dive, rise, drop, double hit, rest) in the whole motif
+  // - at most one effect (dive, rise, drop, double hit, rest) in the whole set of chips
   // - safe notes are preferred (octave and 5th over 7th and leading tone); the 3rd is never added (Advanced-only chip)
   // - a leading tone is only added if the next beat can resolve it (root or a higher note)
   // - the root never slides or bends; at most one other note does, only "sometimes"
-  // - the fill setting changes at most one thing
   const EFFECTS = ['dive', 'rise', 'drop', 'double', 'rest'];
   function mildChaos() {
     const r = Math.random,
@@ -5787,7 +5675,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         rt.w = Math.min(100, Math.max(...every(j).map(c => c.w)) + 10);
         ok++;
       }
-    // effects: at most one in the whole motif, even if the setup came in with more (e.g. after full chaos)
+    // effects: at most one in all the chips, even if the setup came in with more (e.g. after full chaos)
     {
       const fx = [];
       [0, 1, 2, 3].forEach(j =>
@@ -5802,7 +5690,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         });
     }
     // articulations: the root (most of the notes) always comes in straight, and at most one other note
-    // in the motif slides or bends, only "sometimes"; each click either removes a bend or, rarely, adds one
+    // slides or bends, only "sometimes"; each click either removes a bend or, rarely, adds one
     const art = clone(st.art),
       bent = x => x && (x.entry !== 'straight' || x.end !== 'straight'),
       used = [0, 1, 2, 3].flatMap(j =>
@@ -5834,7 +5722,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     return beats;
   }
   // The Energy roll (slider + face), Calm .. Wild. In Simple it moves the controls instead of the chips: each one is drawn
-  // around the energy (a spread of about one level); Gravity and Density the other way round
+  // around the energy (a spread of about one level); Density the other way round
   const ENERGY = ['Calm', 'Low', 'Mid', 'High', 'Wild'];
   function showEnergy() {
     const e = st.energy ?? 2;
@@ -5859,7 +5747,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       keys = MACROS.map(x => x[0]);
     keys.forEach(k => {
       const v = Math.max(0, Math.min(3, Math.round(t + (r() + r() - 1) * 1.2)));
-      // Gravity and Density go the other way round: busy lines pull less and leave fewer gaps
       // Density goes the other way round: busy lines leave fewer gaps
       m[k] = k === 'dn' ? Math.min(2, 3 - v) : v;
     });
@@ -5872,11 +5759,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     // give the same root-only line
     const NOTE_MACROS = ['mv', 'dh', 'col', 'sl', 'dv'];
     if (NOTE_MACROS.every(k => !m[k])) m[NOTE_MACROS[Math.floor(r() * NOTE_MACROS.length)]] = 1;
-    const moved = keys;
     st.macro = m;
     applyMacros();
     st.seed = Math.floor(r() * 99999) + 1;
-    return moved
+    return keys
       .map(k => {
         const M = MACROS.find(x => x[0] === k);
         return `${M[1]} ${M[3][m[k]]}`;
@@ -5932,7 +5818,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (st.mode === 'simple') {
       const t = simpleChaos();
       toUI();
-      // a quiet roll can still draw a motif that is only the root: try other seeds until something moves
+      // a quiet roll can still draw a line that is only the root: try other seeds until something moves
       const flat = sg =>
         sg.bars.every(
           bar => bar.slice(0, 4).every(x => x === 0 || x === 'skip' || (x && x.fill)) && !(bar[4] || []).some(Boolean)
@@ -6007,8 +5893,15 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   $('dl').onclick = download;
   $('fav').onclick = () => {
     const { mOct: _omit, ...f } = clone(st), // the MIDI octave is a preference, not part of the line
-      same = o =>
-        o.song && JSON.stringify(o.song) === JSON.stringify(song) && JSON.stringify(o.st) === JSON.stringify(f),
+      // the same line: same notes and same settings once both are cleaned the same way (preview-only settings and
+      // the MIDI octave do not count)
+      lineKey = x => {
+        const y = sanitize(x);
+        ['mOct', 'perc', 'syn', 'synLvl', 'synMode', 'synSeed', 'energy', 'bodyLvl'].forEach(k => delete y[k]);
+        return JSON.stringify(y);
+      },
+      fk = lineKey(f),
+      same = o => o.song && JSON.stringify(o.song) === JSON.stringify(song) && lineKey(o.st) === fk,
       had = favs.some(same),
       full = !had && favs.length >= FAV_MAX;
     favs = [
@@ -6127,11 +6020,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (!all.length) return;
     if (!el || !all.includes(el)) el = all[0];
     all.forEach(x => x.setAttribute('tabindex', x === el ? '0' : '-1'));
-    const a = ['data-bar', 'data-fillpick', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp'].find(k =>
-      el.hasAttribute(k)
-    );
-    rovKey = a ? `[${a}="${el.getAttribute(a)}"]` : null;
-    if (focus) el.focus();
+    rovKey = rovOf(el);
+    if (focus) el.focus({ preventScroll: true });
   }
   svg.addEventListener('keydown', e => {
     const all = [...svg.querySelectorAll('[tabindex]')],
@@ -6149,6 +6039,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   svg.addEventListener('focusin', e => {
     if (e.target.getAttribute && e.target.getAttribute('tabindex') === '-1') rovSet(e.target, false);
   });
+  const isIcon = t =>
+    !!(t.closest && t.closest('[data-lock],[data-fillpick],[data-rb],[data-info],[data-rp],[data-lp]'));
   function rollIcon(t) {
     const lk = t.closest && t.closest('[data-lock]');
     if (lk) {
@@ -6204,11 +6096,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         say(`Bar ${b + 1} selected. R re-rolls the bar, Shift+R the phrase; Ctrl/Cmd+C copies, Ctrl/Cmd+V pastes.`);
     }
   });
+  // the icons act on click, not on pointerdown: a swipe that scrolls the page on a phone must not lock or re-roll
+  svg.addEventListener('click', e => rollIcon(e.target));
   svg.addEventListener('pointerdown', e => {
-    if (rollIcon(e.target)) {
-      e.preventDefault();
-      return;
-    }
+    if (isIcon(e.target)) return;
     const r = e.target.closest && e.target.closest('[data-bar]');
     if (!r) return;
     dragSrc = +r.dataset.bar;
@@ -6319,7 +6210,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       let src = null;
       for (let i = b - 1; i >= 0 && !src; i--) {
         const o = song.bars[i];
-        if (!(o[2] && o[2].fill) && o[2] !== 'fill' && o[3] !== 'skip') src = o;
+        if (!(o[2] && o[2].fill) && o[3] !== 'skip') src = o;
       }
       bars[4] = bars[4] || ['', '', '', ''];
       bars[2] = src ? clone(src[2]) : 0;
@@ -6421,13 +6312,20 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     snap();
     say('All bars unlocked.');
   };
-  // Space always plays/stops, wherever the focus is (only typing in a text box keeps its space)
+  // Space plays/stops wherever the focus is, like a DAW; it keeps its own job only where it is the way to use the
+  // control: typing in a text box, ticking a switch or checkbox, opening a select, picking in the fill menu
   window.addEventListener(
     'keydown',
     e => {
       if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target;
-      if (t && (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|email|url)$/.test(t.type))))
+      if (
+        t &&
+        (t.tagName === 'TEXTAREA' ||
+          t.tagName === 'SELECT' ||
+          (t.tagName === 'INPUT' && /^(text|search|email|url|number|checkbox|radio)$/.test(t.type)) ||
+          (t.closest && t.closest('#fillMenu')))
+      )
         return;
       e.preventDefault();
       e.stopPropagation();

@@ -46,12 +46,12 @@ function run(){
   const DEFS=O.sanitize({}),hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
   const GOLD_CFG=[];
   for(const seed of [1,7,42,1234,99999])for(const [mode,mac] of [['simple',null],['simple',{mv:3,dn:2,dh:3,col:3,sl:3,dv:3}],['simple',{mv:0,dn:0,dh:0,col:0,sl:0,dv:0}],['advanced',null]])
-    for(const riff of ['free','tight','locked'])GOLD_CFG.push({seed,mode,mac,riff,bars:seed%2?16:8,phrase:seed%3?4:8,scale:['phr','min','hmin'][seed%3]});
+    for(const riff of ['free','tight','locked'])GOLD_CFG.push({seed,mode,mac,riff,bars:seed%2?16:8,phrase:seed%3?4:8,scale:['phr','phrdom','hm','nm'][seed%4]});
   const goldOf=c=>{O.setState({...DEFS,mode:c.mode,riff:c.riff,bars:c.bars,phrase:c.phrase,scale:c.scale,seed:c.seed,locked:[]});
-    // Advanced starts from the chips that the busiest Simple setting builds, so it has something to play
+    // Advanced starts from the chips that the busiest Simple setting builds, plus one edit (so it is no longer Simple's line)
     // (the slider is looked up after setState, which redraws the Simple panel)
     O.setState({mode:'simple'});const mac=c.mac||(c.mode==='advanced'?{mv:3,dn:2,dh:3,col:3,sl:3,dv:3}:{mv:1,dn:1,dh:1,col:1,sl:1,dv:1});
-    O.setState({macro:{...mac}});const el=w.document.querySelector('[data-mac=mv]');el.value=mac.mv;el.dispatchEvent(new w.Event('change',{bubbles:true}));if(c.mode==='advanced')O.setState({mode:'advanced'});
+    O.setState({macro:{...mac}});const el=w.document.querySelector('[data-mac=mv]');el.value=mac.mv;el.dispatchEvent(new w.Event('change',{bubbles:true}));if(c.mode==='advanced'){O.setState({mode:'advanced'});const ch=O.state.ch;ch[2].push({k:'third',w:30});O.setState({ch})}
     const sg=O.generate({seed:c.seed});return hash(JSON.stringify(O.events(sg)))};
   const goldNow=GOLD_CFG.map(goldOf);
   O.setState({...DEFS,locked:[]});
@@ -73,10 +73,16 @@ function run(){
         if((x===-1&&!higher(nx)&&!(nx===0||(nx&&nx.s!==undefined&&!nx.n)))||(x===3&&pv===0)||(t(x)&&t(pv)))bad++}}
     return bad===0||bad+' violations'});
 
-  check('Turning the fills off only changes the fill bars (and at most the beat after them)',()=>{const bad=[];let tot=0;
-    for(let seed=1;seed<=20;seed++){O.setState({mode:'simple',seed,end:{fill:'8'}});const a=O.generate({seed}).bars;O.setState({end:{fill:'0'}});const b=O.generate({seed}).bars;
-      a.forEach((x,i)=>{if(JSON.stringify(x)===JSON.stringify(b[i]))return;tot++;if(i%8!==7&&!(i%8===0&&i>0&&JSON.stringify(x.slice(1,4))===JSON.stringify(b[i].slice(1,4))))bad.push(`seed ${seed} bar ${i+1}`)})}
+  check('Turning the fills off only changes the fill bars (and at most the bar right after, where the rules look across), at every setting',()=>{const bad=[];let tot=0;
+    const D0=w.document;
+    for(const [mac,phrase,every] of [[null,4,'8'],[{mv:3,dn:2,dh:3,col:3,sl:3,dv:3},4,'8'],[{mv:3,dn:2,dh:3,col:3,sl:3,dv:3},2,'2'],[{mv:2,dn:1,dh:2,col:2,sl:2,dv:3},8,'4']]){
+      O.setState({mode:'simple',phrase});if(mac){O.setState({macro:mac});const el=D0.querySelector('[data-mac=dv]');el.value=mac.dv;el.dispatchEvent(new w.Event('change',{bubbles:true}))}
+      const P=+every;
+      for(let seed=1;seed<=20;seed++){O.setState({seed,end:{fill:every}});const a=O.generate({seed}).bars;O.setState({end:{fill:'0'}});const b=O.generate({seed}).bars;
+        a.forEach((x,i)=>{if(JSON.stringify(x)===JSON.stringify(b[i]))return;tot++;if(i%P!==P-1&&!(i%P===0&&i>0))bad.push(`phrase ${phrase} every ${every} seed ${seed} bar ${i+1}`)})}}
     return !bad.length||`${bad.length} other bars changed, e.g. ${bad[0]} (${tot} in all)`});
+  check('Fills every 16 bars with 8 bars: one fill at the end of the loop',()=>{O.setState({bars:8,end:{fill:'16'}});const g=O.generate({seed:3});const f=g.bars.map((b,i)=>b[2]&&b[2].fill?i:-1).filter(i=>i>=0);
+    return JSON.stringify(f)==='[7]'||'fill bars: '+JSON.stringify(f)});
   check('Rules off lets those combinations through',()=>{O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'leading',w:30},{k:'third',w:30},{k:'octave',w:20}]),cc:[0,1,2,3].map(()=>({third_reg:'low'})),rr:{lead:0,tens:0,third:0,dhvar:0,rep:0,slide:0}});let n=0;
     for(let s=1;s<=50;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));for(let i=1;i<q.length;i++)if(q[i]===3&&q[i-1]===0)n++}
     O.setState({rr:{lead:1,tens:1,third:1,dhvar:1,rep:1,slide:1}});return n>0||'expected some low 3rds after the root'});
@@ -187,7 +193,7 @@ function run(){
 
   check('A favorite keeps manual edits and locks; two lines of the same seed both stay, the exact same line once',()=>{
     O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100)]],bars:16,key:32});
-    press('[data-info="2"]');click('[data-ed="0"]');choose('select[data-j="0"]','n:12');
+    D.querySelector('[data-info="2"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));click('[data-ed="0"]');choose('select[data-j="0"]','n:12');
     const edited=JSON.stringify(O.song.bars[2]),before=JSON.parse(w.localStorage.getItem('offbeater_favs')||'[]').length;
     click('#fav');choose('select[data-j="0"]','n:7');click('#fav');choose('select[data-j="0"]','n:12');click('#fav');
     const after=JSON.parse(w.localStorage.getItem('offbeater_favs')||'[]').length;
@@ -256,13 +262,28 @@ function run(){
   check('Keyboard: Enter on a bar selects it, Enter on a lock locks it',()=>{const key=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.focus();el.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}))};
     O.setState({locked:[]});key('[data-bar="1"]');const t=D.getElementById('msg').textContent;key('[data-lock="1"]');const ok=/Bar 2 selected/.test(t)&&O.state.locked[1]===true;O.setState({locked:[]});return ok||t});
 
-  check('Simple mode: the five controls sit side by side in a grid',()=>{O.setState({mode:'simple'});const el=D.getElementById('simple'),ok=w.getComputedStyle(el).display==='grid';O.setState({mode:'advanced'});return ok||'Simple controls are not laid out as a grid'});
+  check('Simple mode: the six controls sit side by side in a grid',()=>{O.setState({mode:'simple'});const el=D.getElementById('simple'),ok=w.getComputedStyle(el).display==='grid';O.setState({mode:'advanced'});return ok||'Simple controls are not laid out as a grid'});
 
   check('Simple mode: the "chips from outside" note does not squeeze the cards',()=>{O.setState({mode:'simple',macro:{mv:1,dh:1,col:1,sl:1,dv:1}});
     D.querySelector('[data-mac="mv"]').dispatchEvent(new w.Event('change',{bubbles:true}));const wd=()=>Math.round(D.querySelector('.mac').getBoundingClientRect().width);const a=wd(),n1=D.getElementById('simpleNote').hidden;
     const s=O.state;s.ch[0]=[...s.ch[0],{k:'fifth',w:33}];O.setState({ch:s.ch});const b=wd(),n2=D.getElementById('simpleNote').hidden;O.setState({mode:'advanced'});
     return (n1&&!n2&&a===b)||`note ${n1}/${n2}, width ${a} -> ${b}`});
 
+  check('Advanced: the chip gear panel stays open while its settings change',()=>{O.setState({mode:'advanced',ch:[[root(100)],[root(100)],[root(100)],[root(100)]]});
+    const g=D.querySelector('[data-cfg="0:root"]');if(!g)return 'no gear on the root chip';g.click();const b=D.querySelector('.cfg [data-artset]');if(!b)return 'no setting button';b.click();
+    return D.querySelectorAll('.cfg').length===1||'the panel closed'});
+  check('Piano roll icons act on click, not on pointerdown (a swipe that scrolls must not lock or re-roll)',()=>{O.setState({locked:[]});const ic=D.querySelector('[data-lock="2"]');
+    ic.dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerId:1,pointerType:'touch'}));const a=!!O.state.locked[2];D.querySelector('[data-lock="2"]').dispatchEvent(new w.MouseEvent('click',{bubbles:true}));const b=!!O.state.locked[2];O.setState({locked:[]});
+    return (!a&&b)||`after pointerdown ${a}, after click ${b}`});
+  check('Space keeps its job on switches and selects, and plays elsewhere',()=>{const sp=el=>{const e=new w.KeyboardEvent('keydown',{code:'Space',key:' ',bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented};
+    const a=sp(D.getElementById('bodyOn')),b=sp(D.getElementById('key')),pl=D.getElementById('play').getAttribute('aria-label');
+    return (!a&&!b&&pl==='Play')||`switch blocked ${a}, select blocked ${b}, play ${pl}`});
+  check('Simple to Advanced keeps the dives and gaps of the controls until a chip is edited',()=>{O.setState({mode:'simple'});const el=D.querySelector('[data-mac=dv]');O.setState({macro:{mv:1,dn:3,dh:1,col:1,sl:1,dv:3}});
+    const e2=D.querySelector('[data-mac=dv]');e2.value=3;e2.dispatchEvent(new w.Event('change',{bubbles:true}));const cnt=sg=>sg.bars.flat().filter(x=>x==='rest'||(x&&x.d!==undefined)).length;
+    let s=0;for(let sd=1;sd<=10;sd++)s+=cnt(O.generate({seed:sd}));D.querySelector('#modeSeg [data-v=advanced]').click();let a=0;for(let sd=1;sd<=10;sd++)a+=cnt(O.generate({seed:sd}));
+    return (s>0&&a===s)||`simple ${s}, advanced ${a}`});
+  check('The short status line keeps what follows a colon',()=>{const el=D.getElementById('scale');el.value=el.value==='hm'?'phr':'hm';el.dispatchEvent(new w.Event('change',{bubbles:true}));const m=D.getElementById('msg').textContent;
+    return (m.length>12&&m!=='Lead scale')||JSON.stringify(m)});
   check('Phrase icons follow the phrase length',()=>{const n=ph=>{O.setState({phrase:ph,bars:16});return D.querySelectorAll('#svg [data-rp]').length};const a=n(8),b=n(2),c=n(4);return (a===2&&b===8&&c===4)||[a,b,c].join(',')});
 
   try{if(savedFavs==null)w.localStorage.removeItem('offbeater_favs');else w.localStorage.setItem('offbeater_favs',savedFavs)}catch(e){}
