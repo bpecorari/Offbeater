@@ -342,6 +342,14 @@ input {
   color: var(--acc);
 }
 /* the note sits outside the grid: inside it, it kept a 6th empty column open and squeezed the five cards */
+.lab .brk {
+  flex-basis: 100%;
+  height: 0;
+}
+.lab .main.pres {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
 .snote {
   font-size: 12px;
   color: var(--mute);
@@ -720,7 +728,7 @@ input {
     <span class="vsep" aria-hidden="true"></span>
     <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <label class="seed" data-tip="Line number. Same seed + same settings = the same line, always.">Seed<input id="seedIn" type="number" inputmode="numeric"></label>
-    <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in the Presets tab"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+    <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
   </div>
   <div class="sep" aria-hidden="true"></div>
   <div class="exp"><span class="xl">Export</span>
@@ -1057,48 +1065,6 @@ input {
   font-weight: 600;
   font-size: 13px;
 }
-.side {
-  display: flex;
-  flex-direction: column;
-}
-.tabs {
-  display: flex;
-  gap: 2px;
-  padding: 8px 10px 0;
-  border-bottom: 1px solid var(--line);
-  flex-wrap: wrap;
-}
-.tabs button {
-  border: 0;
-  background: none;
-  color: var(--mute);
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 9px 9px 0 0;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-}
-.tabs button[aria-selected="true"] {
-  background: var(--well);
-  color: var(--ink);
-  box-shadow: inset 0 -2px 0 var(--acc);
-}
-.pane {
-  padding: 12px 14px 14px;
-  display: none;
-  flex-wrap: wrap;
-  gap: 12px 18px;
-  align-items: flex-start;
-}
-.pane.on {
-  display: flex;
-}
-.closed {
-  padding: 12px 14px;
-  font-size: 13px;
-  color: var(--mute);
-}
 .grow {
   flex: 1 1 260px;
 }
@@ -1425,31 +1391,26 @@ input[type="range"] {
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
-    <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
-    <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
-    <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
     <div class="f" data-tip="How many bars a phrase has. The piano roll groups bars by phrase (re-roll and lock icons), fills land at the end of phrases, and fixed positions (first/last bar of each phrase) follow it.">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div>
     <div class="f" data-tip="Identical: every bar repeats the motif. Some: now and then one beat changes. Loose: every bar rolled from scratch (like the old generator).">Motif variation<span class="seg" id="variationSeg" role="group" aria-label="Motif variation"><button type="button" data-v="0">Identical</button><button type="button" data-v="1">Some</button><button type="button" data-v="2">Loose</button></span></div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
     <label class="ckr" data-tip="Keeps combinations that don't sound good out of the draw: a Leading tone that doesn't resolve up (to the root or higher), low 3rd right after the root, two tensions in a row. The remaining options keep their relative weights."><input type="checkbox" id="rules"> Follow musical rules</label>
     <label class="ckr" data-tip="Roots go from D0 to D#1. In the highest ones (A#0 to D#1), the 5th and the 7th play an octave lower, so the line stays in the low range where kick and bass sound good (about one octave)."><input type="checkbox" id="keepLow"> Keep the line low in high keys</label>
 </div></div>
+<details class="lab" id="soundBox"><summary>Sound <small>body, drums and experimental synths for the preview · <span id="soundSum"></span></small></summary><div class="main">
+    <div class="f" data-tip="Third layer: one note per beat, kick to kick, always on the root. Soft sound (light wide saws + triangle) with the sidechain breath. Also goes to the MIDI and its own WAV.">Body<span class="seg" id="bodySeg" role="group" aria-label="Body layer"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></span></div>
+    <label class="f" data-tip="Volume of the Body layer in the preview and the WAV. Changes while playing.">Body volume<span class="rv"><input type="range" id="bodyLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="bodyLvlOut">100%</output></span></label>
+    <div class="f" data-tip="Drums in the preview only (they never go to the MIDI or WAV).">Drums<span class="ckg"><label><input type="checkbox" data-perc="kick">Kick</label><label><input type="checkbox" data-perc="hat">Hat</label><label><input type="checkbox" data-perc="clap">Clap</label><label><input type="checkbox" data-perc="shaker">Shaker</label></span></div>
+    <div class="brk" aria-hidden="true"></div>
+    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
+    <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
+    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
+</div></details>
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
       <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
-    </div>
-  </div>
-  <div class="side">
-    <div class="tabs" role="tablist" id="tabs"></div>
-    <div class="closed" id="closed">Presets, saved lines and reset are in the tab above.</div>
-
-    <div class="pane" id="pane-presets" role="tabpanel">
-      <div class="f grow">Presets<div id="presets" class="presets"></div></div>
-      <div class="f grow">Your saved lines<div id="favs"></div></div>
-      <div class="f grow" data-tip="Copies everything (settings, chips and the line exactly as it is now) as text, to send when something sounds wrong.">Debug<span><button type="button" class="tb" id="dbg">Copy setup</button></span><textarea id="dbgTxt" readonly hidden rows="4" style="width:100%;margin-top:6px;font:11px monospace;background:var(--well);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea></div>
-
     </div>
   </div>
 </div>
@@ -1459,10 +1420,11 @@ input[type="range"] {
   <svg id="svg" role="img" aria-label="Piano roll of the generated bassline"></svg>
 </div>
 <p id="info"></p>
-<details class="lab" id="lab"><summary>Experimental <small>pluck and acid playing along in the preview, to hear the bass in context · <span id="labOn">all off</span></small></summary><div class="main">
-    <div class="f" data-tip="Experimental: synths that play along in the preview, so you can hear the bass in context. They follow the key and lead scale and stay above the bass. Preview only: never in the MIDI or WAV.">Synths<span class="ckg"><label><input type="checkbox" data-syn="pluck">Pluck</label><button type="button" class="sdice" data-synroll="pluck" aria-label="New pluck pattern" data-tip="New pluck pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button><label><input type="checkbox" data-syn="acid">Acid</label><button type="button" class="sdice" data-synroll="acid" aria-label="New acid pattern" data-tip="New acid pattern"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/></svg></button></span></div>
-    <label class="f" data-tip="Volume of the experimental synths. Applies from the next bar while playing.">Synth volume<span class="rv"><input type="range" id="synLvl" min="0" max="1.5" step="0.05" style="width:110px"><output id="synLvlOut">60%</output></span></label>
-    <div class="f" data-tip="Follow the bass: the synths take the note of each bass beat (root, 5th, 7th...) and the pluck gets sparser when the line is busy. Free: patterns of their own on the root, changing only on turnarounds.">Synth patterns<span class="seg" id="synModeSeg" role="group" aria-label="Synth patterns"><button type="button" data-v="follow">Follow the bass</button><button type="button" data-v="free">Free</button></span></div>
+
+<details class="lab" id="presetsBox"><summary>Presets and saved lines <small>reference presets, your saved lines and the debug copy</small></summary><div class="main pres">
+      <div class="f grow">Presets<div id="presets" class="presets"></div></div>
+      <div class="f grow">Your saved lines<div id="favs"></div></div>
+      <div class="f grow" data-tip="Copies everything (settings, chips and the line exactly as it is now) as text, to send when something sounds wrong.">Debug<span><button type="button" class="tb" id="dbg">Copy setup</button></span><textarea id="dbgTxt" readonly hidden rows="4" style="width:100%;margin-top:6px;font:11px monospace;background:var(--well);color:var(--ink);border:1px solid var(--line);border-radius:8px"></textarea></div>
 </div></details>
 </div>
 <div id="why" class="why pop" role="dialog" aria-label="Why this bar" hidden></div>
@@ -4708,29 +4670,6 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
   $('moct').innerHTML = [0, 1, 2, 3]
     .map(v => `<button type="button" data-v="${v}">${v ? '+' + v : '0'}</button>`)
     .join('');
-  const TABS = [['presets', 'Presets']];
-  $('tabs').innerHTML = TABS.map(
-    ([id, l]) =>
-      `<button type="button" role="tab" id="t-${id}" aria-selected="false" aria-controls="pane-${id}">${l}</button>`
-  ).join('');
-
-  let tab = null;
-  try {
-    tab = localStorage.getItem('offbeater_tab');
-  } catch (e) {}
-  function showTab(id) {
-    if (id && !TABS.some(([t]) => t === id)) id = null;
-    tab = id;
-    try {
-      localStorage.setItem('offbeater_tab', id || '');
-    } catch (e) {}
-    TABS.forEach(([t]) => {
-      $('t-' + t).setAttribute('aria-selected', t === id);
-      $('pane-' + t).classList.toggle('on', t === id);
-    });
-    $('closed').style.display = id ? 'none' : 'block';
-  }
-  TABS.forEach(([t]) => $('t-' + t).addEventListener('click', () => showTab(tab === t ? null : t)));
 
   function segSet(id, v) {
     $(id)
@@ -4740,9 +4679,16 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
   function moctInfo() {
     return `The root comes out as ${abletonName(rootOf(st.key) + 12 * (st.mOct || 0))} in Ableton.`;
   }
+  // one line in the closed Sound box saying what is on
   function labOn() {
-    const on = SYN_KEYS.filter(k => (st.syn || DEF.syn)[k]);
-    $('labOn').textContent = on.length ? on.join(' + ') + ' on' : 'all off';
+    const P = st.perc || DEF.perc,
+      drums = Object.keys(P).filter(k => P[k]),
+      syn = SYN_KEYS.filter(k => (st.syn || DEF.syn)[k]);
+    $('soundSum').textContent = [
+      st.body ? `body ${Math.round((st.bodyLvl ?? DEF.bodyLvl) * 100)}%` : 'body off',
+      drums.length ? 'drums: ' + drums.join(', ') : 'no drums',
+      syn.length ? 'synths: ' + syn.join(' + ') : 'synths off'
+    ].join(' · ');
   }
   function syncSettings() {
     labOn();
@@ -4852,6 +4798,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     }, 5000);
   }
   function snap() {
+    labOn();
     try {
       localStorage.setItem('offbeater_state', JSON.stringify(st));
       if (song) localStorage.setItem('offbeater_song', JSON.stringify({ seed: st.seed, key: st.key, song }));
@@ -4869,7 +4816,20 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     const r = Math.random,
       pick = a => a[Math.floor(r() * a.length)],
       wt = () => 5 * Math.ceil(r() * 20);
-    const EXTRA = ['second', 'second', 'octave', 'fifth', 'seventh', 'third', 'leading', 'dive', 'rise', 'double', 'drop', 'rest'];
+    const EXTRA = [
+      'second',
+      'second',
+      'octave',
+      'fifth',
+      'seventh',
+      'third',
+      'leading',
+      'dive',
+      'rise',
+      'double',
+      'drop',
+      'rest'
+    ];
     st.ch = [0, 1, 2, 3].map(j => {
       const l = [];
       if (r() < 0.8) l.push({ k: 'root', v: 0, w: 40 + 5 * Math.floor(r() * 13) });
@@ -5151,7 +5111,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
       localStorage.setItem('offbeater_favs', JSON.stringify(favs));
     } catch (e) {}
     drawFavs();
-    say('Saved this exact line, edits included (Presets tab).');
+    say('Saved this exact line, edits included (Presets and saved lines, at the bottom).');
   };
   $('key').addEventListener('change', () => {
     pushHist();
@@ -5736,7 +5696,6 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     favs = Array.isArray(favs) ? favs.map(normFav).filter(Boolean) : [];
     toUI();
     drawFavs();
-    showTab(tab || null);
     try {
       const s = JSON.parse(localStorage.getItem('offbeater_song') || 'null');
       if (s && s.seed === st.seed && s.key === st.key && validSong(s.song)) song = s.song;
