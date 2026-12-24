@@ -1680,7 +1680,7 @@ input[type="range"] {
     ['octave', 12, 'Octave', 'octave'],
     ['fifth', 7, '5th', 'perfect 5th'],
     ['seventh', 10, 'Minor 7th', '7th'],
-    ['third', 3, 'Minor 3rd', 'minor 3rd'],
+    ['third', 15, 'Minor 3rd', 'minor 3rd, an octave up'],
     ['leading', -1, 'Leading tone', 'half step below'],
     ['tritone', 6, 'Tritone', 'b5, a dark passing note']
   ];
@@ -1695,10 +1695,6 @@ input[type="range"] {
     ...Object.fromEntries(NOTES.map(([k, , n, t]) => [k, [n, t]]))
   };
   // the 2nd follows the Mood (½ or 1 step); the 3rd and 7th are minor: getters, so nothing is rewritten on a change
-  Object.defineProperty(CHIPS, 'third', {
-    enumerable: true,
-    get: () => (thirdIv() === 4 ? ['Major 3rd', 'major 3rd'] : ['Minor 3rd', 'minor 3rd'])
-  });
   Object.defineProperty(CHIPS, 'seventh', {
     enumerable: true,
     get: () => (seventhIv() === 11 ? ['Major 7th', 'major 7th'] : ['Minor 7th', 'minor 7th'])
@@ -1710,9 +1706,10 @@ input[type="range"] {
     get: () => (secondIv() === 1 ? ['Minor 2nd', 'half step above'] : ['Major 2nd', 'whole step above'])
   });
   // interval of a note chip above the root, for the current scale
+  // the 3rd always plays an octave up: low, next to the root and the kick, it gets muddy
   const noteIv = k =>
     k === 'third'
-      ? thirdIv()
+      ? thirdIv() + 12
       : k === 'seventh'
         ? seventhIv()
         : k === 'second'
@@ -1749,9 +1746,7 @@ input[type="range"] {
     [0, 1, 2, 3].map(j => Object.fromEntries(NOTE_KEYS.map(k => [k, { ...ART_DEFAULT, ...((o[j] || {})[k] || {}) }])));
   const IV_TO_KEY = {
     ...Object.fromEntries(NOTES.map(n => [n[1], n[0]])),
-    4: 'third',
-    15: 'third',
-    16: 'third',
+    3: 'third',
     11: 'seventh',
     2: 'second'
   };
@@ -1812,7 +1807,6 @@ input[type="range"] {
     }
   };
   const CC_DEFAULT = {
-    third_reg: 'random',
     dh_first: 'root',
     dh_second: 'octave',
     dh_shape: 'up',
@@ -1856,7 +1850,7 @@ input[type="range"] {
     locked: [],
     keepLow: 1,
     ch: [[], [], [], []],
-    rr: { lead: 1, tens: 1, third: 1, dhvar: 1, rep: 1, slide: 1 },
+    rr: { lead: 1, tens: 1, dhvar: 1, rep: 1, slide: 1 },
     gravity: 2,
     accent: 'groove',
     energy: 2,
@@ -2016,9 +2010,8 @@ input[type="range"] {
     [
       'tens',
       'No two tensions in a row',
-      'The 2nd, a low 3rd and the Leading tone never right after one another (the same 2nd twice is fine)'
+      'The 2nd, the 3rd, the tritone and the Leading tone never right after one another (the same 2nd twice is fine)'
     ],
-    ['third', 'No low 3rd after the root', 'Right after the root a low 3rd gets muddy: it moves up an octave'],
     [
       'dhvar',
       'Vary the double hits',
@@ -2076,7 +2069,7 @@ input[type="range"] {
     return (nx === undefined ? 12 : nx) - pc;
   };
   // Double hit: the beat split into two dry attacks (3rd and 4th 16ths)
-  const dhSecond = m => (m === 'third' ? thirdIv() : m === 'seventh' ? seventhIv() : { octave: 12, fifth: 7 }[m]);
+  const dhSecond = m => (m === 'third' ? thirdIv() + 12 : m === 'seventh' ? seventhIv() : { octave: 12, fifth: 7 }[m]);
   function makeDouble(R, j) {
     const nk = chipList(j).filter(([k]) => NOTE_KEYS.includes(k));
     const a =
@@ -2162,7 +2155,7 @@ input[type="range"] {
     const low = playsLower(rootOf(st.key));
     if (k === 'octave' || k === 'drop') return true;
     if (k === 'fifth' || k === 'seventh') return !low;
-    if (k === 'third') return cc(j, 'third_reg') !== 'low';
+    if (k === 'third') return true;
     if (k === 'double') {
       const m = cc(j, 'dh_second');
       return m === 'octave' || m === 'random' || ((m === 'fifth' || m === 'seventh') && !low);
@@ -2170,12 +2163,8 @@ input[type="range"] {
     return false;
   }
   const hasK = (l, k) => l.some(([x]) => x === k);
-  const highThird = (R, j) => {
-    const m = cc(j, 'third_reg');
-    return m === 'high' || (m === 'random' && R() < 0.5);
-  };
   // beat value for a chip key
-  function beatOf(R, j, k, forceHigh) {
+  function beatOf(R, j, k) {
     if (k === 'root') return 0;
     if (k === 'rest') return 'rest';
     if (k === 'dive')
@@ -2206,7 +2195,6 @@ input[type="range"] {
     if (k === 'rise') return makeRise(R, j);
     if (k === 'double') return makeDouble(R, j);
     if (k === 'drop') return { drop: 1 };
-    if (k === 'third') return forceHigh || highThird(R, j) ? thirdIv() + 12 : thirdIv();
     return NOTE_KEYS.includes(k) ? noteIv(k) : 0;
   }
   // beat shapes: a number is a plain note (interval above the root), {s, n} a note slid into (s = 1 or 2 sixteenths,
@@ -2220,7 +2208,7 @@ input[type="range"] {
   const isLeadKey = k => k === 'leading';
   // tensions: the leading tone, the 3rd, the 2nd and the tritone (they want to move on, two in a row sound unresolved)
   const isTension = x => {
-    const t = v => isLT(v) || v === thirdIv() || v === secondIv() || v === 6;
+    const t = v => isLT(v) || v % 12 === thirdIv() || v === secondIv() || v === 6;
     return ivOf(x) !== null && t(ivOf(x));
   };
   // judged on the pitch that really sounds (after effIv), not on the chip's nominal interval
@@ -2243,7 +2231,6 @@ input[type="range"] {
   function chipDist(k, j) {
     const R0 = rootOf(st.key);
     if (k === 'root') return 0;
-    if (k === 'third') return { low: thirdIv(), high: thirdIv() + 12, random: thirdIv() + 6 }[cc(j, 'third_reg')];
     if (NOTE_KEYS.includes(k)) return effIv(noteIv(k), R0);
     if (k === 'drop') return 12;
     if (k === 'double') {
@@ -2265,7 +2252,6 @@ input[type="range"] {
       isFixed = k => (k === 'dive' || k === 'rise' || k === 'drop') && cc(j, 'pos_' + k) !== 'chip';
     let cand = list.filter(([k]) => !isFixed(k));
     const onlyFixed = !cand.length;
-    let forceHigh = false;
     {
       const keep = [];
       for (const pr of cand) {
@@ -2288,19 +2274,8 @@ input[type="range"] {
           veto.push([k, 'the next beat has nothing to resolve to (root or higher)']);
           continue;
         }
-        const lowAfter = (isRoot(prev) && RULE('third')) || (isTension(prev) && RULE('tens'));
-        if (k === 'third' && cc(j, 'third_reg') === 'low' && lowAfter) {
-          veto.push([k, isRoot(prev) ? 'a low 3rd right after the root gets muddy' : 'two tensions in a row']);
-          continue;
-        }
         keep.push(pr);
       }
-      if (
-        hasK(cand, 'third') &&
-        cc(j, 'third_reg') === 'random' &&
-        ((isRoot(prev) && RULE('third')) || (isTension(prev) && RULE('tens')))
-      )
-        forceHigh = true;
       cand = keep;
     }
     const pk = RULE('rep') ? keyOf(prev) : null,
@@ -2314,7 +2289,7 @@ input[type="range"] {
     ]);
     const k = cand.length ? pickW(R, cand) : 'root';
     const p = cand.length ? pctOf(cand, k) : 100;
-    return { x: beatOf(R, j, k, forceHigh && k === 'third'), k, p, veto, fb: !cand.length && !onlyFixed };
+    return { x: beatOf(R, j, k), k, p, veto, fb: !cand.length && !onlyFixed };
   }
   // a whole bar: lists[j] = draw list for beat j (null = keep base[j])
   function drawBar4(R, lists, base, prevBeat, src) {
@@ -2494,16 +2469,13 @@ input[type="range"] {
       return true;
     };
     // the root on a free beat nearby breaks any of these runs (it is never a tension, never on top, never a double hit)
-    // (or the octave, when a low 3rd follows: the root would make that 3rd muddy)
     const fallback = (idxs, why) =>
       idxs.some(
         i =>
           !keep(Math.floor(norm(i) / 4)) &&
           !ok(at(i)) &&
           at(i) !== 'rest' &&
-          (at(i + 1) === thirdIv()
-            ? swap(i, 12, why + ' (fixed here: the next bar is kept)', 'octave')
-            : swap(i, 0, why + ' (fixed here: the next bar is kept)', 'root'))
+          swap(i, 0, why + ' (fixed here: the next bar is kept)', 'root')
       );
     const sameDh = (x, y) => x && y && x.dh && y.dh && x.dh.a === y.dh.a && x.dh.b === y.dh.b;
     // both double hits are kept (a re-roll removed the one between them): put a different one on a free beat between
@@ -2617,12 +2589,6 @@ input[type="range"] {
             fallback([i + 1], 'resolves the Leading tone before it') ||
             ch;
           continue;
-        }
-        if (RULE('third') && x === thirdIv() && isRoot(pv)) {
-          ch =
-            (cc(j, 'third_reg') === 'low'
-              ? swap(i, 0, 'a low 3rd right after the root gets muddy', 'root')
-              : swap(i, thirdIv() + 12, 'low 3rd after the root: moved up an octave', 'third')) || ch;
         }
       }
       if (!ch) break;
@@ -2982,15 +2948,11 @@ input[type="range"] {
       ['tw:-4', `Rise: from a major 3rd below (${noteLabel(R - 4)}, the scale's minor 6th)`],
       ['tw:o', `Rise: from the root to the octave (${noteLabel(R + 12)})`]
     );
-    o.push(
-      [`n:${thirdIv() + 12}`, `High ${CHIPS.third[0].toLowerCase()} · ${noteLabel(R + thirdIv() + 12)} (an octave up)`],
-      ['drop', `Octave drop · ${noteLabel(R + 12)} falling`]
-    );
+    o.push(['drop', `Octave drop · ${noteLabel(R + 12)} falling`]);
     [
       [0, 12],
-      [0, thirdIv()],
+      [0, thirdIv() + 12],
       [0, seventhIv()],
-      [thirdIv(), 12],
       [12, 0],
       [0, 0],
       [0, scaleStepUp(0)]
@@ -3102,14 +3064,7 @@ input[type="range"] {
     document.querySelectorAll('[data-nm]').forEach(el => {
       const nt = NOTES.find(n => n[0] === el.dataset.nm);
       if (!nt) return;
-      const c = el.closest('.chip'),
-        m = nt[0] === 'third' && c ? cc(+c.dataset.j, 'third_reg') : 'low';
-      el.textContent =
-        m === 'high'
-          ? noteLabel(R + thirdIv() + 12)
-          : m === 'random'
-            ? noteLabel(R + thirdIv()) + '/' + noteLabel(R + thirdIv() + 12)
-            : noteLabel(R + effIv(noteIv(nt[0]), R));
+      el.textContent = noteLabel(R + effIv(noteIv(nt[0]), R));
     });
   }
   const svg = $('svg');
@@ -4396,7 +4351,6 @@ input[type="range"] {
     const a = (st.art[j] || {})[k] || ART_DEFAULT,
       dl = { 1: '½', 2: '1 step', both: '½/1' }[a.dist];
     const t = [
-      k === 'third' ? { low: 'low', high: 'high', random: 'low/high' }[cc(j, 'third_reg')] : '',
       a.entry === 'below' ? '↗ from below ' + dl : a.entry === 'above' ? '↘ from above ' + dl : '',
       a.end === 'up' ? '⤴ rises' : ''
     ].filter(Boolean);
@@ -5257,14 +5211,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   const POS_NOTE = '<p class="nt">In fixed positions it always plays there, on the beats that have the chip.</p>';
   function cfgHTML(k, j) {
     if (NOTE_KEYS.includes(k)) {
-      const alt =
-        k === 'third'
-          ? ccSelect(j, 'third_reg', 'Register', [
-              ['random', 'Random (high when it follows the root)'],
-              ['low', 'Low'],
-              ['high', 'High (an octave up)']
-            ])
-          : '';
+      const alt = '';
       const seg = (f, l) =>
         `<div class="sg" data-f="${f}"><span>${l}</span><div>${ART_OPTIONS[f].map(([v, t]) => `<button type="button" data-artset="${j}:${k}:${f}:${v}">${t}</button>`).join('')}</div></div>`;
       return (
@@ -5664,7 +5611,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       dshape: pick(['linear', 'fast', 'hold', 'random']),
       rise_from: pick(['random', '4', '5', '7', 'octave']),
       rise_start: pick(['random', 'kick', 'off']),
-      third_reg: pick(['random', 'low', 'high']),
       dh_first: pick(['root', 'note']),
       dh_second: pick(['octave', 'fifth', 'seventh', 'random']),
       dh_end: pick(['straight', 'up']),
@@ -6505,7 +6451,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       ])
     );
     const ccOK = {
-      third_reg: ['random', 'low', 'high'],
       dh_first: ['root', 'note'],
       dh_second: ['octave', 'fifth', 'third', 'seventh', 'random'],
       dh_end: ['straight', 'up'],
