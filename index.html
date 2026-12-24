@@ -3798,6 +3798,7 @@ input[type="range"] {
   }
   // the line (or what the preview plays) changed: take back the bars that have not started and schedule them again
   let playSig = '';
+  // everything the scheduled bars depend on (line, drums, synths and their level, Mood and phrase for the synths)
   const sigOf = () =>
     JSON.stringify([
       song && song.bars,
@@ -3808,7 +3809,11 @@ input[type="range"] {
       st.syn,
       st.synMode,
       st.synSeed,
-      st.accent
+      st.synLvl,
+      st.accent,
+      st.mood,
+      st.end,
+      st.phrase
     ]);
   function requeue() {
     if (!playing || !song) return;
