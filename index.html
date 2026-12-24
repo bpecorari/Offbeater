@@ -205,6 +205,9 @@ input {
 #fillsAcc.is-off summary {
   cursor: default;
 }
+#fillsAcc.is-off summary::before {
+  opacity: 0.3;
+}
 .fills .f .seg button {
   height: 28px;
   font-size: 12px;
@@ -272,6 +275,12 @@ input {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
   margin-top: 8px;
+}
+/* mid widths: 3 + 3 instead of 4 + 2 */
+@media (min-width: 601px) and (max-width: 1000px) {
+  .simple {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .mac b {
   font-size: 14px;
@@ -459,9 +468,15 @@ input {
   outline: none;
 }
 #svg .nn {
-  font-size: 9px;
-  fill: #c9c3cf;
-  opacity: 0.8;
+  font-size: 9.5px;
+  fill: #d6d0dc;
+  opacity: 0.85;
+  paint-order: stroke;
+  stroke: var(--dev);
+  stroke-width: 3px;
+}
+#svg {
+  overflow: visible; /* a bend at the end of a row is not cut off */
 }
 #svg [tabindex]:focus-visible {
   outline: 2px solid var(--acc);
@@ -493,6 +508,16 @@ input {
   max-height: 70vh;
   overflow: auto;
 }
+/* phones: a sheet at the bottom, so the bar stays visible above it */
+.why.pop.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  max-height: 55vh;
+  border-radius: 14px 14px 0 0;
+}
 .fpick {
   cursor: pointer;
 }
@@ -518,6 +543,8 @@ input {
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  max-height: min(70vh, 440px);
+  overflow-y: auto;
 }
 .fmenu[hidden] {
   display: none;
@@ -547,6 +574,9 @@ input {
   border-top: 1px solid var(--line);
   border-radius: 0 0 6px 6px;
   color: var(--mute);
+}
+.fmenu button[aria-checked="true"]::before {
+  content: "✓ ";
 }
 .fmenu button[aria-checked="true"] {
   color: var(--turn);
@@ -720,6 +750,17 @@ input {
 }
 .seg button + button {
   border-left: 1px solid var(--line);
+}
+/* the pressed (orange) button gets a white focus ring, so it shows */
+.seg button[aria-pressed="true"]:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+/* dragging a file into Ableton does not exist on touch screens */
+@media (hover: none) {
+  #dragMidi {
+    display: none;
+  }
 }
 .seg button[aria-pressed="true"] {
   background: var(--acc);
@@ -944,7 +985,8 @@ header.top .mini {
     display: none;
   }
 }
-/* phones: the sticky bar keeps to two short rows: the buttons, then the energy */
+/* phones: the sticky bar keeps to two short rows: the buttons, then the energy with Reset at its end (away from
+   Redo); the status line floats as a short toast instead of growing the bar */
 @media (max-width: 600px) {
   .bar#transport {
     gap: 8px;
@@ -975,10 +1017,10 @@ header.top .mini {
     height: 36px;
   }
   .bar#transport .rst {
-    order: 1;
+    order: 3;
     width: 40px;
+    height: 40px;
     padding: 0;
-    margin-left: auto;
   }
   .bar#transport .rst .lbl {
     display: none;
@@ -986,7 +1028,7 @@ header.top .mini {
   .bar#transport .dicebox {
     order: 2;
     gap: 10px;
-    flex: 1 1 100%;
+    flex: 1 1 calc(100% - 56px);
   }
   .bar#transport .dicebox .energy {
     flex: 1;
@@ -997,10 +1039,20 @@ header.top .mini {
     width: 100%;
   }
   .bar#transport #msg {
-    order: 3;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 70;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--dev);
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    white-space: normal;
   }
 }
-@media (max-width: 400px) {
+@media (max-width: 360px) {
   .bar#transport .ib.go .lbl {
     display: none;
   }
@@ -1038,6 +1090,7 @@ header.top .mini {
 }
 .tb {
   height: 28px;
+  white-space: nowrap;
   padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -1154,6 +1207,7 @@ header.top .mini {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+  align-items: start;
 }
 @media (max-width: 760px) {
   .cols {
@@ -1202,9 +1256,11 @@ header.top .mini {
 .chip .cm small {
   font-size: 11px;
   color: var(--mute);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .chip .pl {
   border: 0;
@@ -3060,7 +3116,9 @@ input[type="range"] {
         if (k) cnt[j + ':' + k] = (cnt[j + ':' + k] || 0) + 1;
       })
     );
-    document.querySelectorAll('[data-cnt]').forEach(el => (el.textContent = (cnt[el.dataset.cnt] || 0) + '×'));
+    document
+      .querySelectorAll('[data-cnt]')
+      .forEach(el => (el.textContent = cnt[el.dataset.cnt] ? cnt[el.dataset.cnt] + '×' : '—'));
     document.querySelectorAll('[data-nm]').forEach(el => {
       const nt = NOTES.find(n => n[0] === el.dataset.nm);
       if (!nt) return;
@@ -3068,6 +3126,7 @@ input[type="range"] {
     });
   }
   const svg = $('svg');
+  const coarse = matchMedia('(pointer: coarse)').matches; // touch screens get bigger tap areas
   let rovKey = null; // the piano roll's tab stop (roving tabindex), kept across redraws
   const ROV_KEYS = ['data-bar', 'data-fillpick', 'data-lock', 'data-rb', 'data-info', 'data-rp', 'data-lp'],
     rovOf = el => {
@@ -3142,11 +3201,15 @@ input[type="range"] {
         if (tb)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="var(--turn)" opacity="0.2" pointer-events="none"/>`;
         o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${sel ? 'var(--acc)' : lk ? 'var(--lock)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}</text>`;
+        // the header is one run: number, E (ending bars), lock, re-roll, i; on touch screens the icons sit further apart
+        const step = coarse ? 26 : 20,
+          xE = bx + 10 + 7 * String(b + 1).length,
+          xL = tb ? xE + 34 : xE;
         if (tb)
-          o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="Choose the ending of bar ${b + 1}" class="fpick" transform="translate(${bx + 8 + 7 * String(b + 1).length},-21)" data-tip="Choose the ending of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">E▾</text></g>`;
-        o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${bx + (tb ? 48 : 22)},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="20" height="20" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--lock)' : 'none'}" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/></g>`;
-        o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${bx + (tb ? 68 : 42)},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
-        o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${bx + (tb ? 88 : 62)},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
+          o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="Choose the ending of bar ${b + 1}" class="fpick" transform="translate(${xE},-21)" data-tip="Choose the ending of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">E▾</text></g>`;
+        o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${xL},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="${coarse ? -7 : -4}" y="${coarse ? -7 : -4}" width="${step}" height="${step}" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--lock)' : 'none'}" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/></g>`;
+        o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${xL + step},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
+        o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${xL + 2 * step},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
         // the phrase that ends in this bar gets a footer under its bars in this row: a bracket, its name,
         // re-roll and lock, centred, so they don't read as icons of the last bar
         const PLn = phraseLen();
@@ -3209,7 +3272,7 @@ input[type="range"] {
             let top = -1e9;
             for (let q = n.s; q <= span + 1e-6; q += 0.25) top = Math.max(top, n.p + bendAt(n, q));
             const y = Math.max(-3, Y(top) - 2),
-              bx = [x, x + t.length * 5.6, y - 8, y];
+              bx = [x, x + t.length * 6, y - 9, y];
             if (boxes.some(q => bx[0] < q[1] + 2 && q[0] < bx[1] + 2 && bx[2] < q[3] && q[2] < bx[3])) return;
             boxes.push(bx);
             o += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="nn"${dim(n)} pointer-events="none">${t}</text>`;
@@ -5001,11 +5064,23 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       el.hidden = true;
       return;
     }
-    const r = ic.getBoundingClientRect(),
-      w = el.offsetWidth,
-      x = Math.max(8, Math.min(r.left - 20, document.documentElement.clientWidth - w - 8));
+    // next to the bar it explains (right, else left), so the bar stays visible; below it when neither side has room;
+    // on phones a sheet at the bottom of the screen
+    const vw = document.documentElement.clientWidth;
+    el.classList.toggle('sheet', vw <= 600);
+    if (vw <= 600) {
+      el.style.left = el.style.top = '';
+      return;
+    }
+    const bar = svg.querySelector(`[data-bar="${whyBar}"]`).getBoundingClientRect(),
+      r = ic.getBoundingClientRect(),
+      w = el.offsetWidth;
+    let x, y;
+    if (bar.right + 8 + w <= vw - 8) [x, y] = [bar.right + 8, bar.top];
+    else if (bar.left - 8 - w >= 8) [x, y] = [bar.left - 8 - w, bar.top];
+    else [x, y] = [Math.max(8, Math.min(r.left - 20, vw - w - 8)), bar.bottom + 8];
     el.style.left = x + scrollX + 'px';
-    el.style.top = r.bottom + 8 + scrollY + 'px';
+    el.style.top = y + scrollY + 'px';
   }
   function renderWhy() {
     const el = $('why');
@@ -5387,6 +5462,36 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     .map(v => `<button type="button" data-v="${v}">${v ? '+' + v : '0'}</button>`)
     .join('');
 
+  // keyboard: each segmented control is one tab stop (its pressed button); the arrows pick the neighbour. Kept up to
+  // date for every .seg on the page, also the ones drawn later
+  function rovSegs() {
+    document.querySelectorAll('.seg').forEach(g => {
+      const bs = [...g.querySelectorAll('button')].filter(b => !b.disabled);
+      if (!bs.length) return;
+      const on = bs.find(b => b.getAttribute('aria-pressed') === 'true') || bs[0];
+      g.querySelectorAll('button').forEach(b => (b.tabIndex = b === on ? 0 : -1));
+    });
+  }
+  let segRaf = 0;
+  new MutationObserver(() => {
+    cancelAnimationFrame(segRaf);
+    segRaf = requestAnimationFrame(rovSegs);
+  }).observe(document.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ['aria-pressed', 'disabled']
+  });
+  document.addEventListener('keydown', e => {
+    const b = e.target.closest && e.target.closest('.seg button');
+    if (!b || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+    const bs = [...b.closest('.seg').querySelectorAll('button')].filter(x => !x.disabled),
+      i = bs.indexOf(b),
+      n = bs[(i + (/Left|Up/.test(e.key) ? bs.length - 1 : 1)) % bs.length];
+    e.preventDefault();
+    n.focus();
+    n.click();
+  });
   function segSet(id, v) {
     $(id)
       .querySelectorAll('button')
@@ -6233,9 +6338,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     m.innerHTML = `<div class="fmh">Ending of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}</button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No ending</button>`;
     m.dataset.bar = b;
     m.hidden = false;
-    const r = anchor.getBoundingClientRect();
+    const r = anchor.getBoundingClientRect(),
+      h = m.offsetHeight,
+      up = r.bottom + 6 + h > innerHeight - 8 && r.top - 6 - h >= 8;
     m.style.left = Math.min(r.left + scrollX, scrollX + innerWidth - m.offsetWidth - 12) + 'px';
-    m.style.top = r.bottom + scrollY + 6 + 'px';
+    m.style.top = (up ? r.top - 6 - h : r.bottom + 6) + scrollY + 'px';
     (m.querySelector('[aria-checked="true"]') || m.querySelector('button')).focus();
   }
   // back: focus returns to the bar's F (after a pick, the redrawn one)
