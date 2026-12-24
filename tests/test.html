@@ -160,16 +160,16 @@ function run(){
   const choose=(sel,v)=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.value=v;el.dispatchEvent(new w.Event('change',{bubbles:true}))};
   let savedFavs=null;try{savedFavs=w.localStorage.getItem('offbeater_favs');w.localStorage.setItem('offbeater_favs','[]')}catch(e){}
 
-  check('A favorite keeps manual edits and locks; two favorites of the same seed both stay',()=>{
+  check('A favorite keeps manual edits and locks; two lines of the same seed both stay, the exact same line once',()=>{
     O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100)]],bars:16,key:32});
     press('[data-info="2"]');click('[data-ed="0"]');choose('select[data-j="0"]','n:12');
     const edited=JSON.stringify(O.song.bars[2]),before=JSON.parse(w.localStorage.getItem('offbeater_favs')||'[]').length;
-    click('#fav');click('#fav');
+    click('#fav');choose('select[data-j="0"]','n:7');click('#fav');choose('select[data-j="0"]','n:12');click('#fav');
     const after=JSON.parse(w.localStorage.getItem('offbeater_favs')||'[]').length;
     click('#gen');
     D.querySelector('#favs button').click();
     const ok=JSON.stringify(O.song.bars[2])===edited&&O.state.locked[2]===true&&after===before+2;
-    return ok||`edit kept: ${JSON.stringify(O.song.bars[2])===edited}, lock kept: ${O.state.locked[2]}, favorites +${after-before}`});
+    return ok||`edit kept: ${JSON.stringify(O.song.bars[2])===edited}, lock kept: ${O.state.locked[2]}, favorites +${after-before} (want +2)`});
 
   check('Going from 32 to 8 bars with bar 21 selected clears the selection; paste makes no holes',()=>{
     O.setState({bars:32});w.eval('void 0');D.querySelector('[data-bar="20"]').dispatchEvent(new w.PointerEvent('pointerdown',{bubbles:true,pointerId:1,clientX:0,clientY:0}));D.getElementById('svg').dispatchEvent(new w.PointerEvent('pointerup',{bubbles:true,pointerId:1,clientX:0,clientY:0}));click('#cpy');

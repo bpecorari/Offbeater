@@ -119,6 +119,11 @@ input {
 .ib:hover {
   border-color: var(--mute);
 }
+.ib:disabled {
+  opacity: 0.35;
+  cursor: default;
+  border-color: var(--line);
+}
 .ib svg {
   width: 20px;
   height: 20px;
@@ -529,14 +534,11 @@ input {
   opacity: 0.35;
   cursor: default;
 }
-.hic.ph2 {
-  color: #b9a7ff;
-}
-.hic.ph2:hover {
-  color: var(--acc);
-}
 .hic.ph2.on {
   color: var(--lock);
+}
+.hic.ph2.on:hover {
+  color: var(--acc);
 }
 .why.pop {
   position: absolute;
@@ -594,6 +596,12 @@ input {
 .fmenu button:focus-visible {
   background: rgba(255, 255, 255, 0.07);
   outline: none;
+}
+.fmenu .fnone {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 6px 6px;
+  color: var(--mute);
 }
 .fmenu button[aria-checked="true"] {
   color: var(--turn);
@@ -1398,14 +1406,29 @@ input[type="range"] {
   flex-wrap: wrap;
   gap: 6px;
 }
-#favs button {
-  height: 32px;
-  padding: 0 12px;
+#favs .fav {
+  display: inline-flex;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--well);
+  overflow: hidden;
+}
+#favs button {
+  height: 32px;
+  padding: 0 6px 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
   cursor: pointer;
   font-size: 13px;
+}
+#favs .fx {
+  padding: 0 10px 0 6px;
+  color: var(--mute);
+  font-size: 15px;
+}
+#favs button:hover {
+  color: var(--acc);
 }
 .txt {
   height: 36px;
@@ -1705,7 +1728,7 @@ input[type="range"] {
     <label class="f" data-tip="The scale of your lead/melody. The bass adapts its color notes so it never fights the lead: the 2nd (½ or 1 step above), the 3rd (minor or major), the 7th (minor or major) and, with musical rules on, the note a slide from above starts on. Root, octave and 5th fit every scale.">Lead scale<select id="scale"><option value="phr">Phrygian</option><option value="phrdom">Phrygian dominant</option><option value="hm">Harmonic minor</option><option value="nm">Natural minor</option></select></label>
     <label class="f" data-tip="Tempo of the preview and the exported MIDI.">BPM<input id="bpm" type="number" min="90" max="200" inputmode="numeric"></label>
     <div class="f" data-tip="Length of the generated loop.">Bars<span class="seg" id="barsSeg" role="group" aria-label="Bars"></span></div>
-    <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8 bars</button></span></div>
+    <div class="f" data-tip="How many bars a phrase has: the second half of each phrase echoes the first, dives prefer phrase starts, and the piano roll groups bars by phrase (re-roll and lock under each phrase).">Phrase<span class="seg" id="phraseSeg" role="group" aria-label="Phrase length"><button type="button" data-v="2">2</button><button type="button" data-v="4">4</button><button type="button" data-v="8">8</button></span> bars</div>
     <div class="f" data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1, endings stand out.">Accents<span class="seg" id="accentSeg" role="group" aria-label="Accents"><button type="button" data-v="off">Off</button><button type="button" data-v="groove">Groove</button><button type="button" data-v="strong">Strong</button></span></div>
 </div></div>
 <div class="bar" id="transport" role="toolbar" aria-label="Play and generate">
@@ -1714,8 +1737,8 @@ input[type="range"] {
     <button class="ib go" id="gen" data-tip="Generates a new line, keeping locked bars (G)"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Generate</button>
     <span class="dicebox" role="group" aria-label="Energy: rolls the Beats controls"><button class="ib chaos" id="chaos" aria-label="Roll the controls" data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, scale, BPM and bars. Ctrl/Cmd+Z undoes."><svg viewBox="0 0 24 24" id="faceIco" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2"></svg></button><label class="energy" data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips.">Energy <output id="energyOut"></output><input type="range" id="energy" min="0" max="4" step="1" aria-label="Dice energy"></label></span>
     <span class="vsep" aria-hidden="true"></span>
-    <button class="ib" id="undo" aria-label="Undo" data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-    <button class="ib" id="redo" aria-label="Redo" data-tip="Forward again, after going back (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button class="ib" id="undo" aria-label="Undo" disabled data-tip="Back to the previous line (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="ib" id="redo" aria-label="Redo" disabled data-tip="Forward again, after going back (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
     <button class="ib" id="fav" aria-label="Save" data-tip="Saves this line in Presets and saved lines (bottom of the page)"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
   </div>
   <div id="msg" role="status"></div>
@@ -3200,8 +3223,8 @@ input[type="range"] {
     '<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M12.5 4.5A5.5 5.5 0 1 0 13 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9.5 4.5h3.5V1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
   const IC_INFO =
     '<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 6.2v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="3.9" r="1" fill="currentColor"/>';
-  const IC_LOCK2 =
-    '<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M4 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1.5" y="6" width="11" height="7.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 9.7h5" stroke="currentColor" stroke-width="1.6"/>';
+  const IC_LOCK2 = on =>
+    `<rect x="-4" y="-4" width="22" height="22" fill="transparent"/><path d="M4 6V4a3 3 0 0 1 6 0${on ? 'v2' : 'V3'}" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1.5" y="6" width="11" height="7.5" rx="1.5" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.6"/>`;
   let compact = false;
   try {
     compact = localStorage.getItem('offbeater_compact') === '1';
@@ -3284,7 +3307,7 @@ input[type="range"] {
             o += `<path d="M${x1} ${fy - 8}v4H${cx - 86}M${cx + 46} ${fy - 4}H${x2}v-4" fill="none" stroke="#fff" stroke-opacity=".18" pointer-events="none"/>`;
           o += `<text x="${cx - 8}" y="${fy}" font-size="11" text-anchor="end" fill="var(--mute)" pointer-events="none">${lbl}</text>`;
           o += `<g data-rp="${a}" tabindex="0" role="button" aria-label="Re-roll phrase ${a + 1}-${b + 1}" class="hic ph2" transform="translate(${cx},${fy - 11})" data-tip="Re-roll phrase ${a + 1}-${b + 1} (locked bars stay)">${IC_ROLL}</g>`;
-          o += `<g data-lp="${a}" tabindex="0" role="button" aria-label="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}" class="hic ph2${all ? ' on' : ''}" transform="translate(${cx + 22},${fy - 11})" data-tip="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}">${IC_LOCK2}</g>`;
+          o += `<g data-lp="${a}" tabindex="0" role="button" aria-label="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}" class="hic ph2${all ? ' on' : ''}" transform="translate(${cx + 22},${fy - 11})" data-tip="${all ? 'Unlock' : 'Lock'} phrase ${a + 1}-${b + 1}">${IC_LOCK2(all)}</g>`;
         }
         if (lk)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="url(#lkHatch)" stroke="var(--lock)" stroke-opacity=".7" stroke-width="1.5" rx="4" pointer-events="none"/>`;
@@ -4751,7 +4774,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         ([v, l]) =>
           `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}"${on ? '' : ' disabled'}>${l.replace('every ', '')}</button>`
       )
-      .join('')}</span></div><div class="f">Energy<span class="seg" data-fillen="1">${[
+      .join('')}</span></div><div class="f">Strength<span class="seg" data-fillen="1">${[
       ['soft', 'Soft'],
       ['mixed', 'Mixed'],
       ['strong', 'Strong']
@@ -5490,11 +5513,16 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   // history (undo)
   const hist = [],
     fut = []; // what Undo took back, for Redo (any new change clears it)
+  function histUI() {
+    $('undo').disabled = !hist.length;
+    $('redo').disabled = !fut.length;
+  }
   function pushHist() {
     if (!song) return;
     hist.push({ st: clone(st), song: clone(song) });
     if (hist.length > 40) hist.shift();
     fut.length = 0;
+    histUI();
   }
   function redo() {
     const h = fut.pop();
@@ -5509,6 +5537,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     toUI();
     draw();
     snap();
+    histUI();
     say('Forward again.');
   }
   function undo() {
@@ -5524,10 +5553,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     toUI();
     draw();
     snap();
+    histUI();
     say('Previous line restored.');
   }
 
   // ---------- favorites, state ----------
+  const FAV_MAX = 24;
   let favs = [];
   try {
     favs = JSON.parse(localStorage.getItem('offbeater_favs') || localStorage.getItem('gbfo_favs') || '[]');
@@ -5540,8 +5571,21 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     }
     el.innerHTML = '';
     favs.forEach(f => {
-      const b = document.createElement('button'),
+      const w = document.createElement('span'),
+        b = document.createElement('button'),
+        x = document.createElement('button'),
         t = f.at ? new Date(f.at) : null;
+      w.className = 'fav';
+      x.className = 'fx';
+      x.textContent = '×';
+      x.setAttribute('aria-label', 'Delete this saved line');
+      x.dataset.tip = 'Delete this saved line';
+      x.onclick = () => {
+        favs = favs.filter(o => o !== f);
+        saveFavs();
+        drawFavs();
+        say('Saved line deleted.');
+      };
       b.textContent = `${abletonName(rootOf(f.st.key))} · ${f.st.bpm} · ${f.st.seed}${t ? ' · ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : ''}`;
       b.dataset.tip = f.song
         ? 'Restore this exact line (edits and locks included)'
@@ -5557,8 +5601,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         snap();
         say('Saved line restored.');
       };
-      el.appendChild(b);
+      w.append(b, x);
+      el.appendChild(w);
     });
+  }
+  function saveFavs() {
+    try {
+      localStorage.setItem('offbeater_favs', JSON.stringify(favs));
+    } catch (e) {}
   }
   // favorites: {id, at, st, song}. Older versions saved only the settings (a plain state object); those still load.
   function normFav(f) {
@@ -5574,8 +5624,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     return { id: String(Math.random()).slice(2), at: 0, st: s, song: null };
   }
   let msgT = 0;
-  function say(t) {
-    $('msg').textContent = t;
+  // the status line shows a short version (no 'Ctrl/Cmd+Z undoes', the first sentence of long messages); the full
+  // message is its tooltip
+  function say(t, short) {
+    let s = short || t.replace(/\s*Ctrl\/Cmd\+Z[^.]*\./g, '').trim();
+    if (!short && s.length > 70 && /[.:]\s/.test(s)) s = s.slice(0, s.search(/[.:]\s/) + 1).replace(/:$/, '');
+    $('msg').textContent = s;
+    $('msg').dataset.tip = t;
     clearTimeout(msgT);
     msgT = setTimeout(() => {
       $('msg').textContent = '';
@@ -5829,8 +5884,25 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   // releasing the slider applies the new energy in Simple (the controls are rolled around it); in Advanced it only
   // sets how hard the face shakes the chips, so a stray drag never shuffles them
   let energyFrom = null;
-  $('energy').addEventListener('pointerdown', () => (energyFrom = st.energy));
+  // with the keyboard each arrow step fires 'change': apply once, when the keys pause
+  let energyT = 0,
+    energyKbd = false;
+  $('energy').addEventListener('pointerdown', () => {
+    energyKbd = false;
+    energyFrom = st.energy;
+  });
+  $('energy').addEventListener('keydown', e => {
+    if (!/^(Arrow|Page|Home|End)/.test(e.key)) return;
+    if (energyFrom === null) energyFrom = st.energy;
+    energyKbd = true;
+  });
   $('energy').addEventListener('change', () => {
+    clearTimeout(energyT);
+    if (energyKbd) energyT = setTimeout(applyEnergy, 700);
+    else applyEnergy();
+  });
+  function applyEnergy() {
+    energyKbd = false;
     if (st.mode === 'simple') {
       if (energyFrom !== null && energyFrom !== st.energy) {
         const now = st.energy;
@@ -5844,7 +5916,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       say(`Energy: ${ENERGY[st.energy]}. Click the face to shake your chips at this energy.`);
     }
     energyFrom = null;
-  });
+  }
   $('chaos').onclick = () => {
     pushHist();
     roll();
@@ -5861,21 +5933,25 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         );
       for (let i = 0; i < 50 && flat(generate(song)); i++) st.seed = Math.floor(Math.random() * 99999) + 1;
       regen(true);
-      say(`Energy ${e}: ${t} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`);
+      say(`Energy ${e}: ${t} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`, `Energy ${e} · seed ${st.seed}`);
       return;
     }
     if ((st.energy ?? 2) <= 1) {
       const b = mildChaos();
       toUI();
       regen(true);
-      say(`Energy ${e}: changed beat ${b.map(j => j + 1).join(' and ')} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`);
+      say(
+        `Energy ${e}: changed beat ${b.map(j => j + 1).join(' and ')} (seed ${st.seed}). Ctrl/Cmd+Z undoes.`,
+        `Energy ${e} · beat ${b.map(j => j + 1).join(' and ')} changed`
+      );
       return;
     }
     chaos();
     toUI();
     regen(true);
     say(
-      `Energy ${e}: chips and settings shuffled (seed ${st.seed}). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.`
+      `Energy ${e}: chips and settings shuffled (seed ${st.seed}). Ctrl/Cmd+Z brings your setup back; ★ saves it if you like it.`,
+      `Energy ${e} · chips shuffled · seed ${st.seed}`
     );
   }
   $('gen').onclick = () => {
@@ -5924,7 +6000,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   };
   $('dl').onclick = download;
   $('fav').onclick = () => {
-    const { mOct: _omit, ...f } = clone(st); // the MIDI octave is a preference, not part of the line
+    const { mOct: _omit, ...f } = clone(st), // the MIDI octave is a preference, not part of the line
+      same = o =>
+        o.song && JSON.stringify(o.song) === JSON.stringify(song) && JSON.stringify(o.st) === JSON.stringify(f),
+      had = favs.some(same),
+      full = !had && favs.length >= FAV_MAX;
     favs = [
       {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -5932,13 +6012,17 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         st: f,
         song: clone(song)
       },
-      ...favs
-    ].slice(0, 12);
-    try {
-      localStorage.setItem('offbeater_favs', JSON.stringify(favs));
-    } catch (e) {}
+      ...favs.filter(o => !same(o))
+    ].slice(0, FAV_MAX);
+    saveFavs();
     drawFavs();
-    say('Saved this exact line, edits included (Presets and saved lines, at the bottom).');
+    say(
+      had
+        ? 'This line was already saved: moved to the front.'
+        : full
+          ? `Saved. The list keeps ${FAV_MAX} lines, so the oldest one was dropped.`
+          : 'Saved this exact line, edits included (Presets and saved lines, at the bottom).'
+    );
   };
   $('key').addEventListener('change', () => {
     pushHist();
@@ -6163,7 +6247,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const m = $('fillMenu'),
       bars = song.bars[b],
       cur = bars[2] && bars[2].fill ? bars[2].fill : bars[2] === 'fill' ? song.fill : null;
-    m.innerHTML = `<div class="fmh">Fill of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}</button>`).join('')}`;
+    m.innerHTML = `<div class="fmh">Fill of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}</button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No fill</button>`;
     m.dataset.bar = b;
     m.hidden = false;
     const r = anchor.getBoundingClientRect();
@@ -6179,6 +6263,24 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       keep = selBar;
     closeFillMenu();
     pushHist();
+    if (k.dataset.fk === 'none') {
+      // beats 3-4 come from the closest earlier bar without a fill (the root if there is none)
+      const bars = song.bars[b];
+      let src = null;
+      for (let i = b - 1; i >= 0 && !src; i--) {
+        const o = song.bars[i];
+        if (!(o[2] && o[2].fill) && o[2] !== 'fill' && o[3] !== 'skip') src = o;
+      }
+      bars[4] = bars[4] || ['', '', '', ''];
+      bars[2] = src ? clone(src[2]) : 0;
+      bars[3] = src ? clone(src[3]) : 0;
+      bars[4][2] = src && src[4] ? src[4][2] : '';
+      bars[4][3] = src && src[4] ? src[4][3] : '';
+      if (song.log && song.log[b]) song.log[b][2] = song.log[b][3] = null;
+      st.locked[b] = true;
+      afterEdit(`Bar ${b + 1}: no fill (bar locked). Ctrl/Cmd+Z undoes.`);
+      return;
+    }
     selBar = b;
     edApply(2, 'f:' + k.dataset.fk);
     selBar = keep;
