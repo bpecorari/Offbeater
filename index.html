@@ -1592,7 +1592,7 @@ input[type="range"] {
 <div class="dev">
   <div class="main" aria-label="Main controls">
     <div class="ing" aria-label="Motif and endings">
-      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>always on in Simple, where the Gravity card sets the pull</small></div><div class="rgrid"><label class="rule"><span class="rt"><input type="checkbox" id="rules"><b>Follow musical rules</b></span><p>A Leading tone resolves up, no two tensions in a row, no low 3rd right after the root, and the same note (other than the root) at most twice in a row.</p></label><label class="rule"><span class="rt"><input type="checkbox" id="keepLow"><b>Keep the line low in high keys</b></span><p>With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good.</p></label><div class="rule"><label class="rt"><input type="checkbox" id="gravity"><b>Stay close to the root</b></label><p>The farther a note sounds from the root, the less it comes. Light allows 3 notes on top (5th and up) in a row, medium and strong 2.</p><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></div></div></div><div class="cols" id="cols"></div></div>
+      <div class="row"><h2>Beats <span class="seg" id="modeSeg" role="group" aria-label="Beats mode"><button type="button" data-v="simple">Simple</button><button type="button" data-v="advanced">Advanced</button></span> <small id="beatsHelp"></small><button type="button" class="tb det" id="details" aria-pressed="false" data-tip="Shows what each control does and what it sets in Advanced">Details</button></h2><div id="simple" class="simple" hidden></div><p id="simpleNote" class="snote" hidden></p><div class="advRules" id="advRules"><div class="rh"><b>Rules</b><small>always on in Simple, where the Gravity card sets the pull</small></div><div class="rgrid"><label class="rule"><span class="rt"><input type="checkbox" id="rules"><b>Follow musical rules</b></span><p>A Leading tone resolves up, no two tensions in a row, no low 3rd right after the root, and the same note (other than the root) at most twice in a row.</p></label><label class="rule"><span class="rt"><input type="checkbox" id="keepLow"><b>Keep the line low in high keys</b></span><p>With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good.</p></label><div class="rule"><label class="rt"><input type="checkbox" id="gravity"><b>Stay close to the root</b></label><p>Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2.</p><span class="seg sm" id="gravSeg" role="group" aria-label="Stay close to the root strength"><button type="button" data-v="1">Light</button><button type="button" data-v="2">Medium</button><button type="button" data-v="3">Strong</button></span></div></div></div><div class="cols" id="cols"></div></div>
       <div class="row ends" id="endsRow"><h2>Fills <small>the break at the end of a phrase</small></h2><div class="endg" id="ends"></div></div>
     </div>
   </div>
@@ -2109,16 +2109,16 @@ input[type="range"] {
       (x.drop ||
         (x.dh && Math.max(soundIv(x.dh.a), soundIv(x.dh.b)) >= 7) ||
         (x.s !== undefined && soundIv(x.n || 0) >= 7)));
-  // gravity ('Stay close to the root'): the farther a note sounds from the root, the less it is drawn.
-  // 1-2 semitones keep their weight; the octave keeps 1 - strength. In Simple, Movement sets the strength
-  // (more movement, weaker pull); in Advanced it is medium.
+  // gravity ('Stay close to the root'): the bigger the leap from the note before, the less a note is drawn.
+  // Leaps of 1-2 semitones keep their weight, a leap of 10+ keeps 1 - strength. The octave counts as the same note
+  // (root <-> octave is the psy move), so it is never held back; the limit of notes on top keeps it in check.
   // 0 off, 1 light, 2 medium, 3 strong: Simple reads its card, Advanced the checkbox and its level
   const GRAV = [0, 0.4, 0.7, 0.9];
   let gravLast = 2; // the level the checkbox turns back on
   const gravityStrength = () => GRAV[st.mode === 'simple' ? macroOf().gr : +st.gravity || 0];
   const gravF = d => {
     const a = Math.abs(d);
-    return a <= 2 ? 1 : 1 - gravityStrength() * Math.min(1, (a - 2) / 10);
+    return a <= 2 || a === 12 ? 1 : 1 - gravityStrength() * Math.min(1, (a - 2) / 10);
   };
   // how far a chip sounds from the root (null = not a note: no gravity)
   function chipDist(k, j) {
@@ -2133,9 +2133,20 @@ input[type="range"] {
     }
     return null;
   }
-  const gravW = (k, j, w) => {
+  // the pitch a beat ends on, as it sounds (dives, rests and fills count as the root)
+  const endPitch = x =>
+    typeof x === 'number'
+      ? soundIv(x)
+      : x && x.dh
+        ? soundIv(x.dh.b)
+        : x && x.drop
+          ? 12
+          : x && x.s !== undefined && x.d === undefined
+            ? soundIv(x.n || 0)
+            : 0;
+  const gravW = (k, j, w, prev) => {
     const d = chipDist(k, j);
-    return d === null ? w : w * gravF(d);
+    return d === null ? w : w * gravF(d - endPitch(prev));
   };
   // draws beat j from the list, applying the musical rules (vetoes) when they are on
   function drawOne(R, j, list, prev, needUp, nextList) {
@@ -2179,7 +2190,7 @@ input[type="range"] {
     const pk = ON('rules') ? keyOf(prev) : null;
     cand = cand.map(([k, w]) => [
       k,
-      gravW(k, j, w) * (k === pk && k !== 'root' && NOTE_KEYS.includes(k) ? TUNE.repeatSame : 1)
+      gravW(k, j, w, prev) * (k === pk && k !== 'root' && NOTE_KEYS.includes(k) ? TUNE.repeatSame : 1)
     ]);
     const k = cand.length ? pickW(R, cand) : 'root';
     const p = cand.length ? pctOf(cand, k) : 100;
@@ -2278,7 +2289,7 @@ input[type="range"] {
         if (ON('rules') && sn !== null && sn !== 0 && startNote(pv) === sn && startNote(at(i - 2)) === sn) {
           const alt = motifList(j)
             .filter(([k]) => NOTE_KEYS.includes(k) && beatOf(R, j, k) !== sn)
-            .map(([k, w]) => [k, gravW(k, j, w)]);
+            .map(([k, w]) => [k, gravW(k, j, w, pv)]);
           const k = alt.length ? pickW(R, alt) : 'root';
           const v = k === 'root' ? 0 : beatOf(R, j, k);
           if (v !== sn) {
@@ -2298,7 +2309,7 @@ input[type="range"] {
         if (tooHigh) {
           const low = motifList(j)
             .filter(([k]) => NOTE_KEYS.includes(k) && !isHigher(beatOf(R, j, k)))
-            .map(([k, w]) => [k, gravW(k, j, w)]);
+            .map(([k, w]) => [k, gravW(k, j, w, pv)]);
           const k = low.length ? pickW(R, low) : 'root';
           const v = k === 'root' ? 0 : beatOf(R, j, k);
           if (!isHigher(v)) {
@@ -4065,7 +4076,7 @@ ${k === 'motif' ? '' : `<button type="button" class="mv hear" data-hear="${j}:${
     [
       'gr',
       'Gravity',
-      'Pulls the line back to the root: far notes come less often, fewer notes on top in a row',
+      'Keeps the line smooth: big leaps come less often, fewer notes on top in a row (the octave stays free)',
       ['off', 'light', 'medium', 'strong'],
       'Stay close to the root, at the same level'
     ],

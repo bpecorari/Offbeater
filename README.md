@@ -18,7 +18,7 @@ You choose what can happen on each beat (root, octave jumps, dives, slides, doub
 - Drag a part (Line, Dive, Body) straight into Ableton as a 1-track MIDI (Chrome and Edge)
 - Generate (new seed) and the dice with an Energy slider (Calm to Wild): in Simple it draws every control around the energy; in Advanced, Calm and Low change 1-2 beats, Mid and up shuffle chips and settings
 - Starts in Simple mode; presets, saved lines and the debug copy are in a collapsed section at the bottom
-- Rules (always on in Simple, checkboxes in Advanced): musical rules, keep the line low in high keys, stay close to the root (farther notes are drawn less and fewer notes on top in a row: light, medium or strong; the Gravity card in Simple), the same note at most twice in a row
+- Rules (always on in Simple, checkboxes in Advanced): musical rules, keep the line low in high keys, stay close to the root (big leaps from the note before are drawn less, the octave counts as the same note, and fewer notes on top in a row: light, medium or strong; the Gravity card in Simple), the same note at most twice in a row
 - An ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock icons per bar and per phrase, all usable from the keyboard
 - Browser preview (bass, dive layer and a soft "body" layer)
 - Export: MIDI (pitch bend or legato) and WAV stems in a .zip
