@@ -195,6 +195,10 @@ function run(){
       q.forEach((x,k)=>{if(x&&x.dh){if(last&&last.a===x.dh.a&&last.b===x.dh.b)bad.push('dh');last=x.dh}const a=sn(x);if(a&&a===sn(q[k-1])&&a===sn(q[k-2]))bad.push('rep')});
       const f=O.song.bars.map(x=>x[2]&&x[2].fill).filter(Boolean);for(let k=1;k<f.length;k++)if(f[k]===f[k-1])bad.push('fill')}
     O.setState({end:{fill:'8'},pool:['eighths','roll','octaveup','gallop','silence','stairs','triplets','walk','gap','stutter','callresp'],gravity:0});return !bad.length||`${bad.length} broken: ${[...new Set(bad)].join(', ')}`});
+  check('Simple dives: mostly from the octave and the 5th, several shapes; the dive + rise pair already at rare',()=>{O.setState({mode:'simple',phrase:4,bars:16});const el=D.querySelector('[data-mac=dv]');
+    const run=lv=>{el.value=lv;el.dispatchEvent(new w.Event('change',{bubbles:true}));const d={},sh=new Set();let pair=0,n=0;for(let sd=1;sd<=80;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[0]&&b[0].d!==undefined){n++;d[b[0].d]=(d[b[0].d]||0)+1;sh.add(b[0].sh);if(b[2]&&b[2].rise)pair++}});return {d,sh,pair,n}};
+    const r=run(1),top=(r.d[12]||0)+(r.d[7]||0);run(1);O.setState({mode:'advanced'});
+    return (top/r.n>0.55&&r.sh.size>=2&&r.pair>3)||`octave+5th ${(top/r.n).toFixed(2)}, shapes ${[...r.sh]}, pairs ${r.pair}`});
   check('Undo and Redo walk back and forth through the lines',()=>{O.setState({mode:'simple'});const seed=()=>O.state.seed;
     click('#gen');const a=seed();click('#gen');const b=seed();click('#undo');const u=seed();click('#redo');const r=seed();click('#gen');click('#redo');const after=seed();
     return (u===a&&r===b&&after!==b)||`gen ${a},${b} undo ${u} redo ${r} after new change ${after}`});

@@ -3,6 +3,11 @@
 ## Ideas
 - **Open decisions (Dec 23)**, talked through but not built:
   - **The name** of the app.
+  - **Fill energy from the Energy slider?** (low energy -> soft fills); fills are independent of the cards today.
+  - **Tension rule exception** for the Phrygian cadence 2nd -> Leading tone -> root (blocked today).
+  - **Gravity card** barely changes the root share (85% -> 88%) since it measures leaps: redefine it (range?) or merge it.
+  - **Vary the double hits vs the phrase echo**: the rule changes an echoed double hit, so echoes repeat a bit less.
+  - Bigger ideas from the review: root change per phrase (the bass following chords), a rolling KBBB rhythm mode, a pre-drop cut, per-16th velocity.
 - **Smarter chaos** (partly done: chaos in Simple mode, one dice with an Energy slider). Still open:
   - draw from "recipes" (root strong with one detail, octave jump on beat 3, double hit at the end) instead of loose chips;
   - keep the root on top in at least 3 of the 4 beats in full chaos too;

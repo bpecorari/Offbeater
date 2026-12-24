@@ -2039,9 +2039,12 @@ input[type="range"] {
   const TUNE = {
     freq: { rare: 0.2, sometimes: 0.5 }, // chance of a bend that is not 'always'
     slideHalfStep: 0.7, // 'both' distances: chance of ½ step (else 1 step)
-    echoChange: 0.2, // chance that a beat in the second half of a phrase is drawn again instead of echoed
+    echoChange: 0.1, // chance that a beat in the second half of a phrase is drawn again instead of echoed
+    turnChange: 0.35, // the same on beats 3-4 of a phrase's last bar: the change comes at the end of the phrase
+    phraseRepeat: 0.7, // chance that a phrase starts from the first phrase's riff (with the same few changes)
+    mirror: 0.7, // chance that a rest or a dive of the first half comes back in the second half
     repeatSame: 0.5, // weight of a note (other than the root) right after itself; a 3rd time is never kept
-    fillContrast: 0.75, // chance the fill comes from the contrasting group (sparse/dense)
+    fillContrast: 0.5, // chance the fill comes from the contrasting group (sparse/dense)
     words: [
       [95, 'always'],
       [55, 'often'],
@@ -2235,7 +2238,16 @@ input[type="range"] {
     if (k === 'fill') return 'fillM';
     if (k === 'dive')
       return {
-        d: cc(j, 'dive') === '0' ? [6, 7, 8, 12][Math.floor(R() * 4)] : +cc(j, 'dive'),
+        // random depth: the octave and the 5th most (the classic drops), the 6th and the tritone now and then
+        d:
+          cc(j, 'dive') === '0'
+            ? pickW(R, [
+                [12, 40],
+                [7, 30],
+                [8, 15],
+                [6, 15]
+              ])
+            : +cc(j, 'dive'),
         sh: cc(j, 'dshape') === 'random' ? SHAPES[Math.floor(R() * 3)] : cc(j, 'dshape')
       };
     if (k === 'rise') return makeRise(R, j);
@@ -2409,18 +2421,31 @@ input[type="range"] {
   // kick), only on plain notes (never a dive, rise, double hit or fill), never two rests in a row, never right after a
   // Leading tone (it has to resolve). Chance per bar: rare 25%, some 50%, lots 90%.
   const densityLevel = () => (st.mode === 'simple' ? macroOf().dn || 0 : 0);
+  // the bar a bar repeats: its first half for the second half of a phrase, the first phrase's bar for a riff bar
+  const partnerOf = (b, logs, PL, half) =>
+    b % PL >= half && b >= half ? b - half : ((logs[b] || []).find(l => l && l.src === 'riff') || { from: -1 }).from;
   function addSpace(bars, logs, R, keep) {
     const p = [0, 0.25, 0.5, 0.9][densityLevel()];
     if (!p) return;
-    const plain = x => typeof x === 'number' || (x && x.s !== undefined && x.d === undefined);
+    const plain = x => typeof x === 'number' || (x && x.s !== undefined && x.d === undefined),
+      PL = phraseLen(),
+      half = Math.max(1, PL / 2),
+      at = [];
+    // the second half of a phrase mostly repeats the first half's rests (TUNE.mirror), so the gaps read as groove
     bars.forEach((bar, b) => {
-      if (keep(b) || R() >= p) return;
+      if (keep(b)) return;
       const prevOf = j => (j ? bar[j - 1] : b ? bars[b - 1][3] : null);
       const js = [1, 2, 3].filter(
         j => plain(bar[j]) && prevOf(j) !== 'rest' && bar[j + 1] !== 'rest' && !isLT(prevOf(j)) && bar[3] !== 'skip'
       );
-      if (!js.length) return;
-      const j = js[Math.floor(R() * js.length)];
+      const pb = partnerOf(b, logs, PL, half),
+        second = pb >= 0,
+        mj = second ? at[pb] : undefined;
+      let j;
+      if (mj !== undefined && js.includes(mj) && R() < TUNE.mirror) j = mj;
+      else if (js.length && R() < (second ? p * 0.4 : p)) j = js[Math.floor(R() * js.length)];
+      if (j === undefined) return;
+      at[b] = j;
       bar[j] = 'rest';
       if (bar[4]) bar[4][j] = '';
       if (logs[b]) logs[b][j] = { src: 'density', k: 'rest', p: null, veto: [] };
@@ -2435,9 +2460,11 @@ input[type="range"] {
     const lv = diveLevel();
     if (!lv) return;
     const pD = [0, 0.12, 0.22, 0.35][lv],
-      pR = [0, 0, 0.11, 0.18][lv],
-      pPair = [0, 0, 0.3, 0.45][lv],
-      PL = phraseLen();
+      pR = [0, 0.05, 0.11, 0.18][lv],
+      pPair = [0, 0.25, 0.3, 0.45][lv],
+      PL = phraseLen(),
+      half = Math.max(1, PL / 2),
+      got = [];
     let last = -2;
     bars.forEach((bar, b) => {
       const hasDive = k => bars[k] && bars[k].slice(0, 4).some(x => x && (x.d !== undefined || x.rise));
@@ -2449,22 +2476,31 @@ input[type="range"] {
       if (b - last < 2 || (b + 1 < bars.length && keep(b + 1) && hasDive(b + 1))) return;
       const boost = b % PL === 0 ? 2 : 1;
       const canRise = pR && !(bar[2] && bar[2].fill);
-      if (R() < pD * boost) {
+      // the second half of a phrase mostly repeats what the first half had (TUNE.mirror), and draws less on its own
+      const pb = partnerOf(b, logs, PL, half),
+        second = pb >= 0 && b - pb >= 2,
+        m = second ? got[pb] : null,
+        k = m ? (R() < TUNE.mirror ? m : null) : second ? (R() < 0.5 ? 'draw' : null) : 'draw';
+      if (!k) return;
+      if (k === 'dive' || k === 'pair' || (k === 'draw' && R() < pD * boost)) {
         bar[0] = beatOf(R, 0, 'dive');
         if (bar[4]) bar[4][0] = '';
         if (logs[b]) logs[b][0] = { src: 'dives', k: 'dive', p: null, veto: [] };
         last = b;
+        got[b] = 'dive';
         // the classic pair: dive on beat 1 and a rise on beat 3 of the same bar
-        if (canRise && R() < pPair) {
+        if (canRise && (k === 'pair' || (k === 'draw' && R() < pPair))) {
           bar[2] = makeRise(R, 2);
           if (bar[4]) bar[4][2] = '';
           if (logs[b]) logs[b][2] = { src: 'dives', k: 'rise', p: null, veto: [] };
+          got[b] = 'pair';
         }
-      } else if (canRise && R() < pR * boost) {
+      } else if (canRise && (k === 'rise' || (k === 'draw' && R() < pR * boost))) {
         bar[2] = makeRise(R, 2);
         if (bar[4]) bar[4][2] = '';
         if (logs[b]) logs[b][2] = { src: 'dives', k: 'rise', p: null, veto: [] };
         last = b;
+        got[b] = 'rise';
       }
     });
   }
@@ -2686,7 +2722,7 @@ input[type="range"] {
       return null;
     };
     const pickFill = (bar, b) => {
-      const busy = bar.slice(0, 2).filter(x => !isRoot(x) && x !== 'fillM').length >= 1,
+      const busy = bar.slice(0, 3).filter(x => !isRoot(x) && x !== 'fillM' && x !== 'rest').length >= 2,
         nk = nextKeptFill(b);
       const pref = pool.filter(f => (busy ? FILL_SPARSE : FILL_DENSE).includes(f) && f !== lastFill && f !== nk),
         any = pool.filter(f => f !== lastFill && f !== nk);
@@ -2703,6 +2739,7 @@ input[type="range"] {
     // beats drawn again (TUNE.echoChange). Re-rolling one bar (opt.fresh) draws it from scratch.
     const PL = phraseLen(),
       half = Math.max(1, PL / 2);
+    let reuse = false;
     for (let b = 0; b < st.bars; b++) {
       if (keep(b) && prev && prev.bars[b]) {
         bars.push(clone(prev.bars[b]));
@@ -2713,13 +2750,20 @@ input[type="range"] {
       let cur;
       const pv = b ? bars[b - 1][3] : null,
         pp = b % PL,
-        src = pp >= half && b >= half && !(opt.fresh && opt.fresh(b)) ? bars[b - half] : null;
+        fresh = opt.fresh && opt.fresh(b);
+      // each phrase after the first may start from the first phrase's riff (decided once, at the phrase's first bar)
+      if (pp === 0) reuse = b >= PL && R() < TUNE.phraseRepeat;
+      const from = pp >= half && b >= half ? b - half : reuse && pp < half ? pp : -1,
+        src = from >= 0 && !fresh ? bars[from] : null;
       if (!src) cur = drawBar4(R, M, null, pv, 'draw');
       else {
         // fixed-position effects and fill beats of the echoed bar are not copied: they are drawn again
-        const sl = logs[b - half] || [];
+        const sl = logs[from] || [];
         const L = [0, 1, 2, 3].map(j =>
-          src[j] === 'skip' || (src[j] && src[j].fill) || (sl[j] && sl[j].src === 'fixed') || R() < TUNE.echoChange
+          src[j] === 'skip' ||
+          (src[j] && src[j].fill) ||
+          (sl[j] && sl[j].src === 'fixed') ||
+          R() < (pp === PL - 1 && j >= 2 ? TUNE.turnChange : TUNE.echoChange)
             ? M[j].filter(([k]) => !(['dive', 'rise', 'drop'].includes(k) && cc(j, 'pos_' + k) !== 'chip'))
             : null
         );
@@ -2727,7 +2771,7 @@ input[type="range"] {
         base.push([...(src[4] || ['', '', '', ''])]);
         cur = drawBar4(R, L, base, pv, 'draw');
         cur.log = cur.log.map((l, j) =>
-          L[j] ? l : { src: 'echo', from: b - half, k: keyOf(base[j], j) || 'root', keep: 1 }
+          L[j] ? l : { src: from === b - half ? 'echo' : 'riff', from, k: keyOf(base[j], j) || 'root', keep: 1 }
         );
       }
       const ek = endKind(b, st.bars);
@@ -4316,6 +4360,7 @@ input[type="range"] {
   const SRC_NAMES = {
     draw: 'drawn from the chips',
     echo: 'first half of the phrase',
+    riff: 'riff of the first phrase',
     endfill: 'fill',
     fixed: 'fixed position (settings)',
     density: 'Density (a note left out for air)',
@@ -4488,14 +4533,15 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (m.mv >= 1) {
       add(1, 'second', 25);
       add(3, 'second', 15);
-      add(2, 'octave', 10);
+      add(2, 'octave', 15);
+      add(3, 'octave', 10);
     }
     if (m.mv >= 2) {
       add(1, 'second', 35);
       add(2, 'second', 20);
       add(3, 'second', 25);
-      add(1, 'octave', 15);
-      add(2, 'octave', 20);
+      add(1, 'octave', 20);
+      add(2, 'octave', 25);
       add(3, 'fifth', 10);
     }
     if (m.mv >= 3) {
@@ -4559,7 +4605,12 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     }
     // ...always a random mix of the shapes (up, down, same note, steps)
     cc.forEach(c => (c.dh_shape = 'random'));
-    // dives and rises are not chips in Simple: they are drawn per bar after the line (see addDives)
+    // dives and rises are not chips in Simple: they are drawn per bar after the line (see addDives), with a random
+    // depth (octave and 5th most) and shape
+    cc.forEach(c => {
+      c.dive = '0';
+      c.dshape = 'random';
+    });
     // (fills are not a control: they have their own section)
     return { ch, art, cc };
   }
@@ -5713,6 +5764,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       // Gravity and Density go the other way round: busy lines pull less and leave fewer gaps
       m[k] = k === 'gr' ? Math.max(1, 3 - v) : k === 'dn' ? Math.min(2, 3 - v) : v;
     });
+    // a quiet roll still moves a little (Movement at least 'a little') and is not always full of gaps
+    if ((st.energy ?? 2) <= 1) {
+      m.mv = Math.max(1, m.mv);
+      if (r() < 0.5) m.dn = Math.max(1, m.dn - 1);
+    }
     // at least one control that changes the notes gets a level: with everything at none, every Generate would
     // give the same root-only line
     const NOTE_MACROS = ['mv', 'dh', 'col', 'sl', 'dv'];
