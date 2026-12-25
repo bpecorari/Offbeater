@@ -4292,7 +4292,9 @@ input[type="range"] {
       ];
     const t0 = [0x4d, 0x54, 0x72, 0x6b, ...u32(tb.length), ...tb];
     const tr = [];
-    const tname = part => `${LAYERS[part].name} (${legato ? 'legato' : 'bend +-12'})`;
+    // the Reese never bends, so its name carries no bend range
+    const tname = part =>
+      part === 'cp' ? LAYERS.cp.name : `${LAYERS[part].name} (${legato ? 'legato' : 'bend +-12'})`;
     if (!only || only === 'pl') tr.push(trackBytes(tname('pl'), build(pl), END));
     if (only === 'dv' || (!only && dv.length)) tr.push(trackBytes(tname('dv'), build(dv), END));
     if (st.reese && (!only || only === 'cp')) tr.push(trackBytes(tname('cp'), build(cp), END));
@@ -4497,7 +4499,7 @@ input[type="range"] {
       return;
     }
     // the dragged part is always the pitch-bend version, so its name says so
-    const name = `${fileBase(LAYERS[part].file)}_bend.mid`;
+    const name = `${fileBase(LAYERS[part].file)}${part === 'cp' ? '' : '_bend'}.mid`;
     const chromium = !!(navigator.userAgentData && navigator.userAgentData.brands.some(x => /Chromium/.test(x.brand)));
     e.dataTransfer.setData('DownloadURL', `audio/midi:${name}:data:audio/midi;base64,${b64(midiFile(false, part))}`);
     e.dataTransfer.effectAllowed = 'copy';
