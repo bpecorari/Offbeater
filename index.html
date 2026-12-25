@@ -4460,6 +4460,8 @@ input[type="range"] {
     $('dl').disabled = true;
     try {
       await doDownload();
+    } catch (e) {
+      say('The MIDI files could not be made.');
     } finally {
       dlBusy = false;
       $('dl').disabled = false;
