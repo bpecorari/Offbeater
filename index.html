@@ -6754,7 +6754,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
           ? rootOf(+s.key | 0)
           : DEF.key;
     o.mood = Object.hasOwn(MOOD_NAMES, s.mood) ? s.mood : 'psy';
-    o.bpm = num(s.bpm, 90, 200, DEF.bpm);
+    o.bpm = Math.round(num(s.bpm, 90, 200, DEF.bpm)); // whole BPM, as the field gives (a saved 137.5 went into file names)
     o.bars = [8, 16].includes(+s.bars) ? +s.bars : DEF.bars;
     o.seed = Math.floor(num(s.seed, 1, 2147483647, DEF.seed));
     o.mOct = num(s.mOct, 0, 3, 0) | 0;
