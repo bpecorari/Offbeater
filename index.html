@@ -5542,6 +5542,58 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     `<label>Where<select data-cc="${j}:pos_${k}">${POS_OPTIONS[k].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`;
   const POS_NOTE =
     '<p class="nt">In fixed positions it plays there, on the beats that have the chip, unless Stay close to the root needs that beat (too many notes on top in a row).</p>';
+  // the choices of each chip setting (⚙): [value, label]; the panel and the saved-data check both read them
+  const CC_OPTIONS = {
+    dive: [
+      ['6', 'Tritone'],
+      ['7', '5th'],
+      ['8', 'Minor 6th'],
+      ['12', 'Octave'],
+      ['0', 'Random']
+    ],
+    dshape: [
+      ['linear', 'Linear'],
+      ['fast', 'Fast fall'],
+      ['hold', 'Hold and fall'],
+      ['random', 'Random']
+    ],
+    rise_from: [
+      ['random', 'Random'],
+      ['4', 'Major 3rd below (minor 6th)'],
+      ['5', '4th below'],
+      ['7', '5th below'],
+      ['octave', 'Root, up to the octave']
+    ],
+    rise_start: [
+      ['random', 'Random'],
+      ['kick', 'The kick'],
+      ['off', 'The offbeat']
+    ],
+    dh_first: [
+      ['root', 'Root'],
+      ['note', "Random from this beat's notes"]
+    ],
+    dh_second: [
+      ['octave', 'Octave'],
+      ['fifth', '5th'],
+      ['third', '3rd'],
+      ['seventh', '7th'],
+      ['random', 'Random (octave more often)']
+    ],
+    dh_shape: [
+      ['up', 'Low → high (classic)'],
+      ['down', 'High → low'],
+      ['same', 'Same note twice'],
+      ['step', 'Step up (next scale note)'],
+      ['stepdown', 'Step down (next scale note, then back)'],
+      ['updown', 'Mix: low → high and high → low'],
+      ['random', 'Mix of all (octave and 2nd equally)']
+    ],
+    dh_end: [
+      ['straight', 'Straight'],
+      ['up', 'Up at the end']
+    ]
+  };
   function cfgHTML(k, j) {
     if (NOTE_KEYS.includes(k)) {
       const seg = (f, l) =>
@@ -5557,19 +5609,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (k === 'dive')
       return (
         posSelect('dive', j) +
-        ccSelect(j, 'dive', 'Starts from', [
-          ['6', 'Tritone'],
-          ['7', '5th'],
-          ['8', 'Minor 6th'],
-          ['12', 'Octave'],
-          ['0', 'Random']
-        ]) +
-        ccSelect(j, 'dshape', 'Shape', [
-          ['linear', 'Linear'],
-          ['fast', 'Fast fall'],
-          ['hold', 'Hold and fall'],
-          ['random', 'Random']
-        ]) +
+        ccSelect(j, 'dive', 'Starts from', CC_OPTIONS.dive) +
+        ccSelect(j, 'dshape', 'Shape', CC_OPTIONS.dshape) +
         POS_NOTE +
         '<p class="nt">Settings apply to this beat only. Ends on the root at the next kick.</p>'
       );
@@ -5577,47 +5618,17 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (k === 'rise')
       return (
         posSelect('rise', j) +
-        ccSelect(j, 'rise_from', 'Starts from', [
-          ['random', 'Random'],
-          ['4', 'Major 3rd below (minor 6th)'],
-          ['5', '4th below'],
-          ['7', '5th below'],
-          ['octave', 'Root, up to the octave']
-        ]) +
-        ccSelect(j, 'rise_start', 'Starts on', [
-          ['random', 'Random'],
-          ['kick', 'The kick'],
-          ['off', 'The offbeat']
-        ]) +
+        ccSelect(j, 'rise_from', 'Starts from', CC_OPTIONS.rise_from) +
+        ccSelect(j, 'rise_start', 'Starts on', CC_OPTIONS.rise_start) +
         POS_NOTE +
         '<p class="nt">Settings apply to this beat only. Reaches the target on the next kick.</p>'
       );
     if (k === 'double')
       return (
-        ccSelect(j, 'dh_first', 'First note (3rd 16th)', [
-          ['root', 'Root'],
-          ['note', "Random from this beat's notes"]
-        ]) +
-        ccSelect(j, 'dh_second', 'Second note (4th 16th)', [
-          ['octave', 'Octave'],
-          ['fifth', '5th'],
-          ['third', '3rd'],
-          ['seventh', '7th'],
-          ['random', 'Random (octave more often)']
-        ]) +
-        ccSelect(j, 'dh_shape', 'Shape', [
-          ['up', 'Low → high (classic)'],
-          ['down', 'High → low'],
-          ['same', 'Same note twice'],
-          ['step', 'Step up (next scale note)'],
-          ['stepdown', 'Step down (next scale note, then back)'],
-          ['updown', 'Mix: low → high and high → low'],
-          ['random', 'Mix of all (octave and 2nd equally)']
-        ]) +
-        ccSelect(j, 'dh_end', 'Second note ending', [
-          ['straight', 'Straight'],
-          ['up', 'Up at the end']
-        ]) +
+        ccSelect(j, 'dh_first', 'First note (3rd 16th)', CC_OPTIONS.dh_first) +
+        ccSelect(j, 'dh_second', 'Second note (4th 16th)', CC_OPTIONS.dh_second) +
+        ccSelect(j, 'dh_shape', 'Shape', CC_OPTIONS.dh_shape) +
+        ccSelect(j, 'dh_end', 'Second note ending', CC_OPTIONS.dh_end) +
         '<p class="nt">Two dry attacks, no glide between them. Settings apply to this beat only.</p>'
       );
     return '';
@@ -6012,16 +6023,19 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         if (x.entry === 'above') x.end = 'straight';
       })
     );
+    // every choice of the ⚙ settings, except on purpose: the tritone dive outside Dark, the 3rd as a double hit's
+    // second note (an Advanced chip of its own) and the up/down mix
+    const opt = (k, skip = []) => CC_OPTIONS[k].map(([v]) => v).filter(v => !skip.includes(v));
     st.cc = [0, 1, 2, 3].map(() => ({
       ...CC_DEFAULT,
-      dive: pick(isDark() ? ['6', '7', '8', '12', '0'] : ['7', '8', '12', '0']),
-      dshape: pick(['linear', 'fast', 'hold', 'random']),
-      rise_from: pick(['random', '4', '5', '7', 'octave']),
-      rise_start: pick(['random', 'kick', 'off']),
-      dh_first: pick(['root', 'note']),
-      dh_second: pick(['octave', 'fifth', 'seventh', 'random']),
-      dh_end: pick(['straight', 'up']),
-      dh_shape: pick(['up', 'down', 'same', 'step', 'stepdown', 'random'])
+      dive: pick(opt('dive', isDark() ? [] : ['6'])),
+      dshape: pick(opt('dshape')),
+      rise_from: pick(opt('rise_from')),
+      rise_start: pick(opt('rise_start')),
+      dh_first: pick(opt('dh_first')),
+      dh_second: pick(opt('dh_second', ['third'])),
+      dh_end: pick(opt('dh_end')),
+      dh_shape: pick(opt('dh_shape', ['updown']))
     }));
     st.seed = Math.floor(r() * 99999) + 1;
   }
@@ -6909,17 +6923,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       ])
     );
     const ccOK = {
-      dh_first: ['root', 'note'],
-      dh_second: ['octave', 'fifth', 'third', 'seventh', 'random'],
-      dh_end: ['straight', 'up'],
-      dh_shape: ['up', 'down', 'same', 'step', 'stepdown', 'updown', 'random'],
+      ...Object.fromEntries(Object.entries(CC_OPTIONS).map(([k, l]) => [k, l.map(([v]) => v)])),
       pos_dive: POS_OPTIONS.dive.map(([v]) => v),
       pos_rise: POS_OPTIONS.rise.map(([v]) => v),
-      pos_drop: POS_OPTIONS.drop.map(([v]) => v),
-      dive: ['6', '7', '8', '12', '0'],
-      dshape: ['linear', 'fast', 'hold', 'random'],
-      rise_from: ['random', '4', '5', '7', 'octave'],
-      rise_start: ['random', 'kick', 'off']
+      pos_drop: POS_OPTIONS.drop.map(([v]) => v)
     };
     o.cc = [0, 1, 2, 3].map(j =>
       Object.fromEntries(
