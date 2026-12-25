@@ -207,6 +207,22 @@ input {
   transform: translateX(14px);
   background: #fff;
 }
+.accw {
+  position: relative;
+}
+/* the Turnaround switch: placed by JS over the gap kept for it in the title */
+.fsw {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+}
+.swgap {
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  margin: 0 8px 0 6px;
+  vertical-align: -4px;
+}
 .sw input:focus-visible + span {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
@@ -751,6 +767,10 @@ input {
 [data-tip] {
   position: relative;
 }
+/* the sticky top bar never covers the control that has the focus */
+html {
+  scroll-padding-top: 90px;
+}
 #tipbox {
   position: fixed;
   z-index: 1000;
@@ -1052,13 +1072,13 @@ header.top .mini {
 .accb {
   padding: 14px 16px 16px;
 }
-.row h2.tbar {
+.row .tbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.row h2.tbar small {
+.row .tbar small {
   margin-left: 0;
 }
 .cols {
@@ -1525,7 +1545,7 @@ input[type="range"] {
       <main>
         <div class="dev topset">
           <div class="sechead"><h2>Settings</h2></div>
-          <div class="main" aria-label="Song settings">
+          <div class="main" role="group" aria-label="Song settings">
             <label
               class="f tl"
               data-tip="Root note of the line: the note that dominates; a dive falls into it, a rise climbs to it (or from it to its octave)."
@@ -1611,7 +1631,7 @@ input[type="range"] {
               class="ib play"
               id="play"
               aria-label="Play"
-              data-tip="Play / stop the preview (Space)"
+              data-tip="Play / stop the preview (Space, anywhere outside a text field; Enter activates the focused button)"
             >
               <svg viewBox="0 0 24 24" id="playIco">
                 <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />
@@ -1722,12 +1742,12 @@ input[type="range"] {
             ><span class="lbl">Reset</span>
           </button>
         </div>
-        <div class="ing acc" aria-label="Beats and turnarounds">
+        <div class="ing acc" role="group" aria-label="Beats and turnarounds">
           <details class="lab" id="beatsAcc">
             <summary>Beats <small id="beatsSum"></small></summary>
             <div class="accb">
               <div class="row">
-                <h2 class="tbar">
+                <div class="tbar">
                   <span
                     class="seg"
                     id="modeSeg"
@@ -1756,7 +1776,7 @@ input[type="range"] {
                       aria-label="Reese volume"
                     /><output id="reeseLvlOut">35%</output></span
                   >
-                </h2>
+                </div>
                 <div id="simple" class="simple" hidden></div>
                 <p id="simpleNote" class="snote" hidden></p>
                 <details class="advRules" id="advRules">
@@ -1767,14 +1787,13 @@ input[type="range"] {
               </div>
             </div>
           </details>
+          <!-- the switch sits over the title but outside the summary (a control inside a summary confuses screen readers) -->
+          <div class="accw">
+          <label class="sw fsw" id="fillSw" data-tip="Turnarounds on or off"
+            ><input type="checkbox" id="fillOn" aria-label="Turnarounds on" /><span></span></label>
           <details class="lab" id="fillsAcc">
             <summary>
-              Turnaround
-              <label class="sw" data-tip="Turnarounds on or off"
-                ><input
-                  type="checkbox"
-                  id="fillOn"
-                  aria-label="Turnarounds on" /><span></span></label
+              Turnaround<span class="swgap" id="fillSwGap" aria-hidden="true"></span
               ><small id="fillsSum"></small>
             </summary>
             <div class="accb">
@@ -1783,6 +1802,7 @@ input[type="range"] {
               </div>
             </div>
           </details>
+          </div>
         </div>
         <div class="roll">
           <div class="rtools">
@@ -1828,6 +1848,7 @@ input[type="range"] {
           </div>
           <svg
             id="svg"
+            tabindex="-1"
             role="group"
             aria-roledescription="piano roll"
             aria-label="Piano roll of the generated bassline"
@@ -3557,9 +3578,9 @@ input[type="range"] {
           xE = bx + 10 + 7 * String(b + 1).length,
           xL = tb ? xE + 34 : xE;
         if (tb)
-          o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="Choose the turnaround of bar ${b + 1}" class="fpick" transform="translate(${xE},-21)" data-tip="Choose the turnaround of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">T▾</text></g>`;
+          o += `<g data-fillpick="${b}" tabindex="0" role="button" aria-haspopup="menu" aria-label="T: choose the turnaround of bar ${b + 1}" class="fpick" transform="translate(${xE},-21)" data-tip="Choose the turnaround of bar ${b + 1}"><rect width="24" height="17" rx="4"/><text x="5" y="12.5" font-size="11" font-weight="700">T▾</text></g>`;
         o += `<g data-lock="${b}" tabindex="0" role="button" aria-label="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}" transform="translate(${xL},-19)" style="cursor:pointer" data-tip="${lk ? 'Unlock' : 'Lock'} bar ${b + 1}"><rect x="-4" y="-4" width="${step}" height="${step}" fill="transparent"/><path d="M3 6V4a3 3 0 0 1 6 0${lk ? 'v2' : 'V3'}" fill="none" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.5" fill="${lk ? 'var(--lock)' : 'none'}" stroke="${lk ? 'var(--lock)' : '#6d6773'}" stroke-width="1.6"/></g>`;
-        o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}" class="hic${lk ? ' off' : ''}" transform="translate(${xL + step},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
+        o += `<g data-rb="${b}" tabindex="0" role="button" aria-label="Re-roll bar ${b + 1}"${lk ? ' aria-disabled="true"' : ''} class="hic${lk ? ' off' : ''}" transform="translate(${xL + step},-19)" data-tip="${lk ? `Bar ${b + 1} is locked` : `Re-roll bar ${b + 1}`}">${IC_ROLL}</g>`;
         o += `<g data-info="${b}" tabindex="0" role="button" class="hic${whyBar === b ? ' on' : ''}" transform="translate(${xL + 2 * step},-19)" aria-label="Why bar ${b + 1} came out like this">${IC_INFO}</g>`;
         // the phrase that ends in this bar gets a footer under its bars in this row: a bracket, its name,
         // re-roll and lock, centred, so they don't read as icons of the last bar
@@ -4525,6 +4546,7 @@ input[type="range"] {
   const tipBox = document.createElement('div');
   tipBox.id = 'tipbox';
   tipBox.setAttribute('role', 'tooltip');
+  tipBox.setAttribute('aria-hidden', 'true');
   document.body.appendChild(tipBox);
   let tipFor = null,
     tipT = 0;
@@ -4534,6 +4556,7 @@ input[type="range"] {
     tipFor = el;
     tipBox.textContent = t;
     tipBox.classList.add('on');
+    tipBox.removeAttribute('aria-hidden');
     el.setAttribute('aria-describedby', 'tipbox');
     const r = el.getBoundingClientRect(),
       b = tipBox.getBoundingClientRect(),
@@ -4552,6 +4575,7 @@ input[type="range"] {
     if (tipFor) tipFor.removeAttribute('aria-describedby');
     tipFor = null;
     tipBox.classList.remove('on');
+    tipBox.setAttribute('aria-hidden', 'true');
   }
   let tipDone = null; // the element just clicked: its tip waits until the pointer leaves it
   document.addEventListener('pointerover', e => {
@@ -4908,7 +4932,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       custom = !macrosMatch();
     el.innerHTML = MACROS.map(
       ([k, n, d, lv, a]) =>
-        `<label class="mac" data-tip="${d}. In Advanced: ${a}."><span class="mh"><b>${n}</b><output>${lv[m[k]]}</output></span><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`
+        `<label class="mac" data-tip="${d}. In Advanced: ${a}."><span class="mh"><b>${n}</b><output>${lv[m[k]]}</output></span><input type="range" min="0" max="3" step="1" value="${m[k]}" data-mac="${k}" aria-label="${n}" aria-valuetext="${lv[m[k]]}"><span class="lv"><span>${lv[0]}</span><span>${lv[3]}</span></span></label>`
     ).join('');
     const note = $('simpleNote');
     note.hidden = !custom;
@@ -4936,10 +4960,29 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (!t) return;
     const M = MACROS.find(x => x[0] === t.dataset.mac);
     t.parentElement.querySelector('output').textContent = M[3][+t.value];
+    t.setAttribute('aria-valuetext', M[3][+t.value]);
+  });
+  // with the keyboard each arrow step fires 'change': apply once, when the keys pause (one Undo step, like Energy)
+  let macT = 0,
+    macKbd = false;
+  $('simple').addEventListener('pointerdown', () => {
+    macKbd = false;
+  });
+  $('simple').addEventListener('keydown', e => {
+    if (e.target.closest('[data-mac]') && /^(Arrow|Page|Home|End)/.test(e.key)) macKbd = true;
   });
   $('simple').addEventListener('change', e => {
     const t = e.target.closest('[data-mac]');
     if (!t) return;
+    clearTimeout(macT);
+    if (macKbd) {
+      macT = setTimeout(() => applyMac(t), 600);
+      return;
+    }
+    applyMac(t);
+  });
+  function applyMac(t) {
+    macKbd = false;
     pushHist();
     st.macro = { ...macroOf(), [t.dataset.mac]: +t.value };
     applyMacros();
@@ -4949,7 +4992,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     say(`${M[1]}: ${M[3][+t.value]}.`);
     const el = document.querySelector(`[data-mac="${t.dataset.mac}"]`);
     if (el) el.focus();
-  });
+  }
   // ---------- Turnaround panel (both modes) ----------
   function renderEnds() {
     const el = $('ends');
@@ -4970,7 +5013,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       `A turnaround closes the phrase: it takes beats 3 and 4 without the kick, in the last bar of every 2, 4, 8 or 16 bars (or only at the end of the loop). It picks from the types that are on (${st.pool.length} of ${FILL_RAND.length}). Click T on a turnaround bar of the piano roll to choose that bar's turnaround. Busy bars get sparser turnarounds, simple ones denser, and the same turnaround never comes twice in a row. Dots show how strong a type is; Strength favours soft or strong ones.${adv ? ' To close phrases in a fixed way, use ⚙ Where on a Dive, Rise or Octave drop chip.' : ''}`;
 
     $('fillsSum').textContent = on
-      ? `${(opts.find(([v]) => v === E.fill) || [0, ''])[1]} · ${st.pool.length} of ${FILL_RAND.length} types`
+      ? `${E.fill === '16' && st.bars < 16 ? 'end of loop' : (opts.find(([v]) => v === E.fill) || [0, ''])[1]} · ${st.pool.length} of ${FILL_RAND.length} types`
       : 'off';
     $('fillOn').checked = on;
     $('fillsAcc').classList.toggle('is-off', !on);
@@ -4979,7 +5022,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       .filter(([v]) => v !== '0')
       .map(
         ([v, l]) =>
-          `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}"${on ? '' : ' disabled'}>${l.replace('every ', '')}</button>`
+          // with 8 bars, every 16 is the same as the end of the loop: it is not offered as a separate choice
+          `<button type="button" data-v="${v}" aria-pressed="${E.fill === v}"${on && !(v === '16' && st.bars < 16 && E.fill !== v) ? '' : ' disabled'}${v === '16' && st.bars < 16 ? ' data-tip="With 8 bars this is the end of the loop"' : ''}>${l.replace('every ', '')}</button>`
       )
       .join('')}</span></div><div class="f">Strength<span class="seg" data-fillen="1">${[
       ['soft', 'Soft'],
@@ -5014,7 +5058,17 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       } catch (e) {}
     })
   );
-  // the switch sits in the closed accordion's title: it never opens or closes it; with fills off it stays closed
+  // the switch sits over the accordion's title (outside it): it never opens or closes it; with fills off it stays closed
+  const placeFillSw = () => {
+    const g = $('fillSwGap'),
+      w = $('fillSw').parentElement.getBoundingClientRect(),
+      r = g.getBoundingClientRect();
+    $('fillSw').style.left = r.left - w.left + 'px';
+    $('fillSw').style.top = r.top - w.top + 'px';
+  };
+  addEventListener('resize', placeFillSw);
+  requestAnimationFrame(placeFillSw);
+  document.fonts && document.fonts.ready.then(placeFillSw);
   $('fillOn').addEventListener('change', e => {
     pushHist();
     st.end = { fill: e.target.checked ? fillLast : '0' };
@@ -5029,7 +5083,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   $('fillsAcc')
     .querySelector('summary')
     .addEventListener('click', e => {
-      if (e.target.closest('.sw')) return;
       if (st.end.fill === '0') {
         e.preventDefault();
         say('Turnarounds are off: turn them on to set them.');
@@ -5090,7 +5143,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       sb = e.target.closest('[data-bar]');
     if (ao) {
       addOpen = addOpen === ao.dataset.addopen ? null : ao.dataset.addopen;
+      const id = ao.dataset.addopen;
       refreshChips();
+      // the list is drawn again: focus its first chip (or the button again when it closed), not the page
+      const first = addOpen && document.querySelector(`[data-add^="${id}:"]`);
+      (first || document.querySelector(`[data-addopen="${id}"]`))?.focus();
       return;
     }
     if (ad) {
@@ -5149,6 +5206,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
           st.ch[+j].filter(c => c.k !== k),
           `${BEAT_NAMES[+j]}: ${CHIPS[k][0]} removed (weight zero).`
         );
+        // the slider is gone: focus the next one of this beat, else its + add
+        (document.querySelector(`[data-w^="${j}:"]`) || document.querySelector(`[data-addopen^="${j}"]`))?.focus();
         return;
       }
       const l = st.ch[+j].map(c => (c.k === k ? { ...c, w } : c));
@@ -5346,10 +5405,26 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const t = e.target.closest('[data-ed]');
     if (t) {
       edOpen = edOpen === +t.dataset.ed ? null : +t.dataset.ed;
+      const j = t.dataset.ed;
       renderWhy();
+      // drawn again: focus the beat's choice (or its button), not the page
+      ($('why').querySelector(`.edr select, .edr button`) || $('why').querySelector(`[data-ed="${j}"]`))?.focus();
       return;
     }
     if (e.target.closest('[data-close]')) closeWhy();
+  });
+  // Tab past the popover's last control (or before its first) closes it and goes back to its (i)
+  $('why').addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const f = [...$('why').querySelectorAll('button, select, input, [tabindex="0"]')];
+    if (!f.length) return;
+    if (
+      (e.shiftKey && document.activeElement === f[0]) ||
+      (!e.shiftKey && document.activeElement === f[f.length - 1])
+    ) {
+      e.preventDefault();
+      closeWhy();
+    }
   });
   // peek on hover, stay open while the mouse is over the popover, close on Esc or a click outside
   svg.addEventListener('pointerover', e => {
@@ -5558,6 +5633,24 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         : '';
     });
   }
+  // Esc closes an open chip setting (⚙) or + add list and gives the focus back to its button
+  beatsBox.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const g = document.querySelector('[data-cfg][aria-expanded="true"]');
+    if (g) {
+      e.stopPropagation();
+      toggleCfg(g);
+      g.focus();
+      return;
+    }
+    if (addOpen) {
+      e.stopPropagation();
+      const id = addOpen;
+      addOpen = null;
+      refreshChips();
+      document.querySelector(`[data-addopen="${id}"]`)?.focus();
+    }
+  });
   function toggleCfg(btn) {
     const chip = btn.closest('.chip'),
       open = btn.getAttribute('aria-expanded') === 'true';
@@ -5715,6 +5808,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   function restore(h) {
     // a keyboard Energy change still waiting for its pause is dropped: it would roll a new line over the restored one
     clearTimeout(energyT);
+    clearTimeout(macT); // the same for a Simple control moved with the keys
+    macKbd = false;
     energyKbd = false;
     energyFrom = null;
     st = { ...h.st, ...prefs() };
@@ -6719,6 +6814,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && /^(text|search|email|url|number)$/.test(t.type)))
       return;
     const k = e.key.toLowerCase();
+    // a shortcut that changes the line closes the turnaround menu first and gives the focus back to its bar
+    if (['g', 'r', 'z', 'y', 'v'].includes(k) && !$('fillMenu').hidden) closeFillMenu(true);
     if (e.ctrlKey || e.metaKey) {
       if ((k === 'z' && e.shiftKey) || k === 'y') {
         e.preventDefault();
