@@ -2982,9 +2982,12 @@ input[type="range"] {
       half = Math.max(1, PL / 2);
     let reuse = false;
     for (let b = 0; b < st.bars; b++) {
+      // each phrase after the first may start from the first phrase's riff: decided at the phrase's first bar from its
+      // own random stream, also when that bar is kept (else a locked first bar left the previous phrase's decision)
+      if (b % PL === 0) reuse = b >= PL && RK(1, b)() < REP().phraseRepeat;
       if (keep(b) && prev && prev.bars[b]) {
         bars.push(clone(prev.bars[b]));
-        logs.push((prev.log && prev.log[b]) || null);
+        logs.push(prev.log && prev.log[b] ? clone(prev.log[b]) : null);
         if (bars[b][2] && bars[b][2].fill) {
           lastFill = bars[b][2].fill;
           if (!firstFill) firstFill = lastFill;
@@ -2996,8 +2999,6 @@ input[type="range"] {
         pv = b ? bars[b - 1][3] : null,
         pp = b % PL,
         fresh = opt.fresh && opt.fresh(b);
-      // each phrase after the first may start from the first phrase's riff (decided once, at the phrase's first bar)
-      if (pp === 0) reuse = b >= PL && RK(1, b)() < REP().phraseRepeat;
       const from = pp >= half && b >= half ? b - half : reuse && pp < half ? pp : -1,
         src = from >= 0 && !fresh ? bars[from] : null;
       if (!src) cur = drawBar4(R, M, null, pv, 'draw');
