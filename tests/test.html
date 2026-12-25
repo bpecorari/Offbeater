@@ -330,7 +330,7 @@ function runChecks(){
     for(const k of ['mv','dn','dh','col','sl','dv'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
-  check('Backing: drums and the Reese only (the experimental Lead and Acid moved to the Lead Lab); old synth settings in saved state are dropped',()=>{
+  check('Drums only in the preview box (the experimental Lead and Acid were taken out); old synth settings in saved state are dropped',()=>{
     const bad=[];if(document.querySelector('[data-syn],#synLvl,#leadScale,#leadTypeSeg,#synModeSeg'))bad.push('a synth control is still on the page');
     const o=O.sanitize({syn:{lead:1,acid:1},synLvl:1,synMode:'free',leadScale:'harm',leadType:'micro',synSeed:{lead:5}});
     ['syn','synLvl','synMode','leadScale','leadType','synSeed'].forEach(k=>{if(k in o)bad.push('sanitize keeps '+k)});
@@ -409,7 +409,7 @@ function runChecks(){
     return (kept&&gl>0)||`preset chips kept ${kept}, glides in Advanced after Dark ${gl}`});
   check('Corrupted saved values that look like built-in names do not break the page',()=>{const s=O.sanitize({mood:'toString',accent:'toString',fillEnergy:'constructor'});
     return (s.mood==='psy'&&s.accent==='groove'&&s.fillEnergy==='mixed')||JSON.stringify([s.mood,s.accent,s.fillEnergy])});
-  check('Undo brings the line back but keeps the Backing as it is',()=>{O.setState({perc:{kick:1,hat:1,clap:1,shaker:0}});click('#gen');const ck=D.querySelector('[data-perc="shaker"]');if(!ck)return 'no shaker box';ck.click();
+  check('Undo brings the line back but keeps the drums as they are',()=>{O.setState({perc:{kick:1,hat:1,clap:1,shaker:0}});click('#gen');const ck=D.querySelector('[data-perc="shaker"]');if(!ck)return 'no shaker box';ck.click();
     const on=O.state.perc.shaker;D.getElementById('undo').click();return (on===1&&O.state.perc.shaker===1)||`shaker before ${on}, after undo ${O.state.perc.shaker}`});
   check('Shortcuts still work after using a slider',()=>{const s0=O.state.seed;const r=D.getElementById('energy');r.focus();r.dispatchEvent(new w.KeyboardEvent('keydown',{key:'g',bubbles:true}));return O.state.seed!==s0||'G did nothing with the focus on a slider'});
   check('Phrase icons follow the phrase length',()=>{const n=ph=>{O.setState({phrase:ph,bars:16});return D.querySelectorAll('#svg [data-rp]').length};const a=n(8),b=n(2),c=n(4);return (a===2&&b===8&&c===4)||[a,b,c].join(',')});

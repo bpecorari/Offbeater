@@ -1747,7 +1747,7 @@ input[type="range"] {
             type="button"
             class="ib wide rst"
             id="reset"
-            data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, Mood, BPM, seed, MIDI octave and Backing stay. Ctrl/Cmd+Z undoes."
+            data-tip="Clears everything back to the clean start: Simple mode with its default controls, default settings. Key, Mood, BPM, seed, MIDI octave, the drums and the Reese volume stay. Ctrl/Cmd+Z undoes."
           >
             <svg viewBox="0 0 24 24">
               <path d="M4 12a8 8 0 1 0 2.4-5.7" />
@@ -1881,17 +1881,15 @@ input[type="range"] {
 
         <details class="lab" id="soundBox">
           <summary>
-            Backing
-            <small
-              >drums that play along · preview only · <span id="soundSum"></span
-            ></small>
+            Drums
+            <small>preview only · <span id="soundSum"></span></small>
           </summary>
           <div class="main">
             <div
               class="f"
-              data-tip="Drums in the preview only (they never go to the MIDI)."
+              data-tip="Drums to hear the bass in context, in the preview only (they never go to the MIDI)."
             >
-              Drums<span class="ckg"
+              <span class="ckg"
                 ><label><input type="checkbox" data-perc="kick" />Kick</label
                 ><label><input type="checkbox" data-perc="hat" />Hat</label
                 ><label><input type="checkbox" data-perc="clap" />Clap</label
@@ -5672,14 +5670,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   function moctInfo() {
     return `The root comes out as ${abletonName(rootOf(st.key) + 12 * (st.mOct || 0))} in Ableton.`;
   }
-  // one line in the closed Sound box saying what is on
-  function labOn() {
+  // the one line in the closed Drums box: which drums play
+  function drumsSum() {
     const P = st.perc || DEF.perc,
       drums = Object.keys(P).filter(k => P[k]);
-    $('soundSum').textContent = drums.length ? 'drums: ' + drums.join(', ') : 'no drums';
+    $('soundSum').textContent = drums.length ? drums.join(', ') : 'off';
   }
   function syncSettings() {
-    labOn();
+    drumsSum();
     $('reeseOn').checked = !!st.reese;
     $('reeseLvl').value = st.reeseLvl ?? DEF.reeseLvl;
     showReeseLvl();
@@ -5841,7 +5839,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     }, 5000);
   }
   function snap() {
-    labOn();
+    drumsSum();
     requeue();
     // the reese level follows any change of state while playing (slider, setState)
     if (playing && reeseBus) reeseBus.gain.setTargetAtTime(reeseGain(), ctx.currentTime, 0.03);
@@ -6223,7 +6221,9 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     addOpen = null;
     toUI();
     regen(true);
-    say('Everything reset to the clean start (key, Mood, BPM, seed, MIDI octave and Backing kept). Ctrl/Cmd+Z undoes.');
+    say(
+      'Everything reset to the clean start (key, Mood, BPM, seed, MIDI octave, drums and Reese volume kept). Ctrl/Cmd+Z undoes.'
+    );
   };
   $('dl').onclick = download;
   $('fav').onclick = () => {

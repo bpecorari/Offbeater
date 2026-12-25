@@ -20,11 +20,11 @@ You choose what can happen on each beat (root, octave jumps, glides, slides, dou
 - **Accents** (Off / Groove / Strong): velocity per note in the MIDI and the preview
 - **Rules** (all on in Simple; in Advanced a closed accordion, one card per rule): Melody (resolve the Leading tone, no two tensions in a row, vary the double hits, don't repeat a note, reach the 7th from above: a preference, not a ban), Range (keep the line low in high keys; stay close to the root: big leaps drawn less, the octave counts as the same note, fewer notes on top in a row; light, medium or strong in Advanced, medium in Simple) and Slides (slides start on Mood notes)
 - **Piano roll**: note names over every note (not in Compact); an ⓘ on every bar explains it beat by beat (hover to peek, click to edit); re-roll and lock per bar and per phrase; Copy, Paste, Lock all; one keyboard tab stop with arrow keys inside
-- **Undo and Redo** (the Backing and the MIDI octave stay as they are); saved lines in Presets and saved lines (delete with ×, the same line is never saved twice, the 24 newest are kept); the seed lives there too
-- **Backing** (preview only): drums (kick, hat, clap, shaker) to hear the bass in context
+- **Undo and Redo** (the drums and the MIDI octave stay as they are); saved lines in the Presets box (delete with ×, the same line is never saved twice, the 24 newest are kept); the seed lives there too
+- **Drums** (preview only): kick, hat, clap and shaker to hear the bass in context
 - **Desktop only**: made for a computer browser (no phone layout); the page never gets narrower than 900 px.
 - **Export**: a .zip with MIDI (pitch bend: set the synth's range to ±12; or legato), or drag one part (Line, Glide, Reese) straight into Ableton as a MIDI file with one part (Chrome and Edge)
-- Starts in Simple mode; Beats, Turnaround, Backing and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
+- Starts in Simple mode; Beats, Turnaround, Drums and Presets are accordions (closed ones show a one-line summary, and the app remembers which are open)
 
 ## Honest note
 
@@ -36,7 +36,7 @@ Everything lives in a single file, `index.html` (no build step, no dependencies 
 
 - **Chips and presets**: `NOTES`, `CHIPS`, `PRESETS`, default state `DEF`, the Mood (`SCALES`, `scaleOf()`)
 - **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds glides (`addDives()`), turnarounds (`endKind()`), the rules (`fixAll()`) and rests (`addSpace()`); `drawOne()` / `drawBar4()` do the weighted draw per beat. Each bar and stage has its own random stream (`rngAt()`), so a change in one bar does not reshuffle the others
-- **Sound**: `events()` turns bars into notes (`pl` line, `dv` glides, `cp` reese); `noteVoice()` and the drum functions are the preview sound (preview only: the export is MIDI)
+- **Sound**: `events()` turns bars into notes (`pl` line, `dv` glides, `cp` reese); `noteVoice()` / `reeseVoice()` and the drum functions are the preview sound (preview only: the export is MIDI)
 - **Export**: `LAYERS` (names of the three parts), `midiFile()` and a tiny `zip()` writer
 - **UI**: the beats grid (`renderRows()`), the bar panel (`renderWhy()`), state validation (`sanitize()`, `validSong()`)
 
