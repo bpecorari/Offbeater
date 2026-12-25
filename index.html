@@ -3547,6 +3547,17 @@ input[type="range"] {
       { pl, dv, cp } = ev,
       R = song.root;
     evCache = { song, ev };
+    // the drag chips: Glide and Reese look off when they have nothing to give
+    [
+      ['dv', !dv.length],
+      ['cp', !st.reese]
+    ].forEach(([k, off]) => {
+      const c = document.querySelector(`[data-drag="${k}"]`);
+      if (c) {
+        c.classList.toggle('off', off);
+        c.setAttribute('aria-disabled', off ? 'true' : 'false');
+      }
+    });
     const hiIv = Math.max(12, ...dv.map(n => n.iv), ...pl.map(n => n.p - R + (n.iv || 0) + (n.up || 0)));
     const lo =
         R -
