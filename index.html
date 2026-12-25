@@ -2329,6 +2329,7 @@ input[type="range"] {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  // st.key is the root's MIDI note (26..39); a key below 26 is a 0-11 index from old saved setups (migrated here)
   const rootOf = k => {
     if (k >= 26) return k;
     let r = 24 + k;
@@ -5983,8 +5984,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     try {
       localStorage.setItem('offbeater_state', JSON.stringify(st));
       if (song) localStorage.setItem('offbeater_song', JSON.stringify({ seed: st.seed, key: st.key, song }));
-    } catch (e) {}
+    } catch (e) {
+      // storage full or blocked: said once, so a reload does not silently lose the setup
+      if (!snapWarned) say('The browser refused to store this setup: it will be gone after a reload.');
+      snapWarned = true;
+    }
   }
+  let snapWarned = false;
   function regen(keepLocks) {
     closeFillMenu();
     song = generate(keepLocks ? song : null);
@@ -6944,6 +6950,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.accent = Object.hasOwn(ACCENTS, s.accent) ? s.accent : 'groove';
     o.energy = [0, 1, 2, 3, 4].includes(+s.energy) ? +s.energy : 2;
     // a saved setup from before Simple mode keeps its chips, so it opens in Advanced
+    // setups saved before Simple mode existed have no mode: they open in Advanced, as they were made
     o.mode = s.mode === 'simple' || s.mode === 'advanced' ? s.mode : 'advanced';
     o.macro = Object.fromEntries(
       Object.keys(MACRO_DEF).map(k => [
