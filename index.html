@@ -6263,11 +6263,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     pushHist();
     st.key = +$('key').value;
     toUI();
-    // the notes are kept relative to the root: a new key transposes the line (re-rolls and edits included)
-    closeFillMenu();
-    song.root = rootOf(st.key);
-    draw();
-    snap();
+    // a new key draws the line again in that key (the engine picks its register per key); locked bars stay
+    regen(true);
   });
   $('moodSeg').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]');
