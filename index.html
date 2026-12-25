@@ -3945,7 +3945,8 @@ input[type="range"] {
       g.gain.setValueAtTime(0.28, t + d);
       g.gain.exponentialRampToValueAtTime(0.05, t + d + 0.009);
     });
-    g.gain.setValueAtTime(0.25, t + 0.03);
+    // the tail starts after the last burst's ramp has ended (at 0.03 that ramp still ran and pulled the tail down ~12 dB)
+    g.gain.setValueAtTime(0.25, t + 0.032);
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     s.connect(f);
     f.connect(g);
