@@ -3750,12 +3750,16 @@ input[type="range"] {
     const seen = [...new Map(dv.filter(n => !n.rise).map(n => [n.iv + n.sh, n])).values()];
     const rises = [...new Map(dv.filter(n => n.rise).map(n => [n.from + '_' + n.to + '_' + n.len, n])).values()];
     return (
-      'glides: dive from ' +
-      seen
-        .map(n => `${noteLabel(n.p + n.iv)} ${SHAPE_NAMES[n.sh]}, glide time ${Math.round(n.len * sixteen)} ms`)
-        .join('; ') +
+      'glides: ' +
+      (seen.length
+        ? 'dive from ' +
+          seen
+            .map(n => `${noteLabel(n.p + n.iv)} ${SHAPE_NAMES[n.sh]}, glide time ${Math.round(n.len * sixteen)} ms`)
+            .join('; ')
+        : '') +
       (rises.length
-        ? ' · rise: ' +
+        ? (seen.length ? ' · ' : '') +
+          'rise: ' +
           rises
             .map(
               n => `${noteLabel(n.p + n.from)} → ${noteLabel(n.p + n.to)}, glide time ${Math.round(n.len * sixteen)} ms`
