@@ -4326,6 +4326,10 @@ input[type="range"] {
       le32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
     const parts = [],
       central = [];
+    // entries are dated now (DOS time and date; 0x21 was 1980-01-01)
+    const d = new Date(),
+      dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+      dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
     let off = 0;
     for (const [name, data] of files) {
       const nb = [...new TextEncoder().encode(name)],
@@ -4335,8 +4339,8 @@ input[type="range"] {
         ...le16(20),
         ...le16(0),
         ...le16(0),
-        ...le16(0),
-        ...le16(0x21),
+        ...le16(dosT),
+        ...le16(dosD),
         ...le32(c),
         ...le32(data.length),
         ...le32(data.length),
@@ -4350,8 +4354,8 @@ input[type="range"] {
         ...le16(20),
         ...le16(0),
         ...le16(0),
-        ...le16(0),
-        ...le16(0x21),
+        ...le16(dosT),
+        ...le16(dosD),
         ...le32(c),
         ...le32(data.length),
         ...le32(data.length),
