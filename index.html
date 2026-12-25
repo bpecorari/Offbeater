@@ -4133,7 +4133,8 @@ input[type="range"] {
     let cur = null;
     for (const e of barLog) if (e[0] <= now) cur = e;
     if (cur) {
-      const pos = cur[1] * 16 + Math.min(16, (now - cur[0]) / cur[2]),
+      // the bar count may have shrunk under a bar already playing: wrap it into the loop
+      const pos = (cur[1] % song.bars.length) * 16 + Math.min(16, (now - cur[0]) / cur[2]),
         row = Math.floor(pos / layout.steps),
         x = layout.G + (pos - row * layout.steps) * layout.sw;
       svg.querySelectorAll('.ph').forEach(l => {
