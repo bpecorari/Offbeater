@@ -3976,7 +3976,8 @@ input[type="range"] {
   // ---------- output chain ----------
   // master (with a compressor) and the reese bus (its filters and level).
   // Each scheduled bar gets its own small buses into these (scheduleBar), so it can be taken back.
-  let reeseIn = null;
+  let reeseIn = null,
+    outChain = [];
   function buildOut(c) {
     const m = c.createGain(),
       comp = c.createDynamicsCompressor();
@@ -4005,7 +4006,9 @@ input[type="range"] {
     return {
       master: m,
       reeseIn: hp,
-      reeseBus: rb
+      reeseBus: rb,
+      // everything this play built, so stop() can let go of all of it
+      chain: [m, comp, hp, lp, lp2, rb]
     };
   }
   // a fill beat: no kick and no clap under it
@@ -4159,7 +4162,7 @@ input[type="range"] {
       starting = false;
     }
     clearInterval(timer);
-    ({ master, reeseIn, reeseBus } = buildOut(ctx));
+    ({ master, reeseIn, reeseBus, chain: outChain } = buildOut(ctx));
     playing = true;
     nextBar = 0;
     nextT = ctx.currentTime + 0.1;
@@ -4176,9 +4179,12 @@ input[type="range"] {
     playing = false;
     clearInterval(timer);
     cancelAnimationFrame(raf);
-    try {
-      master.disconnect();
-    } catch (e) {}
+    outChain.forEach(n => {
+      try {
+        n.disconnect();
+      } catch (e) {}
+    });
+    outChain = [];
     setPlayUI(false);
     svg.querySelectorAll('.ph').forEach(l => {
       l.setAttribute('x1', -10);
