@@ -4417,10 +4417,10 @@ input[type="range"] {
             const pv = k ? out[k - 1][2] : from;
             let x;
             if (k === n - 2) {
-              const nb = [lad[gi + 1], lad[gi - 1]].filter(v => v !== undefined && Math.abs(v - pv) <= 7);
+              const nb = [lad[gi + 1], lad[gi - 1]].filter(v => v !== undefined && v !== pv && Math.abs(v - pv) <= 7);
               x = rr() < 0.35 || !nb.length ? step(goal, 1) : pick(rr, nb);
             } else {
-              const o = lad.filter(v => Math.abs(v - pv) <= 7 && v !== goal);
+              const o = lad.filter(v => Math.abs(v - pv) <= 7 && v !== goal && v !== pv);
               x = o.length ? pick(rr, o) : goal;
             }
             out.push([arh[k][0], arh[k][1], x]);
