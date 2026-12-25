@@ -5755,6 +5755,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   const PREF_KEYS = ['mOct', 'perc', 'reeseLvl'];
   const prefs = () => Object.fromEntries(PREF_KEYS.map(k => [k, st[k]]));
   function restore(h) {
+    // a keyboard Energy change still waiting for its pause is dropped: it would roll a new line over the restored one
+    clearTimeout(energyT);
+    energyKbd = false;
+    energyFrom = null;
     st = { ...h.st, ...prefs() };
     song = h.song;
     closeFillMenu();
