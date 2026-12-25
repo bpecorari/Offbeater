@@ -4210,7 +4210,8 @@ input[type="range"] {
       out.push(...vlq(Math.max(0, t - last)), ...bytes);
       last = Math.max(last, t);
     }
-    if (endTick && endTick - 1 > last) {
+    // a track that bends ends centred (Ableton draws its envelope to the loop end); one that never bends gets none
+    if (endTick && endTick - 1 > last && ev.some(e => e[2][0] === 0xe0)) {
       out.push(...vlq(endTick - 1 - last), 0xe0, 0, 64);
       last = endTick - 1;
     }
@@ -4243,7 +4244,17 @@ input[type="range"] {
         if (i > 0 && t === keep[i - 1][0]) return;
         out.push(pbAt(t, v));
       });
-      out.push(pbAt(tk(n.e + 0.01), 8192));
+      // a bend that already came back to 0 ends there: no second and third 0 after it
+      while (
+        out.length > 1 &&
+        out[out.length - 1][2][2] === 64 &&
+        out[out.length - 1][2][1] === 0 &&
+        out[out.length - 2][2][2] === 64 &&
+        out[out.length - 2][2][1] === 0
+      )
+        out.pop();
+      const lv = out.length ? out[out.length - 1][2] : null;
+      if (!lv || lv[1] !== 0 || lv[2] !== 64) out.push(pbAt(tk(n.e + 0.01), 8192));
       return out;
     };
     const build = list => {
