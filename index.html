@@ -3197,6 +3197,7 @@ input[type="range"] {
             pl.push({
               s: b * 16 + a,
               e: b * 16 + e,
+              fill: 1, // a turnaround note (its velocity grows over beats 3 and 4)
               // Keep the line low applies here too: the 5th and 7th of a turnaround play an octave lower in high keys
               p: R + effIv(iv === 'II' ? II : iv, R)
             })
@@ -3297,7 +3298,7 @@ input[type="range"] {
       const V = TUNE.vel;
       let v = V.beat[j];
       if (tag.endsWith(':double')) v = V.double[pos % 4 < 3 ? 0 : 1];
-      else if (!tag) v = V.fill[0] + Math.round(((pos - 8) / 8) * V.fill[1]); // fill notes: crescendo over beats 3 and 4
+      else if (n.fill) v = V.fill[0] + Math.round(((pos - 8) / 8) * V.fill[1]); // fill notes: crescendo over beats 3 and 4
       if (n.iv > 0 || n.dn) v += V.bent;
       if (j === 3 && endKind(b, N)) v += V.ending;
       n.v = vel(v, n.s);
