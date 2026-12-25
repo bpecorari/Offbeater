@@ -2934,7 +2934,9 @@ input[type="range"] {
   const isTurnBar = (b, n) => !!endKind(b, n);
   function generate(prev, opt) {
     opt = opt || {};
-    const keep = opt.keep || (b => st.locked[b]);
+    // a locked bar is kept only when there is a line to keep it from (generate(null) draws every bar, so every bar also
+    // gets its glides, gaps and rule fixes)
+    const keep = opt.keep || (b => !!(prev && prev.bars[b]) && !!st.locked[b]);
     const seed0 = opt.seed ?? st.seed,
       RK = (stage, i) => rngAt(seed0, stage, i); // stages: 0 draw, 1 phrase, 2 fill, 3 dives, 4 rules, 5 density
     const pool = Array.isArray(st.pool) && st.pool.length ? st.pool : FILL_RAND;
