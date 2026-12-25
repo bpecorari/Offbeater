@@ -2297,7 +2297,7 @@ input[type="range"] {
     sevFromRoot: 0.65,
     octaveBefore7th: 1.5,
     repeatSame: 0.5, // weight of a note (other than the root) right after itself; a 3rd time is never kept
-    fillContrast: 0.5, // chance the fill comes from the contrasting group (sparse/dense)
+    fillContrast: 2, // weight × for a fill of the contrasting group (sparse/dense); the Turnaround strength still weights every fill
     words: [
       [95, 'always'],
       [55, 'often'],
@@ -3005,9 +3005,9 @@ input[type="range"] {
     stairs: 3
   };
   const FILL_ENERGY = {
-    soft: [3, 1, 0.25],
+    soft: [6, 1, 0.2],
     mixed: [1, 1, 1],
-    strong: [0.25, 1, 3]
+    strong: [0.2, 1, 5]
   };
   const fillWeight = f => (FILL_ENERGY[st.fillEnergy] || FILL_ENERGY.mixed)[(FILL_STRENGTH[f] || 2) - 1];
   const END_DEF = { fill: '8' };
@@ -3046,9 +3046,11 @@ input[type="range"] {
         nk = nextKeptFill(b);
       const pref = pool.filter(f => (busy ? FILL_SPARSE : FILL_DENSE).includes(f) && f !== lastFill && f !== nk),
         any = pool.filter(f => f !== lastFill && f !== nk);
+      // the contrast is a weight, not a separate draw: a draw from the contrasting group alone ignored the
+      // Turnaround strength (the dense group has no soft fill, so Soft gave mostly medium turnarounds)
       const f = pickW(
         R,
-        (pref.length && R() < TUNE.fillContrast ? pref : any.length ? any : pool).map(f => [f, fillWeight(f)])
+        (any.length ? any : pool).map(f => [f, fillWeight(f) * (pref.includes(f) ? TUNE.fillContrast : 1)])
       );
       lastFill = f;
       return f;
