@@ -3196,7 +3196,7 @@ input[type="range"] {
         }
         if (x && x.d !== undefined) {
           const iv = x.d,
-            sh = DIVE_SHAPES[x.sh] ? x.sh : 'linear';
+            sh = Object.hasOwn(DIVE_SHAPES, x.sh) ? x.sh : 'linear';
           dv.push({
             s,
             e: s + 3.9,
@@ -3468,7 +3468,12 @@ input[type="range"] {
     } else if (v.startsWith('d:'))
       bars[j] = {
         d: +v.slice(2),
-        sh: old && DIVE_SHAPES[old.sh] ? old.sh : DIVE_SHAPES[cc(j, 'dshape')] ? cc(j, 'dshape') : 'linear'
+        sh:
+          old && Object.hasOwn(DIVE_SHAPES, old.sh)
+            ? old.sh
+            : Object.hasOwn(DIVE_SHAPES, cc(j, 'dshape'))
+              ? cc(j, 'dshape')
+              : 'linear'
       };
     else if (v.startsWith('tw:')) {
       const t = v.slice(3),
@@ -5325,6 +5330,10 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     el.style.left = x + scrollX + 'px';
     el.style.top = y + scrollY + 'px';
   }
+  // text from a saved song goes into HTML here: escape it (a stored log is not trusted)
+  const escHtml = v =>
+    String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const chipName = k => (Object.hasOwn(CHIPS, k) ? CHIPS[k][0] : escHtml(k));
   function renderWhy() {
     const el = $('why');
     if (!el) return;
@@ -5352,14 +5361,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
           if (x === 'skip') how = 'turnaround continues';
           else if (!l) how = `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · changed by hand`;
           else {
-            const nm = CHIPS[l.k] ? CHIPS[l.k][0] : l.k;
+            const nm = chipName(l.k);
             how = l.keep
-              ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · repeats the ${srcName(l.src)}`
-              : `${nm} · ${srcName(l.src)}${l.p != null && l.p < 100 ? ` (${l.p}%)` : ''}${l.fb ? ' · everything vetoed, root used' : ''}${l.swapped ? ' · swapped by a rule' : ''}`;
+              ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · repeats the ${escHtml(srcName(l.src))}`
+              : `${nm} · ${escHtml(srcName(l.src))}${l.p != null && l.p < 100 ? ` (${l.p}%)` : ''}${l.fb ? ' · everything vetoed, root used' : ''}${l.swapped ? ' · swapped by a rule' : ''}`;
           }
           const vt = l
             ? (l.veto || [])
-                .map(([k, w]) => `<br><span class="vt">vetoed: ${CHIPS[k] ? CHIPS[k][0] : k} (${w})</span>`)
+                .map(([k, w]) => `<br><span class="vt">vetoed: ${chipName(k)} (${escHtml(w)})</span>`)
                 .join('')
             : '';
           return `<li><span class="tn">${BEAT_NAMES[j]}</span><span class="hw">${how}${vt}</span>${x === 'skip' ? '' : `<button type="button" class="trc" data-ed="${j}" aria-expanded="${edOpen === j}">change ▾</button>`}${edOpen === j && whyPinned ? `<div class="edr">${edSel(j)}</div>` : ''}</li>`;
@@ -5854,10 +5863,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const s = sanitize(f.st);
     delete s.mOct;
     return {
-      id: f.id || String(Math.random()).slice(2),
-      at: f.at || 0,
+      id: typeof f.id === 'string' ? f.id.slice(0, 40) : String(Math.random()).slice(2),
+      at: Number.isFinite(f.at) ? f.at : 0,
       st: s,
-      song: f.song || null
+      // only an object of a sane size is kept; it is checked again (validSong) before it is restored
+      song: f.song && typeof f.song === 'object' && JSON.stringify(f.song).length < 200000 ? f.song : null
     };
   }
   let msgT = 0;
@@ -6879,12 +6889,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     return o;
   }
   // a saved song is only reused if every beat has a known shape; anything else is discarded and the line is regenerated
-  const isNum = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
+  // whole numbers only: every pitch, depth and beat the engine writes is one (a fraction gave NaN in the roll and MIDI)
+  const isNum = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   function validBeat(x) {
     if (isNum(x, -24, 24)) return true;
     if (x === 'rest' || x === 'skip') return true;
     if (!x || typeof x !== 'object' || Array.isArray(x)) return false;
-    if ('d' in x) return isNum(x.d, 1, 24) && (x.sh === undefined || x.sh in DIVE_SHAPES);
+    if ('d' in x) return isNum(x.d, 1, 24) && (x.sh === undefined || Object.hasOwn(DIVE_SHAPES, x.sh));
     if ('s' in x) return (x.s === 1 || x.s === 2) && (x.n === undefined || isNum(x.n, -24, 24));
     if ('fill' in x) return FILL_RAND.includes(x.fill);
     if ('drop' in x) return x.drop === 1;
@@ -6894,6 +6905,16 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     return false;
   }
   const ART_STRINGS = ['', 'sc', 'sc2', 'up', 'sc+up', 'sc2+up'];
+  // the bar popover (ⓘ) reads these: chip key, source, chance, vetoes as [chip key, reason]
+  const validLogEntry = e =>
+    typeof e === 'object' &&
+    !Array.isArray(e) &&
+    (e.k === undefined || typeof e.k === 'string') &&
+    (e.src === undefined || typeof e.src === 'string') &&
+    (e.p == null || Number.isFinite(e.p)) &&
+    (e.veto === undefined ||
+      (Array.isArray(e.veto) &&
+        e.veto.every(v => Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'string')));
   function validSong(s) {
     return (
       !!s &&
@@ -6911,11 +6932,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       (s.log == null ||
         (Array.isArray(s.log) &&
           s.log.every(
-            l =>
-              l == null ||
-              (Array.isArray(l) &&
-                l.length === 4 &&
-                l.every(e => e == null || (typeof e === 'object' && !Array.isArray(e))))
+            l => l == null || (Array.isArray(l) && l.length === 4 && l.every(e => e == null || validLogEntry(e)))
           )))
     );
   }
@@ -6927,7 +6944,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     } catch (e) {}
     st = sanitize(d && d.st ? { ...saved, ...d.st } : saved);
     if (!saved && !(d && d.st)) applyMacros(); // first visit: Simple mode with its default controls
-    favs = Array.isArray(favs) ? favs.map(normFav).filter(Boolean) : [];
+    favs = Array.isArray(favs) ? favs.slice(0, FAV_MAX).map(normFav).filter(Boolean) : [];
     toUI();
     drawFavs();
     try {
