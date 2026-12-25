@@ -5060,20 +5060,17 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   }
   let fillLast = '8'; // the 'Every' that On brings back
   // Beats, Turnaround, Drums and Saved lines are accordions; the app remembers which are open
+  const ACC = { beats: 'beatsAcc', fills: 'fillsAcc', drums: 'soundBox', saved: 'savedBox' };
   try {
     const o = JSON.parse(localStorage.getItem('offbeater_acc') || '{}');
-    $('beatsAcc').open = !!o.beats;
-    $('fillsAcc').open = !!o.fills;
+    Object.entries(ACC).forEach(([k, id]) => ($(id).open = !!o[k]));
   } catch (e) {}
-  ['beatsAcc', 'fillsAcc'].forEach(id =>
+  Object.values(ACC).forEach(id =>
     $(id).addEventListener('toggle', () => {
       try {
         localStorage.setItem(
           'offbeater_acc',
-          JSON.stringify({
-            beats: $('beatsAcc').open,
-            fills: $('fillsAcc').open
-          })
+          JSON.stringify(Object.fromEntries(Object.entries(ACC).map(([k, i]) => [k, $(i).open])))
         );
       } catch (e) {}
     })
