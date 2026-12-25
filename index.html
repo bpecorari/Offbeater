@@ -1948,6 +1948,14 @@ input[type="range"] {
     ></div>
     <script>
 {
+  // OBW in one script. A map of the sections, a glossary and how-tos are in README.md ("Code").
+  // Names in the code that differ from the page: fill = Turnaround · dive/rise = Glide · pl / dv / cp = the Line /
+  // Glide / Reese layers · cc = a chip's ⚙ settings (not MIDI CC) · art = a note's slide settings · fav = a saved line ·
+  // chaos / mildChaos / simpleChaos = the face · gravity = Stay close to the root · rr.lead = resolve the Leading tone.
+  // Beat values: a number (interval above the root), {s, n} slid from above (s = 1 or 2 semitones), {d, sh} dive,
+  // {rise}, {drop: 1}, {dh: {a, b}} double hit, {fill} turnaround on beat 3 ('skip' = its beat 4), 'rest'.
+  // State keys (st) and beat values are saved in the browser and read by tests through window.offbeater: renaming one
+  // needs a migration in sanitize().
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   // slide glide speed by distance in semitones (16ths per semitone): a glide lasts iv / RATE[iv] 16ths before the
   // kick (slideStart); slides are ½ or 1 step, so 1 and 2 are the ones in use
@@ -1977,8 +1985,8 @@ input[type="range"] {
     fill: ['Turnaround', 'beats 3 and 4, no kick'],
     ...Object.fromEntries(NOTES.map(([k, , n, t]) => [k, [n, t]]))
   };
-  // the 2nd follows the Mood (½ or 1 step): a getter, so nothing is rewritten on a change (the 3rd and 7th are minor)
-  // the 2nd is the next scale note above the root: ½ step in Psy and Dark, 1 step in Morning
+  // the 2nd is the next scale note above the root (½ step in Psy and Dark, 1 step in Morning): a getter, so nothing is
+  // rewritten when the Mood changes
   const secondIv = () => scaleOf()[1];
   Object.defineProperty(CHIPS, 'second', {
     enumerable: true,
@@ -2053,6 +2061,7 @@ input[type="range"] {
     rise_from: 'random',
     rise_start: 'random'
   };
+  // a chip setting of a beat; it can be called before st exists (while defaults are built), hence the typeof
   const cc = (j, k) => (((typeof st !== 'undefined' && st.cc) || [])[j] || {})[k] ?? CC_DEFAULT[k];
   const DEF = {
     perc: { kick: 1, hat: 1, clap: 1, shaker: 0 },
@@ -2302,7 +2311,7 @@ input[type="range"] {
     } // Groove accents
   };
 
-  // ---------- generator ----------
+  // ---------- generator basics: random streams, roots, rules, Mood, rises and double hits ----------
   // one random stream per (seed, stage, bar): what one bar or stage draws never shifts the dice of another, so turning
   // the fills off (or a dive drawn in bar 3) leaves the other bars as they were
   function rngAt(seed, stage, i) {
@@ -2325,7 +2334,6 @@ input[type="range"] {
     let r = 24 + k;
     return r < 28 ? r + 12 : r;
   };
-  // roots from A#0 up (58 Hz+): the 5th and 7th drop an octave (when keepLow is on) so the line stays low
   // the musical rules, one by one: all on in Simple; Advanced can turn each off
   const RULES = [
     ['lead', 'Resolve the Leading tone', 'It goes up to the root or higher, and only where the next beat can do that'],
@@ -2387,8 +2395,7 @@ input[type="range"] {
   };
   const scaleOf = () => SCALES[st.mood] || SCALES.psy;
   const isDark = () => st.mood === 'dark';
-  // the 3rd and the 7th are always minor now (the major 3rd and 7th sounded wrong under the bass)
-  // the 3rd and the 7th are always minor (kept as functions: many places ask for them)
+  // the 3rd and the 7th are always minor (the major ones sounded wrong under the bass); kept as functions: many places ask
   const thirdIv = () => 3,
     seventhIv = () => 10;
   const inScale = iv => scaleOf().includes(((iv % 12) + 12) % 12) || (isDark() && ((iv % 12) + 12) % 12 === 6);
@@ -2511,7 +2518,7 @@ input[type="range"] {
     if (k === 'rest') return 'rest';
     if (k === 'dive')
       return {
-        // random depth: the octave and the 5th most (the classic drops), the 6th and the tritone now and then; Dark
+        // random depth: the octave and the 5th most (the classic drops), the minor 6th now and then; Dark
         // falls from the tritone as often as from the octave
         d:
           cc(j, 'dive') === '0'
@@ -2538,7 +2545,7 @@ input[type="range"] {
     if (k === 'drop') return { drop: 1 };
     return NOTE_KEYS.includes(k) ? noteIv(k) : 0;
   }
-  // beat shapes: a number is a plain note (interval above the root), {s, n} a note slid into (s = 1 or 2 sixteenths,
+  // beat shapes: a number is a plain note (interval above the root), {s, n} a note slid into from above (s = 1 or 2 semitones,
   // n = interval, absent = root). slideOf: the slide object or null; ivOf: the interval of a plain or slid note, or
   // null for anything else (dive, rise, drop, double hit, rest, fill)
   const slideOf = x => (x && typeof x === 'object' && x.s !== undefined && x.d === undefined ? x : null);
@@ -2812,7 +2819,6 @@ input[type="range"] {
       }
     });
   }
-  // final rules pass over the whole line (echoes, dives and fills change each beat's neighbours)
   // how many notes on top (5th and up) may follow each other: Gravity off = no limit, light 3, medium and strong 2
   // Simple always keeps the line close at medium (no control for it); Advanced has the Stay close to the root rule
   const gravLevel = () => (st.mode === 'simple' ? 2 : +st.gravity || 0);
@@ -2826,6 +2832,7 @@ input[type="range"] {
   // keep(b): bars that must not change (locked, or the bars around a re-roll). A rule broken across the border of a
   // kept bar is fixed on the free side instead (fallback), so re-rolls never leave a broken rule behind.
   // RI(i): the random stream of beat i (bar * 4 + beat)
+  // final rules pass over the whole line (echoes, dives and fills change each beat's neighbours)
   function fixAll(bars, logs, RI, keep) {
     const lim = topLimit();
     const N = bars.length * 4,
@@ -2989,9 +2996,10 @@ input[type="range"] {
       if (!ch) break;
     }
   }
-  // ---------- phrases and fills ----------
-  // the phrase (2, 4 or 8 bars) is a general setting: phrase icons, re-roll phrase, fixed positions and fills follow it.
-  // A fill takes beats 3 and 4 without the kick at the end of a phrase: every 2, 4, 8 or 16 bars, at the end of the loop, or never.
+  // ---------- phrases and turnarounds, then generate(): the whole line ----------
+  // the phrase (2, 4 or 8 bars) is a general setting: phrase icons, re-roll phrase, the riff and fixed positions follow it.
+  // A turnaround ('fill' in the code) takes beats 3 and 4 without the kick, on its own period (st.end.fill: every 2, 4,
+  // 8 or 16 bars, at the end of the loop, or never), which does not follow the phrase length.
   const phraseLen = () => +(st.phrase || 4);
   const REP = () => TUNE.riff[st.riff] || TUNE.riff.tight;
   // how often a fill comes: every 2, 4, 8 or 16 bars, at the end of the loop, or never ('0')
@@ -3144,7 +3152,7 @@ input[type="range"] {
       .flatMap(b => b.slice(0, 4))
       .filter(slideOf)
       .map(x => x.s);
-    // the most used slide (1 or 2 sixteenths): beat 4 gets it back when a fill is taken out by hand
+    // the most used slide distance (1 or 2 semitones): beat 4 gets it back when a fill is taken out by hand
     const apMain = sl.length ? (sl.filter(v => v === 1).length >= sl.length / 2 ? 1 : 2) : 0;
     return { bars, log: logs, root: rootOf(st.key), apMain };
   }
@@ -3157,6 +3165,7 @@ input[type="range"] {
   function slideStart(st0, iv) {
     return Math.max(st0 + 2.2, st0 + 4 - iv / (RATE[iv] || 2));
   }
+  // ---------- events: song -> notes (pl line, dv glides, cp reese), then accents ----------
   // reads the song and some settings (Mood, keep low, rules, accents, turnarounds): those are listed in EVENT_KEYS
   function events(sg) {
     const R = sg.root,
@@ -3291,8 +3300,8 @@ input[type="range"] {
     return { pl, dv, cp };
   }
   // Accents: a velocity per note, written to the MIDI and heard in the preview (velocity -> filter and level).
-  // Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, fills grow towards the next 1,
-  // the closing beat of an ending stands out, and a small seeded humanize so no two notes are identical.
+  // Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, turnaround notes grow towards the
+  // next 1 (n.fill), beat 4 of a turnaround bar stands out (TUNE.vel.ending), and a small seeded humanize so no two notes are identical.
   const ACCENTS = { off: 0, groove: 1, strong: 2 };
   function accentNotes(sg, pl, dv, cp) {
     const a = ACCENTS[st.accent] ?? 1,
@@ -3601,7 +3610,7 @@ input[type="range"] {
         if (tb)
           o += `<rect x="${bx}" y="0" width="${16 * sw}" height="${RH}" fill="var(--turn)" opacity="0.2" pointer-events="none"/>`;
         o += `<text x="${bx + 4}" y="-8" font-size="12" fill="${sel ? 'var(--acc)' : lk ? 'var(--lock)' : tb ? 'var(--turn)' : 'var(--mute)'}" pointer-events="none">${b + 1}</text>`;
-        // the header is one run: number, E (ending bars), lock, re-roll, i
+        // the header is one run: number, T▾ (turnaround bars), lock, re-roll, i
         const step = 20,
           xE = bx + 10 + 7 * String(b + 1).length,
           xL = tb ? xE + 34 : xE;
@@ -3796,8 +3805,8 @@ input[type="range"] {
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
   const sixteenth = () => 60 / st.bpm / 4;
   // soft reese: 2 slightly detuned saws spread in stereo + a centered triangle. Each note is 3 oscillators with their
-  // own envelope; the stereo spread is per bar (out.rp) and the filters (130 Hz high-pass, 24 dB low-pass around
-  // 750 Hz) sit once on the reese bus (buildOut)
+  // own envelope; the stereo spread is per bar (out.rp) and the filters (130 Hz high-pass, two 12 dB low-passes at
+  // 750 and 900 Hz) sit once on the reese bus (buildOut)
   function reeseVoice(t, dur, curve, out) {
     const lvl = 0.85,
       att = Math.min(0.15, dur * 0.4),
@@ -3988,7 +3997,7 @@ input[type="range"] {
     m.gain.value = 0.55;
     m.connect(comp);
     comp.connect(c.destination);
-    // reese: 130 Hz high-pass and a 24 dB low-pass around 750 Hz, then its level
+    // reese: 130 Hz high-pass and two 12 dB low-passes (750 and 900 Hz), then its level
     const hp = c.createBiquadFilter(),
       lp = c.createBiquadFilter(),
       lp2 = c.createBiquadFilter(),
@@ -4485,7 +4494,7 @@ input[type="range"] {
     if (st.reese)
       lines.push(
         '',
-        'The Reese track: one note per beat, kick to kick, always on the root. To play it: synth with light unison (2 saws about 7 cents apart), 130 Hz high-pass, 24 dB low-pass around 750 Hz and kick sidechain (or ~150 ms attack).'
+        'The Reese track: one note per beat, kick to kick, always on the root. To play it: synth with light unison (2 saws about 7 cents apart), 130 Hz high-pass, a steep low-pass around 750-900 Hz and kick sidechain (or ~150 ms attack).'
       );
     // plain ASCII and Windows line ends, so any text viewer shows it right
     const ASCII = { '→': '->', '·': '-', '½': '1/2', '±': '+-', '×': 'x', '–': '-', '—': '-', '…': '...', 'ⓘ': '(i)' };
@@ -5129,6 +5138,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     regen(true);
     say(`Turnarounds: ${per.textContent}.`);
   });
+  // ---------- chips: add, remove, weights (Advanced beats grid) ----------
   function setCh(j, list, msg) {
     pushHist();
     st.ch = st.ch.map((l, i) => (i === j ? list : l));
@@ -5325,6 +5335,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   let whyBar = null,
     whyPinned = false,
     whyT = 0;
+  // ---------- bar popover (ⓘ): why each beat came out, and its editor ----------
   function openWhy(b, pin) {
     clearTimeout(whyT);
     if (pin) {
@@ -5547,6 +5558,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     `<label>Where<select data-cc="${j}:pos_${k}">${POS_OPTIONS[k].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`;
   const POS_NOTE =
     '<p class="nt">In fixed positions it plays there, on the beats that have the chip, unless Stay close to the root needs that beat (too many notes on top in a row).</p>';
+  // ---------- chip settings (⚙) ----------
   // the choices of each chip setting (⚙): [value, label]; the panel and the saved-data check both read them
   const CC_OPTIONS = {
     dive: [
@@ -5797,6 +5809,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     renderRows();
     document.querySelectorAll('.cfg').forEach(syncCfg);
   }
+  // ---------- state -> controls (toUI), history (undo / redo) ----------
   function toUI() {
     $('key').value = st.key;
     segSet('moodSeg', st.mood || 'psy');
@@ -5873,7 +5886,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     say('Previous line restored.');
   }
 
-  // ---------- favorites, state ----------
+  // ---------- saved lines (favs), status line, state saving, the face (shake / roll), buttons ----------
   const FAV_MAX = 24;
   let favs = [];
   try {
@@ -6677,7 +6690,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       z = row ? Math.min(a + PLn - 1, song.bars.length - 1) : selBar;
     rerollBars(a, z);
   }
-  // the F of a fill bar opens a menu of fill types: the pick goes into that bar (and locks it, like an edit)
+  // the T▾ of a turnaround bar opens a menu of turnaround types: the pick goes into that bar (and locks it, like an edit)
   function openFillMenu(b, anchor) {
     const m = $('fillMenu'),
       bars = song.bars[b],
@@ -6695,7 +6708,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     m.style.top = y + scrollY + 'px';
     (m.querySelector('[aria-checked="true"]') || m.querySelector('button')).focus();
   }
-  // back: focus returns to the bar's F (after a pick, the redrawn one)
+  // back: focus returns to the bar's T▾ (after a pick, the redrawn one)
   const closeFillMenu = back => {
     const m = $('fillMenu');
     if (m.hidden) return;
@@ -6845,6 +6858,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     },
     true
   );
+  // ---------- keyboard shortcuts ----------
   // shortcuts: Space play/stop · G generate · Shift+G energy roll · R re-roll bar · Shift+R re-roll phrase · Ctrl/Cmd+Z undo ·
   // Ctrl/Cmd+Shift+Z or Ctrl+Y redo · Ctrl/Cmd+C/V copy/paste bar
   document.addEventListener('keydown', e => {
@@ -6879,6 +6893,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   });
 
   const cap = t => (t ? t[0].toUpperCase() + t.slice(1) : t);
+  // ---------- saved data: sanitize (state), validSong (song) ----------
   // validates saved state (older versions or corrupted data must never break the page)
   function sanitize(s) {
     const o = { ...clone(DEF), mOct: 0 };
@@ -7017,6 +7032,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     );
   }
 
+  // ---------- start, and the window.offbeater API (used by the tests) ----------
   function start(d) {
     let saved = null;
     try {
@@ -7063,6 +7079,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     }),
     scaleSet: () => [...scaleOf()]
   };
+  // window.claude.hot: a hook of the Claude artifact preview (keeps the state across hot reloads); absent elsewhere
   window.claude?.hot?.snapshot?.(() => ({ st }));
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
