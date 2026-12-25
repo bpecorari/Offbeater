@@ -2230,6 +2230,18 @@ input[type="range"] {
 
   // ---------- tuning: the numbers worth adjusting by ear, in one place ----------
   const TUNE = {
+    // Stay close to the root, by level (0 off, 1 light, 2 medium, 3 strong): how much a big leap is held back
+    gravity: [0, 0.4, 0.7, 0.9],
+    // Density (Simple), by level: chance that a bar of a phrase's first half gets a gap; the second half gets 0.4 of it
+    gap: [0, 0.25, 0.5, 0.9],
+    gapSecondHalf: 0.4,
+    // Glides, by level: chance of a dive, of a rise, and of a dive + rise pair in a bar; phrase starts get more
+    glide: { dive: [0, 0.12, 0.22, 0.35], rise: [0, 0.05, 0.11, 0.18], pair: [0, 0.25, 0.3, 0.45] },
+    glidePhraseStart: 2.4,
+    glideElsewhere: 0.75,
+    riseUp: 0.65, // a rise set to Random: chance it climbs to the root (else from the root to its octave)
+    // Turnaround Strength: weight of a soft, medium and strong type
+    fillEnergy: { soft: [6, 1, 0.2], mixed: [1, 1, 1], strong: [0.2, 1, 5] },
     // the chance of a 2nd right after a 2nd (it is a neighbour: it usually goes back to the root)
     secondAgain: 0.3,
     freq: { rare: 0.2, sometimes: 0.5 }, // chance of a slide that is not 'always'
@@ -2351,7 +2363,10 @@ input[type="range"] {
     ]
   ];
   const RULE = k => st.mode === 'simple' || (st.rr || {})[k] !== 0;
-  const playsLower = R => (st.mode === 'simple' || !!st.keepLow) && R >= 34;
+  // the usual full on root range is F0..G#0 (29..32); from A#0 (34) up the 5th and 7th play an octave lower
+  const RANGE_TOP = 32,
+    LOW_FROM = 34;
+  const playsLower = R => (st.mode === 'simple' || !!st.keepLow) && R >= LOW_FROM;
   const effIv = (x, R) => (playsLower(R) && typeof x === 'number' && x >= 7 && x < 12 ? x - 12 : x);
   // Mood: in a psy bass the scale only decides the note next to the root (the bass is a root pedal with a few
   // neighbours; root, octave, 5th, minor 7th and the half step below fit under any melody). Morning: a whole-step 2nd
@@ -2378,7 +2393,7 @@ input[type="range"] {
   // Rise: glides up into the root (or root to octave); settings come from the chip's gear
   function makeRise(R, j) {
     const m = cc(j, 'rise_from'),
-      up = m === 'random' ? R() < 0.65 : m !== 'octave',
+      up = m === 'random' ? R() < TUNE.riseUp : m !== 'octave',
       i2 = m === 'random' ? [4, 5, 7][Math.floor(R() * 3)] : +m;
     const entry = cc(j, 'rise_start') === 'random' ? (R() < 0.5 ? 'kick' : 'off') : cc(j, 'rise_start');
     return {
@@ -2544,9 +2559,8 @@ input[type="range"] {
   // Leaps of 1-2 semitones keep their weight, a leap of 10+ keeps 1 - strength. The octave counts as the same note
   // (root <-> octave is the psy move), so it is never held back; the limit of notes on top keeps it in check.
   // 0 off, 1 light, 2 medium, 3 strong: Simple reads its card, Advanced the checkbox and its level
-  const GRAV = [0, 0.4, 0.7, 0.9];
   let gravLast = 2; // the level the checkbox turns back on
-  const gravityStrength = () => GRAV[gravLevel()];
+  const gravityStrength = () => TUNE.gravity[gravLevel()];
   const gravF = d => {
     const a = Math.abs(d);
     return a <= 2 || a === 12 ? 1 : 1 - gravityStrength() * Math.min(1, (a - 2) / 10);
@@ -2694,7 +2708,7 @@ input[type="range"] {
           }
         ).from;
   function addSpace(bars, logs, RB, keep) {
-    const p = [0, 0.25, 0.5, 0.9][densityLevel()];
+    const p = TUNE.gap[densityLevel()];
     if (!p) return;
     const plain = x => ivOf(x) !== null,
       PL = phraseLen(),
@@ -2714,7 +2728,7 @@ input[type="range"] {
         mj = second ? at[pb] : undefined;
       let j;
       if (mj !== undefined && js.includes(mj) && R() < REP().mirror) j = mj;
-      else if (js.length && R() < (second ? p * 0.4 : p)) j = js[Math.floor(R() * js.length)];
+      else if (js.length && R() < (second ? p * TUNE.gapSecondHalf : p)) j = js[Math.floor(R() * js.length)];
       if (j === undefined) return;
       at[b] = j;
       bar[j] = 'rest';
@@ -2730,9 +2744,9 @@ input[type="range"] {
   function addDives(bars, logs, RB, keep) {
     const lv = diveLevel();
     if (!lv) return;
-    const pD = [0, 0.12, 0.22, 0.35][lv],
-      pR = [0, 0.05, 0.11, 0.18][lv],
-      pPair = [0, 0.25, 0.3, 0.45][lv],
+    const pD = TUNE.glide.dive[lv],
+      pR = TUNE.glide.rise[lv],
+      pPair = TUNE.glide.pair[lv],
       PL = phraseLen(),
       half = Math.max(1, PL / 2),
       got = [];
@@ -2748,7 +2762,7 @@ input[type="range"] {
       // the loop plays the last bar into the first: no glides there in a row either
       if (b === bars.length - 1 && hasDive(0)) return;
       const R = RB(b),
-        boost = b % PL === 0 ? 2.4 : 0.75; // a long note opens the phrase: glides lean to phrase starts
+        boost = b % PL === 0 ? TUNE.glidePhraseStart : TUNE.glideElsewhere; // a long note opens the phrase: glides lean to phrase starts
       // the decisions ignore fills (a fill bar just does not get its rise), so turning fills on or off never moves
       // the dives of other bars
       const canRise = !!pR,
@@ -2981,12 +2995,7 @@ input[type="range"] {
   // how often a fill comes: every 2, 4, 8 or 16 bars, at the end of the loop, or never ('0')
   const FILL_EVERY = ['2', '4', '8', '16', 'loop', '0'];
   // fill strength: soft fills leave space, strong ones push into the drop; the Turnaround strength weights the pick
-  const FILL_ENERGY = {
-    soft: [6, 1, 0.2],
-    mixed: [1, 1, 1],
-    strong: [0.2, 1, 5]
-  };
-  const fillWeight = f => (FILL_ENERGY[st.fillEnergy] || FILL_ENERGY.mixed)[FILL_STRENGTH[f] - 1];
+  const fillWeight = f => (TUNE.fillEnergy[st.fillEnergy] || TUNE.fillEnergy.mixed)[FILL_STRENGTH[f] - 1];
   const END_DEF = { fill: '8' };
   const endOf = () => st.end || END_DEF;
   function endKind(b, n) {
@@ -3696,7 +3705,7 @@ input[type="range"] {
           .map(i => NAMES[(R0 + i) % 12])
           .join(' ') + (st.mood === 'dark' ? ` + ${NAMES[(R0 + 6) % 12]}` : '');
     $('info').textContent =
-      `${NAMES[R0 % 12]} · Mood ${MOOD_NAMES[st.mood] || 'Psy'} (${MOOD_SCALE[st.mood] || 'Phrygian'}): ${esc}${R0 >= 33 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${glideInfo(dv, sixteen)}${
+      `${NAMES[R0 % 12]} · Mood ${MOOD_NAMES[st.mood] || 'Psy'} (${MOOD_SCALE[st.mood] || 'Phrygian'}): ${esc}${R0 > RANGE_TOP ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${glideInfo(dv, sixteen)}${
         slidesIn(song).length
           ? ' · slides from above: ' +
             slidesIn(song)
@@ -6905,7 +6914,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     o.end = {
       fill: e && FILL_EVERY.includes(String(e.fill)) ? String(e.fill) : '8'
     };
-    o.fillEnergy = Object.hasOwn(FILL_ENERGY, s.fillEnergy) ? s.fillEnergy : 'mixed';
+    o.fillEnergy = Object.hasOwn(TUNE.fillEnergy, s.fillEnergy) ? s.fillEnergy : 'mixed';
     o.rr = Object.fromEntries(RULES.map(([k]) => [k, (s.rr || {})[k] === 0 ? 0 : 1]));
     o.gravity = [0, 1, 2, 3].includes(+s.gravity) ? +s.gravity : 2;
     o.accent = Object.hasOwn(ACCENTS, s.accent) ? s.accent : 'groove';
