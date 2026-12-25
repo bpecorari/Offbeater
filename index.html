@@ -1949,6 +1949,8 @@ input[type="range"] {
     <script>
 {
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  // slide glide speed by distance in semitones (16ths per semitone): a glide lasts iv / RATE[iv] 16ths before the
+  // kick (slideStart); slides are ½ or 1 step, so 1 and 2 are the ones in use
   const RATE = { 1: 1, 2: 1.6, 3: 1.9, 5: 2.2 };
   const $ = i => document.getElementById(i);
   const abletonName = m => NAMES[m % 12] + (Math.floor(m / 12) - 2);
@@ -3725,7 +3727,8 @@ input[type="range"] {
     }
     if (dropBar != null && !(dropBar < n)) dropBar = null;
   }
-  const glideMs = iv => Math.round((((iv / (RATE[iv] || 2)) * 60) / st.bpm / 4) * 1000);
+  // the glide time of a slide, from the same timing the preview and the MIDI use (slideStart)
+  const glideMs = iv => Math.round((4 - slideStart(0, iv)) * sixteenth() * 1000);
   // slide distances (½ or 1 step from above) that really occur in a line
   const slidesIn = sg =>
     [
