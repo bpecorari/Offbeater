@@ -4251,7 +4251,7 @@ input[type="range"] {
     // Ableton turns pitch bend into a clip envelope and draws straight lines between its points. So a flat stretch
     // keeps both its ends (no slow ramp across it), repeated values in between are left out, and a note that starts
     // bent gets a 0 one tick before it (a step, not a ramp from the previous reset)
-    const bendPoints = n => {
+    const bendPoints = (n, next) => {
       const pts = [];
       for (let x = n.s; x < n.e; x += 1 / 16) pts.push([tk(x), pbv(bendAt(n, x))]);
       const keep = pts.filter(
@@ -4274,15 +4274,19 @@ input[type="range"] {
         out.pop();
       // a note that ends bent holds that pitch to its note-off (Ableton draws a line to the next point, so without it
       // the pitch slid back in the last ticks and the release sounded unbent); the reset comes after, in the gap
-      // before the next note (notes are at least 0.1 step apart)
+      // before the next note
       const endV = pbv(bendAt(n, n.e));
       if (endV !== 8192 && out.length && out[out.length - 1][0] < tk(n.e)) out.push(pbAt(tk(n.e), endV));
       const lv = out.length ? out[out.length - 1][2] : null;
-      if (!lv || lv[1] !== 0 || lv[2] !== 64) out.push(pbAt(tk(n.e + 0.09), 8192));
+      // the reset goes in the gap after the note, never inside the next note on this track (next = its start)
+      const reset = Math.max(tk(n.e), Math.min(tk(n.e + 0.09), next == null ? Infinity : tk(next) - 1));
+      if (!lv || lv[1] !== 0 || lv[2] !== 64) out.push(pbAt(reset, 8192));
       return out;
     };
     const build = list => {
-      const ev = [];
+      const ev = [],
+        starts = list.map(x => x.s).sort((a, b) => a - b),
+        nextStart = n => starts.find(s => s >= n.e);
       list.forEach(n => {
         const slideB = n.rise || (n.iv && (n.glide || n.t0)),
           bent = slideB || n.sc || n.up || n.dn;
@@ -4298,7 +4302,7 @@ input[type="range"] {
           );
         } else {
           ev.push(on(n.s, n.p, n.v), off(n.e, n.p));
-          if (bent) ev.push(...bendPoints(n));
+          if (bent) ev.push(...bendPoints(n, nextStart(n)));
         }
       });
       return ev;
