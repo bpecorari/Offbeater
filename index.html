@@ -3079,13 +3079,13 @@ input[type="range"] {
       else {
         // fixed-position effects and fill beats of the echoed bar are not copied: they are drawn again
         const sl = logs[from] || [],
-          roll = [0, 1, 2, 3].map(() => R());
+          rolls = [0, 1, 2, 3].map(() => R());
         const L = [0, 1, 2, 3].map(j =>
           src[j] === 'skip' ||
           (src[j] && src[j].fill) ||
           // fixed positions, and the glides and gaps that a kept bar brought from an earlier line, are drawn again
           (sl[j] && (sl[j].src === 'fixed' || sl[j].src === 'dives' || sl[j].src === 'density')) ||
-          roll[j] < (pp === PL - 1 && j >= 2 ? REP().turnChange : REP().echoChange)
+          rolls[j] < (pp === PL - 1 && j >= 2 ? REP().turnChange : REP().echoChange)
             ? M[j].filter(([k]) => !(['dive', 'rise', 'drop'].includes(k) && cc(j, 'pos_' + k) !== 'chip'))
             : null
         );
@@ -3698,7 +3698,7 @@ input[type="range"] {
     requeue();
     updateChipInfo();
     renderWhy();
-    const sixteen = (60 / st.bpm / 4) * 1000;
+    const sixteen = sixteenth() * 1000;
     const R0 = song.root,
       esc =
         scaleOf()
@@ -3798,7 +3798,7 @@ input[type="range"] {
   function reeseVoice(t, dur, curve, out) {
     const lvl = 0.85,
       att = Math.min(0.15, dur * 0.4),
-      dk = 60 / st.bpm / 8;
+      dk = sixteenth() / 2;
     [
       ['sawtooth', -7, 0.5],
       ['sawtooth', 7, 0.5],
@@ -4245,7 +4245,7 @@ input[type="range"] {
     const on = (t, p, v) => [tk(t), 1, [0x90, p + O, Math.max(1, Math.min(127, v || 100))]],
       off = (t, p) => [tk(t), 0, [0x80, p + O, 0]];
     const pbv = semi => Math.max(0, Math.min(16383, Math.round(8192 + (semi / 12) * 8191))),
-      pbAt = (tick, v) => [tick, 0.5, [0xe0, v & 127, v >> 7]];
+      pbAt = (tk0, v) => [tk0, 0.5, [0xe0, v & 127, v >> 7]];
     // Ableton turns pitch bend into a clip envelope and draws straight lines between its points. So a flat stretch
     // keeps both its ends (no slow ramp across it), repeated values in between are left out, and a note that starts
     // bent gets a 0 one tick before it (a step, not a ramp from the previous reset)
@@ -4452,7 +4452,7 @@ input[type="range"] {
     `OBW_${part ? part + '_' : ''}${noteLabel(rootOf(st.key)).replace('#', 's')}_${st.bpm}bpm_seed${st.seed}`;
   async function doDownload() {
     const base = fileBase(),
-      sixteen = (60 / st.bpm / 4) * 1000,
+      sixteen = sixteenth() * 1000,
       { dv, pl } = events(song),
       slides = slidesIn(song),
       lines = [
@@ -4884,7 +4884,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         OTHER.forEach(k => set(j, k, KIND[(j + 1) % 4], 'sometimes'));
       });
     // glides: the teal gestures, drawn bar by bar after the line (addDives), so they come now and then
-    const cc = [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT }));
+    const ccs = [0, 1, 2, 3].map(() => ({ ...CC_DEFAULT }));
     // double hits: how many beats get one and how often (never beat 1: it would weaken the downbeat)
     if (m.dh === 1) add(3, 'double', 25);
     if (m.dh === 2) {
@@ -4897,15 +4897,15 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       add(3, 'double', 70);
     }
     // ...always a random mix of the shapes (up, down, same note, steps)
-    cc.forEach(c => (c.dh_shape = 'random'));
+    ccs.forEach(c => (c.dh_shape = 'random'));
     // dives and rises are not chips in Simple: they are drawn per bar after the line (see addDives), with a random
     // depth (octave and 5th most) and shape
-    cc.forEach(c => {
+    ccs.forEach(c => {
       c.dive = '0';
       c.dshape = 'random';
     });
     // (fills are not a control: they have their own section)
-    return { ch, art, cc };
+    return { ch, art, cc: ccs };
   }
   const macroOf = () => ({ ...MACRO_DEF, ...(st.macro || {}) });
   const macrosMatch = () => {
@@ -6054,7 +6054,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   function mildChaos() {
     const r = Math.random,
       pick = a => a[Math.floor(r() * a.length)],
-      pickW = l => {
+      pickR = l => {
         let t = l.reduce((a, [, w]) => a + w, 0),
           x = r() * t;
         for (const [v, w] of l) {
@@ -6103,7 +6103,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
             !every((j + 1) % 4).length
         );
       if (opts.length) {
-        const k = pickW(opts);
+        const k = pickR(opts);
         ch[j].push({ k, w: 20 + 5 * Math.floor(r() * 7) });
       }
       if (!every(j).some(c => c.k === 'root')) ch[j].push({ k: 'root', w: 60 });
