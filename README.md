@@ -9,7 +9,7 @@ You choose what can happen on each beat (root, octave jumps, glides, slides, dou
 ## What it does
 
 - **Settings**: Key (roots from D0 to D#1, Ableton names), Mood, BPM, Bars (8 or 16), Phrase (2, 4 or 8 bars), Riff and Accents
-- **Mood** (Morning, Psy, Dark): a psy bass is a root pedal with a few neighbours, so the Mood only picks the note next to the root: a whole-step 2nd (Morning), the half-step 2nd (Psy, the default), or the half step plus the tritone as a passing note and a glide start (Dark; the tritone is Dark's alone). The 3rd always plays an octave up, the 7th is minor
+- **Mood** (Morning, Psy, Dark): a psy bass is a root pedal with a few neighbours, so the Mood only picks the note next to the root: a whole-step 2nd (Morning), the half-step 2nd (Psy, the default), or the half step plus the tritone as a passing note and a glide start (Dark; in Simple the tritone is Dark's alone, in Advanced the Tritone chip can be added in any Mood). The 3rd chip plays an octave up (a double hit's step from the 2nd can touch the low 3rd), the 7th is minor
 - **Phrases and Riff**: each phrase echoes its first half in its second half, and later phrases can come back to the first phrase's riff; Riff (Free, Loose, Tight, Locked) sets how much
 - **Beats** in two modes:
   - Simple: six controls build the line: Movement, Density (rests for air, never on beat 1), Double hits, Color, Slides (short slides into a note and small flicks up at its end, orange) and Glides (dives and rises, teal: drawn bar by bar, more at phrase starts, never two bars in a row, the loop seam included)

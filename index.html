@@ -1528,7 +1528,7 @@ input[type="range"] {
           <div class="main" aria-label="Song settings">
             <label
               class="f tl"
-              data-tip="Root note of the line: the note that dominates and where every glide lands."
+              data-tip="Root note of the line: the note that dominates; a dive falls into it, a rise climbs to it (or from it to its octave)."
               >Key<select id="key"></select
             ></label>
             <div
@@ -1575,7 +1575,7 @@ input[type="range"] {
             </div>
             <div
               class="f"
-              data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Loose: the riff comes back now and then, with more changes. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: every phrase starts from the first phrase's riff; only the phrase endings still change."
+              data-tip="How much the line becomes a riff. The second half of each phrase repeats the first, and later phrases come back to the first phrase's riff. Free: little repetition, more surprises. Loose: the riff comes back now and then, with more changes. Tight: a riff that comes back, changing mostly at the end of each phrase. Locked: every phrase starts from the first phrase's riff; the phrase endings, glides and gaps still change."
             >
               Riff<span class="seg" id="riffSeg" role="group" aria-label="Riff"
                 ><button type="button" data-v="free">Free</button
@@ -1586,7 +1586,7 @@ input[type="range"] {
             </div>
             <div
               class="f"
-              data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, turnarounds grow towards the next 1 and stand out."
+              data-tip="Velocity of each note in the MIDI (and in the preview). Map velocity to the filter cutoff of your bass synth to hear it in Ableton. Off: every note at the same velocity. Groove: beats 1 and 3 a bit stronger, the double hit pushes into its 2nd note, turnarounds grow towards the next 1 and stand out. Strong: the same, twice as marked."
             >
               Accents<span
                 class="seg"
@@ -1645,7 +1645,7 @@ input[type="range"] {
               ><button
                 class="ib chaos"
                 id="chaos"
-                aria-label="Roll the controls"
+                aria-label="The face: roll at this energy"
                 data-tip="Rolls the Beats controls again at this energy (Shift+G); the face gets happier as the energy goes up. Simple: every control is drawn around the energy (low = sparse, high = busy). Advanced: Calm and Low change 1 or 2 beats of your chips, Mid and up shuffle chips and settings. Keeps key, Mood, BPM and bars. Ctrl/Cmd+Z undoes."
               >
                 <svg
@@ -1661,7 +1661,7 @@ input[type="range"] {
                 ></svg></button
               ><label
                 class="energy"
-                data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: sets how hard the face shakes your chips."
+                data-tip="Simple: let go of the slider to roll the Beats controls at that energy (Calm sparse, Wild busy). Advanced: the face changes 1-2 beats of your chips at Calm and Low, and shuffles everything from Mid up."
                 >Energy <output id="energyOut"></output
                 ><input
                   type="range"
@@ -2279,13 +2279,13 @@ input[type="range"] {
     [
       'keepLow',
       'Keep the line low in high keys',
-      'With roots from A#0 to D#1 the 5th and the 7th play an octave lower, where kick and bass sound good',
+      'With roots from A#0 to D#1 the 5th and the 7th play an octave lower (turnarounds too), where kick and bass sound good',
       'range'
     ],
     [
       'gravity',
       'Stay close to the root',
-      'Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row, medium and strong 2',
+      'Big leaps from the note before come less often (the octave counts as the same note). Light allows 3 notes on top (5th and up) in a row; medium and strong allow 2, and not the same top note twice',
       'range'
     ]
   ];
@@ -3653,11 +3653,12 @@ input[type="range"] {
     renderWhy();
     const sixteen = (60 / st.bpm / 4) * 1000;
     const R0 = song.root,
-      esc = scaleOf()
-        .map(i => NAMES[(R0 + i) % 12])
-        .join(' ');
+      esc =
+        scaleOf()
+          .map(i => NAMES[(R0 + i) % 12])
+          .join(' ') + (st.mood === 'dark' ? ` + ${NAMES[(R0 + 6) % 12]}` : '');
     $('info').textContent =
-      `${NAMES[R0 % 12]} · Mood ${MOOD_NAMES[st.mood] || 'Psy'} (${MOOD_SCALE[st.mood] || 'Phrygian'}): ${esc}${R0 >= 34 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${glideInfo(dv, sixteen)}${
+      `${NAMES[R0 % 12]} · Mood ${MOOD_NAMES[st.mood] || 'Psy'} (${MOOD_SCALE[st.mood] || 'Phrygian'}): ${esc}${R0 >= 33 ? ` · root above the usual full on range (F to G#)${playsLower(R0) ? '; the 5th and 7th play lower' : ''}` : ''} · note names as in Ableton · ${glideInfo(dv, sixteen)}${
         slidesIn(song).length
           ? ' · slides from above: ' +
             slidesIn(song)
@@ -4740,7 +4741,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     [
       'dv',
       'Glides',
-      'Long pitch sweeps that replace a beat: a dive falls into the root, a rise climbs to it (teal)',
+      'Long pitch sweeps that replace a beat: a dive falls into the root, a rise climbs to it or to its octave (teal)',
       ['none', 'rare', 'some', 'lots'],
       'use the Dive and Rise chips (here they are drawn bar by bar, more at phrase starts)'
     ]
@@ -5444,7 +5445,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   );
   const posSelect = (k, j) =>
     `<label>Where<select data-cc="${j}:pos_${k}">${POS_OPTIONS[k].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`;
-  const POS_NOTE = '<p class="nt">In fixed positions it always plays there, on the beats that have the chip.</p>';
+  const POS_NOTE =
+    '<p class="nt">In fixed positions it plays there, on the beats that have the chip, unless Stay close to the root needs that beat (too many notes on top in a row).</p>';
   function cfgHTML(k, j) {
     if (NOTE_KEYS.includes(k)) {
       const seg = (f, l) =>
@@ -5826,6 +5828,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     clearTimeout(msgT);
     msgT = setTimeout(() => {
       $('msg').textContent = '';
+      delete $('msg').dataset.tip; // no old message on hover once the line is clear
     }, 5000);
   }
   function snap() {
@@ -6365,7 +6368,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     song.log = song.log || [];
     song.log[selBar] = null;
     st.locked[selBar] = true;
-    afterEdit(`Pasted into bar ${selBar + 1} (locked, so Generate keeps it).`);
+    afterEdit(`Pasted into bar ${selBar + 1}, locked so Generate keeps it.`);
   }
   let px0 = 0,
     py0 = 0,
@@ -6583,7 +6586,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       bars[4][3] = src && src[4] ? src[4][3] : '';
       if (song.log && song.log[b]) song.log[b][2] = song.log[b][3] = null;
       st.locked[b] = true;
-      afterEdit(`Bar ${b + 1}: no turnaround (bar locked). Ctrl/Cmd+Z undoes.`);
+      afterEdit(`Bar ${b + 1}: no turnaround, bar locked. Ctrl/Cmd+Z undoes.`);
       rovSet(svg.querySelector(`[data-bar="${b}"]`), true);
       return;
     }
@@ -6592,7 +6595,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     selBar = keep;
     if (song.log && song.log[b]) song.log[b][2] = song.log[b][3] = null;
     st.locked[b] = true;
-    afterEdit(`Bar ${b + 1}: ${FILL_NAMES[k.dataset.fk]} turnaround (bar locked). Ctrl/Cmd+Z undoes.`);
+    afterEdit(`Bar ${b + 1}: ${FILL_NAMES[k.dataset.fk]} turnaround, bar locked. Ctrl/Cmd+Z undoes.`);
     rovSet(svg.querySelector(`[data-fillpick="${b}"]`), true);
   });
   $('fillMenu').addEventListener('keydown', e => {
