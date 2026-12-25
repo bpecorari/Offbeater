@@ -2061,20 +2061,7 @@ input[type="range"] {
     mood: 'psy',
     bpm: 160,
     bars: 16,
-    pool: [
-      'eighths',
-      'octaveup',
-      'callresp',
-      'stairs',
-      'walk',
-      'descent',
-      'doubles',
-      'triplets',
-      'silence',
-      'gap',
-      'onbeat',
-      'long'
-    ],
+    pool: null, // every turnaround type: filled in from FILL_TYPES below
     seed: 2026,
     locked: [],
     keepLow: 1,
@@ -2105,88 +2092,141 @@ input[type="range"] {
     dropBar = null,
     dragSrc = null,
     clipBar = null;
-  // Fill types: steps inside the bar (beats 3-4 = steps 8-16) and interval above the root
-  // Turnarounds speak the offbeat language: 8th notes, the offbeat double hit, triplets, holds and silences, never a
-  // run of 16ths (that is the rolling bass). Steps inside the bar (beats 3-4 = steps 8-16) and interval above the root
-  // ('II' = the Mood's 2nd)
-  const FILL_NOTES = {
+  // Turnaround types, all in one table (adding a type = one entry here; tests check every field is there).
+  // The order is the default pool's and the menus' order, and it feeds the random draw: keep it.
+  //   name: shown in the menus · strength: 1 soft, 2 medium, 3 strong (the Strength setting weights it)
+  //   group: 'sparse' or 'dense' (a busy bar gets a sparse turnaround more often, a simple bar a dense one)
+  //   notes: [start step, end step, interval above the root] inside the bar (beats 3-4 = steps 8-16; 'II' = the
+  //   Mood's 2nd). They speak the offbeat language: 8th notes, the offbeat double hit, triplets, holds and silences,
+  //   never a run of 16ths (that is the rolling bass).
+  const FILL_TYPES = {
     // the bass on the beat and on the offbeat
-    eighths: [
-      [8, 9.8, 0],
-      [10, 11.8, 0],
-      [12, 13.8, 0],
-      [14, 15.8, 0]
-    ],
-    octaveup: [
-      [10, 12, 0],
-      [12, 14, 12],
-      [14, 16, 12]
-    ],
+    eighths: {
+      name: '8ths',
+      strength: 2,
+      group: 'dense',
+      notes: [
+        [8, 9.8, 0],
+        [10, 11.8, 0],
+        [12, 13.8, 0],
+        [14, 15.8, 0]
+      ]
+    },
+    octaveup: {
+      name: 'octave up',
+      strength: 2,
+      group: 'sparse',
+      notes: [
+        [10, 12, 0],
+        [12, 14, 12],
+        [14, 16, 12]
+      ]
+    },
     // low on the beat, high on the offbeat
-    callresp: [
-      [8, 9.8, 0],
-      [10, 11.8, 12],
-      [12, 13.8, 0],
-      [14, 15.8, 12]
-    ],
+    callresp: {
+      name: 'call and answer',
+      strength: 2,
+      group: 'dense',
+      notes: [
+        [8, 9.8, 0],
+        [10, 11.8, 12],
+        [12, 13.8, 0],
+        [14, 15.8, 12]
+      ]
+    },
     // root, 5th, octave, octave
-    stairs: [
-      [8, 9.8, 0],
-      [10, 11.8, 7],
-      [12, 13.8, 12],
-      [14, 15.8, 12]
-    ],
-    walk: [
-      [8, 9.8, 0],
-      [10, 11.8, 'II'],
-      [12, 13.8, 0],
-      [14, 15.8, 'II']
-    ],
+    stairs: {
+      name: 'octave stairs',
+      strength: 3,
+      group: 'dense',
+      notes: [
+        [8, 9.8, 0],
+        [10, 11.8, 7],
+        [12, 13.8, 12],
+        [14, 15.8, 12]
+      ]
+    },
+    walk: {
+      name: 'walk on the 2nd',
+      strength: 2,
+      group: 'dense',
+      notes: [
+        [8, 9.8, 0],
+        [10, 11.8, 'II'],
+        [12, 13.8, 0],
+        [14, 15.8, 'II']
+      ]
+    },
     // octave, minor 7th, 5th, 2nd: walks down into the root on the next kick
-    descent: [
-      [8, 9.8, 12],
-      [10, 11.8, 10],
-      [12, 13.8, 7],
-      [14, 15.8, 'II']
-    ],
+    descent: {
+      name: 'descent',
+      strength: 2,
+      group: 'dense',
+      notes: [
+        [8, 9.8, 12],
+        [10, 11.8, 10],
+        [12, 13.8, 7],
+        [14, 15.8, 'II']
+      ]
+    },
     // the offbeat double hit on both beats
-    doubles: [
-      [10, 10.9, 0],
-      [11, 11.9, 0],
-      [14, 14.9, 0],
-      [15, 15.9, 0]
-    ],
-    triplets: [0, 1, 2, 3, 4, 5].map(i => [8 + (i * 4) / 3, 8 + (i * 4) / 3 + 1.1, i % 3 === 2 ? 12 : 0]),
-    silence: [],
-    gap: [
-      [10, 10.9, 0],
-      [11, 11.9, 0]
-    ],
+    doubles: {
+      name: 'offbeat doubles',
+      strength: 2,
+      group: 'dense',
+      notes: [
+        [10, 10.9, 0],
+        [11, 11.9, 0],
+        [14, 14.9, 0],
+        [15, 15.9, 0]
+      ]
+    },
+    triplets: {
+      name: 'triplets',
+      strength: 3,
+      group: 'dense',
+      notes: [0, 1, 2, 3, 4, 5].map(i => [8 + (i * 4) / 3, 8 + (i * 4) / 3 + 1.1, i % 3 === 2 ? 12 : 0])
+    },
+    silence: {
+      name: 'silence',
+      strength: 1,
+      group: 'sparse',
+      notes: []
+    },
+    gap: {
+      name: 'cut on beat 4',
+      strength: 1,
+      group: 'sparse',
+      notes: [
+        [10, 10.9, 0],
+        [11, 11.9, 0]
+      ]
+    },
     // the bass moves onto the beats (where the kick would be)
-    onbeat: [
-      [8, 9.6, 0],
-      [12, 13.6, 0]
-    ],
+    onbeat: {
+      name: 'on the beat',
+      strength: 1,
+      group: 'sparse',
+      notes: [
+        [8, 9.6, 0],
+        [12, 13.6, 0]
+      ]
+    },
     // one note held from the offbeat of beat 3 to the end
-    long: [[10, 15.8, 0]]
+    long: {
+      name: 'long note',
+      strength: 1,
+      group: 'sparse',
+      notes: [[10, 15.8, 0]]
+    }
   };
-  const FILL_RAND = [
-    'eighths',
-    'octaveup',
-    'callresp',
-    'stairs',
-    'walk',
-    'descent',
-    'doubles',
-    'triplets',
-    'silence',
-    'gap',
-    'onbeat',
-    'long'
-  ];
-  // fill rule 3 (contrast): sparse fills after busy bars, dense fills after simple ones
-  const FILL_SPARSE = ['octaveup', 'silence', 'gap', 'onbeat', 'long'],
-    FILL_DENSE = ['eighths', 'callresp', 'stairs', 'walk', 'descent', 'doubles', 'triplets'];
+  const FILL_RAND = Object.keys(FILL_TYPES),
+    FILL_NOTES = Object.fromEntries(FILL_RAND.map(k => [k, FILL_TYPES[k].notes])),
+    FILL_NAMES = Object.fromEntries(FILL_RAND.map(k => [k, FILL_TYPES[k].name])),
+    FILL_STRENGTH = Object.fromEntries(FILL_RAND.map(k => [k, FILL_TYPES[k].strength])),
+    FILL_SPARSE = FILL_RAND.filter(k => FILL_TYPES[k].group === 'sparse'),
+    FILL_DENSE = FILL_RAND.filter(k => FILL_TYPES[k].group === 'dense');
+  DEF.pool = [...FILL_RAND];
 
   // ---------- tuning: the numbers worth adjusting by ear, in one place ----------
   const TUNE = {
@@ -2941,26 +2981,12 @@ input[type="range"] {
   // how often a fill comes: every 2, 4, 8 or 16 bars, at the end of the loop, or never ('0')
   const FILL_EVERY = ['2', '4', '8', '16', 'loop', '0'];
   // fill strength: soft fills leave space, strong ones push into the drop; the Turnaround strength weights the pick
-  const FILL_STRENGTH = {
-    silence: 1,
-    gap: 1,
-    long: 1,
-    onbeat: 1,
-    octaveup: 2,
-    eighths: 2,
-    walk: 2,
-    callresp: 2,
-    doubles: 2,
-    descent: 2,
-    triplets: 3,
-    stairs: 3
-  };
   const FILL_ENERGY = {
     soft: [6, 1, 0.2],
     mixed: [1, 1, 1],
     strong: [0.2, 1, 5]
   };
-  const fillWeight = f => (FILL_ENERGY[st.fillEnergy] || FILL_ENERGY.mixed)[(FILL_STRENGTH[f] || 2) - 1];
+  const fillWeight = f => (FILL_ENERGY[st.fillEnergy] || FILL_ENERGY.mixed)[FILL_STRENGTH[f] - 1];
   const END_DEF = { fill: '8' };
   const endOf = () => st.end || END_DEF;
   function endKind(b, n) {
@@ -3167,7 +3193,7 @@ input[type="range"] {
         if (x && x.fill) {
           const ft = x.fill;
           const II = scaleOf()[1];
-          (FILL_NOTES[ft] || FILL_NOTES.eighths).forEach(([a, e, iv]) =>
+          FILL_NOTES[ft].forEach(([a, e, iv]) =>
             pl.push({
               s: b * 16 + a,
               e: b * 16 + e,
@@ -3314,20 +3340,6 @@ input[type="range"] {
     7: '5th',
     8: 'minor 6th',
     12: 'octave'
-  };
-  const FILL_NAMES = {
-    eighths: '8ths',
-    octaveup: 'octave up',
-    callresp: 'call and answer',
-    stairs: 'octave stairs',
-    walk: 'walk on the 2nd',
-    descent: 'descent',
-    doubles: 'offbeat doubles',
-    triplets: 'triplets',
-    silence: 'silence',
-    gap: 'cut on beat 4',
-    onbeat: 'on the beat',
-    long: 'long note'
   };
   function edCur(x) {
     if (x === 'rest') return 'r';
@@ -5036,7 +5048,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       )
       .join(
         ''
-      )}</span></div></div><div class="pills">${FILL_RAND.map(v => `<label class="ck" data-tip="${['Soft', 'Medium', 'Strong'][(FILL_STRENGTH[v] || 2) - 1]} turnaround"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}<i class="fst">${'•'.repeat(FILL_STRENGTH[v] || 2)}</i></label>`).join('')}</div></div>`;
+      )}</span></div></div><div class="pills">${FILL_RAND.map(v => `<label class="ck" data-tip="${['Soft', 'Medium', 'Strong'][FILL_STRENGTH[v] - 1]} turnaround"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}<i class="fst">${'•'.repeat(FILL_STRENGTH[v])}</i></label>`).join('')}</div></div>`;
   }
   let fillLast = '8'; // the 'Every' that On brings back
   // Beats, Turnaround, Drums and Saved lines are accordions; the app remembers which are open
@@ -6642,7 +6654,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const m = $('fillMenu'),
       bars = song.bars[b],
       cur = bars[2] && bars[2].fill ? bars[2].fill : null;
-    m.innerHTML = `<div class="fmh">Turnaround of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}<i class="fst">${'•'.repeat(FILL_STRENGTH[k] || 2)}</i></button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No turnaround</button>`;
+    m.innerHTML = `<div class="fmh">Turnaround of bar ${b + 1}</div>${FILL_RAND.map(k => `<button type="button" role="menuitemradio" aria-checked="${k === cur}" data-fk="${k}">${cap(FILL_NAMES[k])}<i class="fst">${'•'.repeat(FILL_STRENGTH[k])}</i></button>`).join('')}<button type="button" role="menuitem" class="fnone" data-fk="none">No turnaround</button>`;
     m.dataset.bar = b;
     m.hidden = false;
     // beside the badge (right, else left), starting at its top and kept inside the window
