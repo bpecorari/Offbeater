@@ -6054,6 +6054,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   // - a leading tone is only added if the next beat can resolve it (root or a higher note)
   // - the root never slides; at most one other note does, only "sometimes"
   const EFFECTS = ['dive', 'rise', 'drop', 'double', 'rest'];
+  // an even shuffle in place (sort with a random comparator favours some orders)
+  const shuffle = (a, r) => {
+    for (let i = a.length - 1; i > 0; i--) {
+      const k = Math.floor(r() * (i + 1));
+      [a[i], a[k]] = [a[k], a[i]];
+    }
+    return a;
+  };
   function mildChaos() {
     const r = Math.random,
       pick = a => a[Math.floor(r() * a.length)],
@@ -6075,7 +6083,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       return !!rt && e.every(c => c === rt || c.w <= rt.w);
     };
     const effects = () => [0, 1, 2, 3].reduce((n, j) => n + every(j).filter(c => EFFECTS.includes(c.k)).length, 0);
-    const beats = [0, 1, 2, 3].sort(() => r() - 0.5).slice(0, r() < 0.6 ? 1 : 2);
+    const beats = shuffle([0, 1, 2, 3], r).slice(0, r() < 0.6 ? 1 : 2);
     for (const j of beats) {
       const e = every(j);
       // drop one non-root chip half of the time, so the beat does not just keep growing
@@ -6127,7 +6135,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
           if (EFFECTS.includes(c.k)) fx.push([j, c]);
         })
       );
-      fx.sort(() => r() - 0.5)
+      shuffle(fx, r)
         .slice(1)
         .forEach(([j, c]) => {
           ch[j] = ch[j].filter(x => x !== c);
@@ -6145,7 +6153,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     [0, 1, 2, 3].forEach(j => {
       if (art[j] && bent(art[j].root)) art[j].root = { ...ART_DEFAULT };
     });
-    const bentNow = used.filter(([j, k]) => bent(art[j][k])).sort(() => r() - 0.5);
+    const bentNow = used.filter(([j, k]) => bent(art[j][k]));
+    shuffle(bentNow, r);
     bentNow.slice(1).forEach(([j, k]) => {
       art[j][k] = { ...ART_DEFAULT };
     });
