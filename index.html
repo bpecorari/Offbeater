@@ -3146,6 +3146,7 @@ input[type="range"] {
   function slideStart(st0, iv) {
     return Math.max(st0 + 2.2, st0 + 4 - iv / (RATE[iv] || 2));
   }
+  // reads the song and some settings (Mood, keep low, rules, accents, turnarounds): those are listed in EVENT_KEYS
   function events(sg) {
     const R = sg.root,
       pl = [],
@@ -4079,24 +4080,11 @@ input[type="range"] {
   }
   // the line (or what the preview plays) changed: take back the bars that have not started and schedule them again
   let playSig = '';
-  // everything the scheduled bars depend on (the line, its accents and fills, the drums and the reese)
-  const sigOf = () =>
-    JSON.stringify([
-      song && song.bars,
-      song && song.root,
-      st.bpm,
-      st.perc,
-      st.reese,
-      st.accent,
-      st.mood,
-      st.end,
-      st.phrase,
-      // read by events() at play time: low notes in high keys (keepLow, forced in Simple), the slide rule, the humanize
-      st.keepLow,
-      st.mode,
-      st.rr,
-      st.seed
-    ]);
+  // everything the scheduled bars depend on: the line, and every setting that events() and the voices read.
+  // EVENT_KEYS is that list of settings: a new st read in events(), accents or the voices goes here too, or the
+  // preview keeps playing the bars already scheduled with the old value
+  const EVENT_KEYS = ['bpm', 'perc', 'reese', 'accent', 'mood', 'end', 'phrase', 'keepLow', 'mode', 'rr', 'seed'];
+  const sigOf = () => JSON.stringify([song && song.bars, song && song.root, ...EVENT_KEYS.map(k => st[k])]);
   function requeue() {
     if (!playing || !song) return;
     const sig = sigOf();
