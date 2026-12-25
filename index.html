@@ -4095,7 +4095,12 @@ input[type="range"] {
       st.accent,
       st.mood,
       st.end,
-      st.phrase
+      st.phrase,
+      // read by events() at play time: low notes in high keys (keepLow, forced in Simple), the slide rule, the humanize
+      st.keepLow,
+      st.mode,
+      st.rr,
+      st.seed
     ]);
   function requeue() {
     if (!playing || !song) return;
