@@ -1227,28 +1227,6 @@ header.top .mini {
 .chip:hover {
   outline: 1px solid #fff;
 }
-.presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.presets button {
-  height: auto;
-  min-height: 32px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--well);
-  cursor: pointer;
-  font-size: 13px;
-  text-align: left;
-  color: var(--ink);
-}
-.presets button small {
-  display: block;
-  font-size: 11px;
-  color: var(--mute);
-}
 .grow {
   flex: 1 1 260px;
 }
@@ -1722,7 +1700,7 @@ input[type="range"] {
               class="ib"
               id="fav"
               aria-label="Save"
-              data-tip="Saves this line in Presets and saved lines (bottom of the page)"
+              data-tip="Saves this exact line (Saved lines, at the bottom of the page)"
             >
               <svg viewBox="0 0 24 24">
                 <path
@@ -1889,19 +1867,12 @@ input[type="range"] {
             </div>
           </div>
         </details>
-        <details class="lab" id="presetsBox">
+        <details class="lab" id="savedBox">
           <summary>
-            Presets and saved lines
-            <small
-              >reference presets, your saved lines, the seed and the debug
-              copy</small
-            >
+            Saved lines
+            <small>your saved lines, the seed and the debug copy</small>
           </summary>
           <div class="main pres">
-            <div class="f grow">
-              Presets
-              <div id="presets" class="presets"></div>
-            </div>
             <label
               class="f"
               data-tip="Line number. Same seed + same settings = the same line, always. Type one and press Enter to load it."
@@ -2045,65 +2016,6 @@ input[type="range"] {
     3: 'third',
     11: 'seventh',
     2: 'second'
-  };
-  // presets: chips per beat as [key, weight] plus the fill setting
-  const presetChips = mot => mot.map(l => l.map(([k, w]) => ({ k, w })));
-  const PRESETS = {
-    double: {
-      name: 'Double hit',
-      desc: 'Root rising at the end, double hit on beat 4; a turnaround every 16 bars',
-      ch: presetChips([[['root', 100]], [['root', 100]], [['root', 100]], [['double', 100]]]),
-      end: { fill: '16' },
-      art: mkArt([{ root: { end: 'up' } }, { root: { end: 'up' } }, { root: { end: 'up' } }, {}])
-    },
-    dive: {
-      name: 'Dive',
-      desc: 'Dive, octave jump and slides; a turnaround at the end of the loop',
-      ch: presetChips([
-        [
-          ['root', 75],
-          ['dive', 25]
-        ],
-        [
-          ['root', 70],
-          ['octave', 30]
-        ],
-        [
-          ['root', 60],
-          ['octave', 25],
-          ['seventh', 15]
-        ],
-        [['root', 100]]
-      ]),
-      end: { fill: 'loop' },
-      art: mkArt([{}, {}, {}, { root: { entry: 'above', dist: 'both' } }])
-    },
-    groove: {
-      name: 'Groove',
-      desc: 'The 2nd, rise at the end and scoop from below; a turnaround every 8 bars',
-      ch: presetChips([
-        [
-          ['root', 70],
-          ['second', 30]
-        ],
-        [['octave', 100]],
-        [['root', 100]],
-        [
-          ['root', 60],
-          ['second', 40]
-        ]
-      ]),
-      end: { fill: '8' },
-      art: mkArt([
-        { root: { end: 'up' } },
-        {},
-        { root: { end: 'up' } },
-        {
-          root: { entry: 'below', freq: 'sometimes' },
-          second: { entry: 'below', freq: 'sometimes' }
-        }
-      ])
-    }
   };
   const CC_DEFAULT = {
     dh_first: 'root',
@@ -4970,7 +4882,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const note = $('simpleNote');
     note.hidden = !custom;
     note.textContent = custom
-      ? 'The current chips came from a preset or from Advanced. Moving any control rebuilds them from these six.'
+      ? 'The current chips came from a saved line or from Advanced. Moving any control rebuilds them from these six.'
       : '';
   }
   $('modeSeg').addEventListener('click', e => {
@@ -5052,7 +4964,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       )}</span></div></div><div class="pills">${FILL_RAND.map(v => `<label class="ck" data-tip="${['Soft', 'Medium', 'Strong'][(FILL_STRENGTH[v] || 2) - 1]} turnaround"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}<i class="fst">${'•'.repeat(FILL_STRENGTH[v] || 2)}</i></label>`).join('')}</div></div>`;
   }
   let fillLast = '8'; // the 'Every' that On brings back
-  // Beats, Turnaround, Drums and Presets are accordions; the app remembers which are open
+  // Beats, Turnaround, Drums and Saved lines are accordions; the app remembers which are open
   try {
     const o = JSON.parse(localStorage.getItem('offbeater_acc') || '{}');
     $('beatsAcc').open = !!o.beats;
@@ -5447,9 +5359,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   addEventListener('resize', () => {
     if (whyBar != null) placeWhy();
   });
-  $('presets').innerHTML = Object.entries(PRESETS)
-    .map(([k, v]) => `<button type="button" data-p="${k}">${v.name}<small>${v.desc}</small></button>`)
-    .join('');
   $('reeseOn').addEventListener('change', () => {
     pushHist();
     st.reese = $('reeseOn').checked ? 1 : 0;
@@ -5480,19 +5389,6 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       say(`${c.parentElement.textContent.trim()} ${c.checked ? 'on' : 'off'} in the preview.`);
     })
   );
-  $('presets').addEventListener('click', e => {
-    const b = e.target.closest('button[data-p]');
-    if (!b) return;
-    const P = PRESETS[b.dataset.p];
-    pushHist();
-    st.ch = clone(P.ch);
-    st.end = clone(P.end);
-    st.art = clone(P.art);
-    st.cc = clone(DEF.cc);
-    renderRows();
-    regen(true);
-    say(`Preset ${P.name} loaded. The seed stays the same.`);
-  });
   // gear: per-beat chip settings
   const ccSelect = (j, id, label, opts) =>
     `<label>${label}<select data-cc="${j}:${id}">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`;
@@ -6339,7 +6235,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         ? 'This line was already saved: moved to the front.'
         : full
           ? `Saved. The list keeps ${FAV_MAX} lines, so the oldest one was dropped.`
-          : 'Saved this exact line, edits included (Presets and saved lines, at the bottom).'
+          : 'Saved this exact line, edits included (Saved lines, at the bottom).'
     );
   };
   $('key').addEventListener('change', () => {
@@ -6353,7 +6249,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const b = e.target.closest('button[data-v]');
     if (!b || b.dataset.v === st.mood) return;
     pushHist();
-    // the chips follow the controls only if they still are the controls' chips (a preset or edited chips stay)
+    // the chips follow the controls only if they still are the controls' chips (chips from a saved line or edited in Advanced stay)
     const matched = macrosMatch();
     st.mood = b.dataset.v;
     segSet('moodSeg', st.mood);

@@ -320,7 +320,7 @@ function runChecks(){
     O.setState({ch:[[root(100)],[root(100)],[root(100)],[root(100)]],cc:[0,1,2,3].map(()=>({})),reese:0});const ev=O.events();const c=parse(O.midi(false));
     if(!ev.dv.length&&c.some(t=>/^Glide/.test(t.name)))bad.push('empty Glide track exported');
     return bad.length?bad.join('; '):true});
-  check('The page has no leftovers of removed or renamed features (WAV, Turnover)',()=>{const txt=D.documentElement.outerHTML;const hits=['WAV','.wav','Turnover','turnover'].filter(x=>txt.includes(x));return !hits.length||'found '+hits.join(', ')});
+  check('The page has no leftovers of removed or renamed features (WAV, Turnover, Presets)',()=>{const txt=D.documentElement.outerHTML;const hits=['WAV','.wav','Turnover','turnover','Preset','preset'].filter(x=>txt.includes(x));return !hits.length||'found '+hits.join(', ')});
   check('Energy: letting go of the slider rolls the Simple controls; in Advanced it changes nothing',()=>{O.setState({mode:'simple',energy:2});const m0=JSON.stringify(O.state.macro);
     const el=D.getElementById('energy');let changed=false;for(let t=0;t<5&&!changed;t++){el.value=4;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));changed=JSON.stringify(O.state.macro)!==m0;el.value=2;el.dispatchEvent(new w.Event('input',{bubbles:true}));}
     O.setState({mode:'advanced'});const ch=JSON.stringify(O.state.ch);el.value=0;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));
@@ -402,11 +402,11 @@ function runChecks(){
     let sd=1,g;for(;sd<200;sd++){O.setState({seed:sd,locked:[]});g=O.song;if(g.bars[0].slice(0,4).some(x=>x&&x.d!==undefined))break}
     O.setState({locked:[true]});let copied=0;for(let i=0;i<30;i++){click('#gen');const b2=O.song.bars[2],l2=O.song.log[2]||[];if(b2[0]&&b2[0].d!==undefined&&l2[0]&&l2[0].src!=='dives')copied++}
     O.setState({locked:[]});return copied===0||`${copied} of 30 lines copied bar 1's glide into bar 3`});
-  check('Changing the Mood keeps chips that are not the controls\' (a preset), and keeps Simple\'s glides in Advanced',()=>{O.setState({mode:'simple',mood:'psy'});D.querySelector('#presets button').click();const ch0=JSON.stringify(O.state.ch);
+  check('Changing the Mood keeps chips that are not the controls\' (from a saved line), and keeps Simple\'s glides in Advanced',()=>{O.setState({mode:'simple',mood:'psy',ch:[[root(100)],[root(70),{k:'octave',w:30}],[root(100)],[{k:'double',w:100}]]});const ch0=JSON.stringify(O.state.ch);
     D.querySelector('#moodSeg [data-v=morning]').click();const kept=JSON.stringify(O.state.ch)===ch0;
     O.setState({mode:'simple',mood:'psy'});O.setState({macro:{mv:1,dn:1,dh:1,col:1,sl:1,dv:3}});const el=D.querySelector('[data-mac=dv]');el.value=3;el.dispatchEvent(new w.Event('change',{bubbles:true}));
     D.querySelector('#modeSeg [data-v=advanced]').click();D.querySelector('#moodSeg [data-v=dark]').click();let gl=0;for(let sd=1;sd<=10;sd++)gl+=O.generate({seed:sd}).bars.flat().filter(x=>x&&(x.d!==undefined||x.rise)).length;
-    return (kept&&gl>0)||`preset chips kept ${kept}, glides in Advanced after Dark ${gl}`});
+    return (kept&&gl>0)||`saved-line chips kept ${kept}, glides in Advanced after Dark ${gl}`});
   check('Corrupted saved values that look like built-in names do not break the page',()=>{const s=O.sanitize({mood:'toString',accent:'toString',fillEnergy:'constructor'});
     return (s.mood==='psy'&&s.accent==='groove'&&s.fillEnergy==='mixed')||JSON.stringify([s.mood,s.accent,s.fillEnergy])});
   check('Undo brings the line back but keeps the drums as they are',()=>{O.setState({perc:{kick:1,hat:1,clap:1,shaker:0}});click('#gen');const ck=D.querySelector('[data-perc="shaker"]');if(!ck)return 'no shaker box';ck.click();
