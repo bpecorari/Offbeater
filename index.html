@@ -2894,7 +2894,10 @@ input[type="range"] {
           continue;
         }
         // two tensions in a row are swapped, but the same 2nd twice is fine (a slid 2nd counts as a 2nd: ivOf)
-        if (RULE('tens') && isTension(x) && isTension(pv) && !(ivOf(x) === secondIv() && ivOf(pv) === secondIv())) {
+        // judged on the notes heard: the last note of the beat before against the first of this one, and the two notes
+        // inside a double hit
+        const tens2 = (a, c) => isTension(a) && isTension(c) && !(a === secondIv() && c === secondIv());
+        if (RULE('tens') && (tens2(endNote(pv), startNote(x)) || (x && x.dh && tens2(x.dh.a, x.dh.b)))) {
           ch = swap(i, 0, 'two tensions in a row', 'root') || fallback([i - 1], 'two tensions in a row') || ch;
           continue;
         }
