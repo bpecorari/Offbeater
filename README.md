@@ -32,25 +32,58 @@ This was built with a lot of help from AI by someone who is new to psytrance pro
 
 ## Code
 
-Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts). Rough map of the script:
+Everything lives in a single file, `index.html` (no build step, no dependencies besides Google Fonts). The script starts with a short glossary; the sections are marked `// ---------- name ----------`.
 
-- **Chips**: `NOTES`, `CHIPS`, default state `DEF`, the Mood (`SCALES`, `scaleOf()`)
-- **Engine**: `generate()` draws the first half of each phrase and echoes it in the second half, then adds glides (`addDives()`), turnarounds (`endKind()`), the rules (`fixAll()`) and rests (`addSpace()`); `drawOne()` / `drawBar4()` do the weighted draw per beat. Each bar and stage has its own random stream (`rngAt()`), so a change in one bar does not reshuffle the others
-- **Sound**: `events()` turns bars into notes (`pl` line, `dv` glides, `cp` reese); `noteVoice()` / `reeseVoice()` and the drum functions are the preview sound (preview only: the export is MIDI)
-- **Export**: `LAYERS` (names of the three parts), `midiFile()` and a tiny `zip()` writer
-- **UI**: the beats grid (`renderRows()`), the bar panel (`renderWhy()`), state validation (`sanitize()`, `validSong()`)
+### Map of index.html
 
-`window.offbeater` exposes a small API (state, generate, MIDI…) used by the tests and handy in the browser console.
+| Lines (about) | What |
+|---|---|
+| 1–1500 | CSS (base and components, then a layout pass of overrides) |
+| 1500–1950 | the page: top bar, Settings, Beats, Turnaround, piano roll, Drums, Saved lines |
+| 1950–2240 | data: `NOTES` / `CHIPS`, `DEF` (default state), dive shapes, `FILL_TYPES` (turnarounds) |
+| 2240–2310 | **`TUNE`: the numbers worth adjusting by ear** (chances, weights, velocities) |
+| 2310–3000 | generator: random streams (`rngAt`), `RULES`, Mood (`SCALES`), rises and double hits, the weighted draw (`drawOne`, `drawBar4`), gaps (`addSpace`), glides (`addDives`), rules (`fixAll`) |
+| 3000–3170 | turnarounds (`endKind`, `pickFill`) and `generate()`: the whole line |
+| 3170–3360 | `events()`: song → notes (`pl` line, `dv` glides, `cp` reese), accents, `bendAt` |
+| 3360–3790 | bar editor options, piano roll (`draw`) |
+| 3790–4225 | preview sound (voices, drums, output chain, scheduler) |
+| 4225–4570 | MIDI (`midiFile`), zip, download and drag |
+| 4570–5890 | UI: tooltips, beats grid, rule cards, Simple controls, Turnaround panel, chips, bar popover, ⚙ settings (`CC_OPTIONS`), history |
+| 5890–6900 | saved lines, status line, the face (shake / roll), bar select / copy / paste / re-roll, turnaround menu, keyboard |
+| 6900–7100 | saved data (`sanitize`, `validSong`), `start()` and the `window.offbeater` API |
+
+### Glossary (code → page)
+
+- `fill` = Turnaround (`FILL_TYPES`, `st.end.fill` = how often, `st.pool` = the types that are on, `st.fillEnergy` = Strength); `'skip'` = a turnaround's beat 4
+- `dive` / `rise` = Glides; `pl` / `dv` / `cp` = the Line / Glide / Reese layers (also the MIDI tracks and drag parts)
+- `cc` = a chip's ⚙ settings (not MIDI CC); `art` = a note's slide settings; `fav` = a saved line
+- `chaos` / `mildChaos` / `simpleChaos` = the face; `macro` = the Simple controls (`mv` Movement, `dn` Density, `dh` Double hits, `col` Color, `sl` Slides, `dv` Glides)
+- `gravity` = Stay close to the root; `keepLow` = Keep the line low; `rr` = rule switches (`lead` = resolve the Leading tone)
+- beat values: a number (interval above the root), `{s, n}` slid from above (`s` = 1 or 2 semitones), `{d, sh}` dive, `{rise}`, `{drop: 1}`, `{dh: {a, b}}` double hit, `{fill}`, `'rest'`
+- events: `s` / `e` start and end in 16ths, `p` MIDI pitch, `v` velocity, `fill: 1` a turnaround note
+
+### How to change things
+
+State keys (`st`), beat values and the `window.offbeater` API are saved in browsers and used by the tests: renaming one needs a migration in `sanitize()`.
+
+- **A number by ear** (a chance, a weight, a velocity): change it in `TUNE`, run the tests, then `python3 tools/golden.py --diff` to see what changed musically and `python3 tools/golden.py` to accept it. Statistical checks print their limit when they fail.
+- **A new turnaround type**: one entry in `FILL_TYPES` (name, strength, group, notes). It joins the default pool, so most golden lines change. A test fails if a field is missing. Users with a saved setup keep their own pool (the new type is off for them until they tick it).
+- **A new rule with a switch**: a row in `RULES`, a key in `DEF.rr`, the check in `fixAll()` behind `RULE('key')`, and a test that turning it off lets the case through (then add the key to `OFF_TESTED` in `tests/test.html`; a test fails until you do). Simple always has every rule on, so a new rule changes Simple lines too. Saved setups get it switched on.
+- **A new ⚙ choice**: one entry in `CC_OPTIONS`; the panel, the saved-data check and the face read it.
+- **A setting the preview must follow while playing**: add its key to `EVENT_KEYS` if `events()`, the accents or the voices read it.
+- **A label on the page**: safe (tests use ids and `data-` attributes); update this README if it names it.
 
 ## Development
 
-The app needs no build. For checks while editing: `npm install`, then `npm run lint` (ESLint on the script inside `index.html`) and `npm run format` (Prettier on the script and the CSS; the HTML markup is left as it is).
+The app needs no build. Node 18.18 or newer for the checks: `npm install`, then `npm run lint` (ESLint on the script inside `index.html`) and `npm run format` (Prettier on the script and the CSS; the HTML markup is left as it is).
 
 ## Tests
 
-`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, turnarounds, phrases and Riff, accents, keyboard, locks, undo/redo, saved lines, MIDI export (bend and legato, drag parts, octave, bend resets) and saved-data validation. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`). Please run it before opening a pull request. From a terminal: `python3 tools/test.py` (needs Playwright); it also runs the playback checks, which need real audio: a change while playing is heard from the next bar, with nothing doubled or left over, also for a BPM change.
+`tests/test.html` checks the engine and the app: musical rules (each with its off switch), the Mood, glides and slides landing on sensible notes, turnarounds, phrases and Riff, accents, keyboard, locks, undo/redo, saved lines, MIDI export (bend and legato, drag parts, octave, bend resets), saved-data validation and that the option tables agree with each other. Open it on GitHub Pages (`/tests/test.html`) or serve the repo folder (`python3 -m http.server`, then `http://localhost:8000/tests/test.html`).
 
-A golden check compares 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars, key, turnarounds, accents and Gravity rotated) and 8 MIDI files with `tests/golden.json`. It hashes only what is heard, so renames and refactors must keep it; after an intended musical change, rewrite it with `python3 tools/golden.py`.
+From a terminal: `pip install playwright && playwright install chromium` once, then `npm test` (or `python3 tools/test.py`). It also runs two playback checks that need real audio (a change while playing is heard from the next bar, with nothing doubled or left over, also for a BPM change), so the terminal count is 2 more than the page's. Please run it before opening a pull request.
+
+A golden check compares 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars, key, turnarounds, accents and Gravity rotated) and 8 MIDI files with `tests/golden.json`. It hashes only what is heard, so renames and refactors must keep it. After an intended musical change: `npm run golden:diff` (what changed, note by note, against the last commit; `python3 tools/golden.py --diff REV` for another revision), then `npm run golden` to rewrite it.
 
 ## License
 

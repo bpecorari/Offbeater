@@ -4,7 +4,13 @@
   "type": "module",
   "scripts": {
     "lint": "node tools/lint.mjs",
-    "format": "node tools/format.mjs index.html"
+    "format": "node tools/format.mjs index.html",
+    "test": "python3 tools/test.py",
+    "golden": "python3 tools/golden.py",
+    "golden:diff": "python3 tools/golden.py --diff"
+  },
+  "engines": {
+    "node": ">=18.18"
   },
   "devDependencies": {
     "eslint": "^9",
