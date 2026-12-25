@@ -330,31 +330,35 @@ function runChecks(){
     for(const k of ['mv','dn','dh','col','sl','dv'])for(const v of [0,1,2,3]){set(k,v);if(!O.validSong(O.song))bad.push(k+'='+v)}
     if(O.sanitize({key:30,ch:[[],[],[],[]]}).mode!=='advanced')bad.push('old setup not in Advanced');
     O.setState({mode:'advanced'});return bad.length?bad.join(', '):true});
-  check('Experimental synths: every note in the Lead scale, above the bass and not too high, the lead half-time (5 notes a bar at most) and alive (at least 5 different bars in 16, the repeat ends open, the varied bar keeps 3 in 4 of its onsets), the same seed gives the same parts',()=>{
-    const bad=[];for(const [sc,ls] of [['psy','phrydom'],['morning','harm'],['dark','phrygian'],['psy','phrygian'],['dark','phrydom'],['morning','phrydom']])for(const mode of ['follow','free']){O.setState({mood:sc,leadScale:ls,synMode:mode,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
-      const sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.leadScaleSet(),ok=p=>SC.includes(((p-sg.root)%12+12)%12);
+  check('Experimental synths: every note in the Lead scale, above the bass and under the climax; Call & Response: 5 notes a bar at most, the call comes back in bars 5 and 13, the climax in bars 9-12, the last bar ends on a long root; Microphrases: a phrase then a bar of air, every note in the echo, the last phrase ends on the root; the same seed gives the same parts',()=>{
+    const bad=[];for(const [sc,ls] of [['psy','phrydom'],['morning','harm'],['dark','phrygian'],['psy','phrygian'],['dark','phrydom'],['morning','phrydom']])for(const mode of ['follow','free'])for(const lt of ['call','micro']){O.setState({mood:sc,leadScale:ls,synMode:mode,leadType:lt,key:30,ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k:'fifth',w:30},{k:'seventh',w:20},{k:'third',w:20}])});
+      const tag=sc+'/'+mode+'/'+lt,sg=O.song,ev=O.synths(),one=JSON.stringify(ev),SC=O.leadScaleSet(),deg=p=>((p-sg.root)%12+12)%12,ok=p=>SC.includes(deg(p));
       const notes=[...ev.lead.filter(n=>!n.chroma).map(n=>n.p),...ev.acid.map(n=>n.p)];
-      ev.lead.forEach((n,i)=>{if(!n.chroma)return;const nx=ev.lead[i+1];if(!nx||nx.s!==n.e||Math.abs(nx.p-n.p)!==1||!ok(nx.p)||n.e-n.s>1)bad.push(sc+'/'+mode+': a chromatic note that does not resolve by half a step')});
-      if(!ev.lead.length||!ev.acid.length)bad.push(sc+'/'+mode+': empty layer');
-      const off=notes.filter(p=>!ok(p));if(off.length)bad.push(sc+'/'+mode+': '+off.length+' notes out of scale');
-      if(notes.some(p=>p<sg.root+22))bad.push(sc+'/'+mode+': note in the bass range');
-      if(ev.acid.some(n=>n.p>sg.root+36))bad.push(sc+'/'+mode+': acid above two octaves and a half step');
-      for(let b=0;b<sg.bars.length;b++){const k=ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).length;if(k>5){bad.push(sc+'/'+mode+': lead with '+k+' notes in bar '+(b+1));break}}
-      const lb=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>[n.s-b*16,n.p]));const rs=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>n.s-b*16));
-      {const r0=JSON.parse(rs(0)),r2=JSON.parse(rs(2));if(!ev.leadCell&&r0.filter(x=>r2.includes(x)).length<0.75*r0.length)bad.push(sc+'/'+mode+': the varied bar lost the rhythm')}if(lb(0)===lb(2))bad.push(sc+'/'+mode+': the varied bar does not vary');if(lb(0)!==lb(4))bad.push(sc+'/'+mode+': the phrase does not come back');
-      {const L=sg.bars.length*16,b4=ev.lead.filter(n=>n.s>=L-16&&n.s<L),l4=b4.reduce((x,y)=>(y.e-y.s>x.e-x.s?y:x),b4[0]);if(!l4||((l4.p-sg.root)%12+12)%12!==0||l4.e-l4.s<6)bad.push(sc+'/'+mode+': the last bar does not resolve on a long root')}
-      if(sg.bars.length>=16){const kb=b=>JSON.stringify(ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16).map(n=>[n.s-b*16,n.p]));const set=new Set();for(let b=0;b<16;b++)set.add(kb(b));if(set.size<5)bad.push(sc+'/'+mode+': only '+set.size+' different lead bars in 16');if(kb(1)===kb(0))bad.push(sc+'/'+mode+': the repeat bar does not end open')}
-      if(ev.lead.some(n=>n.p>sg.root+40))bad.push(sc+'/'+mode+': lead above two octaves and a 3rd (the climax)');
-      O.setState({seed:O.state.seed});if(JSON.stringify(O.synths())!==one)bad.push(sc+'/'+mode+': not deterministic')}
-    return bad.length?bad.join('; '):true});
-
-  check('Lead space: Sparse leaves more air than Medium, Medium more than Busy; the hook opens and the cadence closes the 16 bars; no phrase goes silent, Sparse leaves at most 2 empty bars in 16 and the others none',()=>{
-    const share=sp=>{let on=0,bad=0,silentPh=0,noThrow=0,maxEmpty=0;for(let sd=1;sd<=40;sd++){O.setState({seed:sd,leadSpace:sp,bars:16});const L=O.synths().lead,inb=b=>L.filter(n=>n.s>=b*16&&n.s<b*16+16);
-      L.forEach(n=>on+=n.e-n.s);if(!inb(0).length||!inb(15).length)bad++;maxEmpty=Math.max(maxEmpty,[...Array(16)].filter((_,b)=>!inb(b).length).length);
-      for(let ph=1;ph<4;ph++){if([0,1,2,3].every(q=>!inb(ph*4+q).filter(n=>n.s%16<14).length)){silentPh++;const prev=L.filter(n=>n.s<ph*64).pop();if(!prev||!prev.thr)noThrow++}}}
-      return {t:on/(40*256),bad,silentPh,noThrow,maxEmpty}};
-    const a=share('sparse'),m=share('medium'),b=share('busy');O.setState({leadSpace:'medium'});
-    return (a.t<m.t&&m.t<b.t&&!a.bad&&!m.bad&&!b.bad&&!a.silentPh&&!m.silentPh&&!b.silentPh&&a.maxEmpty<=2&&!m.maxEmpty&&!b.maxEmpty)||`sounding ${a.t.toFixed(2)} / ${m.t.toFixed(2)} / ${b.t.toFixed(2)}, missing hook or cadence ${a.bad}/${m.bad}/${b.bad}, silent phrases ${a.silentPh}/${m.silentPh}/${b.silentPh}, most empty bars in 16 ${a.maxEmpty}/${m.maxEmpty}/${b.maxEmpty}`});
+      ev.lead.forEach((n,i)=>{if(!n.chroma)return;const nx=ev.lead[i+1];if(!nx||nx.s!==n.e||Math.abs(nx.p-n.p)!==1||!ok(nx.p)||n.e-n.s>1)bad.push(tag+': a chromatic note that does not resolve by half a step')});
+      if(!ev.lead.length||!ev.acid.length)bad.push(tag+': empty layer');
+      const off=notes.filter(p=>!ok(p));if(off.length)bad.push(tag+': '+off.length+' notes out of scale');
+      if(notes.some(p=>p<sg.root+22))bad.push(tag+': note in the bass range');
+      if(ev.acid.some(n=>n.p>sg.root+36))bad.push(tag+': acid above two octaves and a half step');
+      if(ev.lead.some(n=>n.p>sg.root+40))bad.push(tag+': lead above two octaves and a 3rd');
+      const NB=sg.bars.length,inb=b=>ev.lead.filter(n=>n.s>=b*16&&n.s<b*16+16),kb=b=>JSON.stringify(inb(b).map(n=>[n.s-b*16,n.p]));
+      if(lt==='call'){
+        for(let b=0;b<NB;b++)if(inb(b).length>5){bad.push(tag+': '+inb(b).length+' notes in bar '+(b+1));break}
+        if(kb(4)!==kb(0))bad.push(tag+': the call does not come back in bar 5');
+        if(NB>=16){if(kb(12)!==kb(0))bad.push(tag+': the call does not come back in bar 13');const set=new Set();for(let b=0;b<16;b++)set.add(kb(b));if(set.size<8)bad.push(tag+': only '+set.size+' different bars in 16');
+          const pk=Math.max(...ev.lead.map(n=>n.p));if(!ev.lead.filter(n=>n.p===pk).every(n=>n.s>=128&&n.s<192))bad.push(tag+': the highest note is not in bars 9-12')}
+        const b4=inb(NB-1),l4=b4.reduce((x,y)=>(y.e-y.s>x.e-x.s?y:x),b4[0]);if(!l4||deg(l4.p)!==0||l4.e-l4.s<6)bad.push(tag+': the last bar does not end on a long root');
+      } else {
+        for(let b=0;b<NB;b++){const k=inb(b).length;if(b%2===0&&(k<5||k>7))bad.push(tag+': phrase bar '+(b+1)+' with '+k+' notes');if(b%2===1&&k>1)bad.push(tag+': air bar '+(b+1)+' with '+k+' notes')}
+        if(ev.lead.some(n=>!n.ech))bad.push(tag+': a note outside the echo');
+        const lp=inb(NB-2);if(!lp.length||deg(lp[lp.length-1].p)!==0)bad.push(tag+': the last phrase does not end on the root');
+        const set=new Set();for(let b=0;b<NB;b+=2)set.add(kb(b));if(set.size<4)bad.push(tag+': only '+set.size+' different phrases');
+      }
+      O.setState({seed:O.state.seed});if(JSON.stringify(O.synths())!==one)bad.push(tag+': not deterministic')}
+    O.setState({leadType:'call'});return bad.length?bad.slice(0,8).join('; '):true});
+  check('Lead type: Microphrases leave every other bar to the echo, Call & Response plays every bar; the setting is kept with the preferences',()=>{
+    const empty=lt=>{let e=0;for(let sd=1;sd<=30;sd++){O.setState({seed:sd,leadType:lt,bars:16});const L=O.synths().lead;for(let b=0;b<16;b++)if(L.filter(n=>n.s>=b*16&&n.s<b*16+16).length<=1)e++}return e/30};
+    const c=empty('call'),m=empty('micro');const san=O.sanitize({leadType:'nope'}).leadType;O.setState({leadType:'call'});
+    return (c===0&&m>=7&&san==='call')||`bars with at most one note per 16: Call ${c}, Micro ${m}; unknown type becomes ${san}`});
   check('Keyboard: Enter on a bar selects it, Enter on a lock locks it',()=>{const key=sel=>{const el=D.querySelector(sel);if(!el)throw new Error('missing '+sel);el.focus();el.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}))};
     O.setState({locked:[]});key('[data-bar="1"]');const t=D.getElementById('msg').textContent;key('[data-lock="1"]');const ok=/Bar 2 selected/.test(t)&&O.state.locked[1]===true;O.setState({locked:[]});return ok||t});
 
