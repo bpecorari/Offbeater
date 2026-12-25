@@ -6196,6 +6196,11 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     );
   }
   $('gen').onclick = () => {
+    // every bar locked: nothing to draw (a new seed would only reshuffle the velocities)
+    if (Array.from({ length: st.bars }, (_, i) => st.locked[i]).every(Boolean)) {
+      say('Every bar is locked: unlock a bar (or a phrase) to draw a new line.');
+      return;
+    }
     pushHist();
     st.seed = Math.floor(Math.random() * 99999) + 1;
     $('seedIn').value = st.seed;
