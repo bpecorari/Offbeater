@@ -2742,6 +2742,10 @@ input[type="range"] {
   const topLimit = () => [0, 3, 2, 2][gravLevel()];
   // the note a beat starts on (a double hit counts as its first note); null = not a plain note
   const startNote = x => ivOf(x) ?? (x && x.dh ? x.dh.a : null);
+  // the note a beat ends on (a double hit counts as its second note)
+  const endNote = x => ivOf(x) ?? (x && x.dh ? x.dh.b : null);
+  // every note heard on a beat, in order (a double hit: both; a rest or an effect: a break, null)
+  const heard = x => (x && x.dh ? [x.dh.a, x.dh.b] : [ivOf(x)]);
   // keep(b): bars that must not change (locked, or the bars around a re-roll). A rule broken across the border of a
   // kept bar is fixed on the free side instead (fallback), so re-rolls never leave a broken rule behind.
   // RI(i): the random stream of beat i (bar * 4 + beat)
@@ -2841,10 +2845,21 @@ input[type="range"] {
           j = i % 4;
         // the same note (other than the root) at most twice in a row: the 3rd one is drawn again from this beat's
         // chips without that note (the root is always there to fall back on)
-        const sn = startNote(x);
-        if (RULE('rep') && sn !== null && sn !== 0 && startNote(pv) === sn && startNote(at(i - 2)) === sn) {
+        // counted on the notes heard, so a double hit counts with both its notes
+        const run = [...heard(at(i - 2)), ...heard(pv)],
+          mine = heard(x),
+          seq = [...run, ...mine],
+          rep3 = mine.some((_, m) => {
+            const k = run.length + m,
+              v = seq[k];
+            return v !== null && v !== 0 && seq[k - 1] === v && seq[k - 2] === v;
+          });
+        // also the first note of three beats in a row (a double hit starting on the same note each time)
+        const sn = startNote(x),
+          start3 = sn !== null && sn !== 0 && startNote(pv) === sn && startNote(at(i - 2)) === sn;
+        if (RULE('rep') && (rep3 || start3)) {
           const alt = chipList(j)
-            .filter(([k]) => NOTE_KEYS.includes(k) && beatOf(R, j, k) !== sn)
+            .filter(([k]) => NOTE_KEYS.includes(k) && beatOf(R, j, k) !== sn && beatOf(R, j, k) !== endNote(pv))
             .map(([k, w]) => [k, gravW(k, j, w, pv)]);
           let k = alt.length ? pickW(R, alt) : 'root',
             v = k === 'root' ? 0 : beatOf(R, j, k);
