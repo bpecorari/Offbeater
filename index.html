@@ -4419,7 +4419,7 @@ input[type="range"] {
   async function doDownload() {
     const base = fileBase(),
       sixteen = (60 / st.bpm / 4) * 1000,
-      dv = events(song).dv,
+      { dv, pl } = events(song),
       slides = slidesIn(song),
       lines = [
         "Offbeat Beginner's Workbench (OBW) - full on bassline generator",
@@ -4431,14 +4431,17 @@ input[type="range"] {
       ];
     if (dv.length || slides.length) {
       lines.push(
-        `${base}_legato.mid: glides and slides from above as overlapping notes. Synth in Mono + Legato, linear glide with constant time:`
+        `${base}_legato.mid: glides and slides from above as overlapping notes. Synth in Mono + Legato with a linear glide (fast and hold shapes come out approximate); glide time per shape:`
       );
       if (dv.length) lines.push('  ' + glideInfo(dv, sixteen));
       slides.forEach(d => lines.push(`  slide from ${SLIDE_NAMES[d]} above: glide time ${glideMs(d)} ms`));
-      lines.push('  (in legato, the upper note is released when the glide starts; set the synth glide for each shape)');
+      lines.push(
+        '  (in legato, each note overlaps the next by a 64th so the synth glides into it, from above or, on a rise, from below)'
+      );
     } else lines.push(`${base}_legato.mid: the same notes (this line has no glides and no slides from above).`);
+    if (pl.some(n => n.sc || n.up || n.dn))
+      lines.push('Scoops from below, ups at the end and octave drops come out as pitch bend in both files.');
     lines.push(
-      'Scoops from below, ups at the end and octave drops come out as pitch bend in both files.',
       '',
       `MIDI octave: ${st.mOct ? '+' + st.mOct : '0'} (the root shows as ${noteLabel(song.root)} in Ableton).`
     );
