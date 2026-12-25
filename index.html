@@ -4267,6 +4267,7 @@ input[type="range"] {
       // rest notes, done by step 10) and, after a breath, a shorter answer (2-3 notes, a longer last note). In 4 bars:
       // call, open answer, the call again with a new ending, closed answer. A and A' (bars 1-8) the same idea, B (9-12)
       // the call one rest note higher (the climax), A'' (13-16) back home with the last approach by step.
+      // calls: half of them start on the one, half as a pickup or with an odd 16th (off the kick and bass grid)
       const CALL_RH = [
         [
           [0, 2],
@@ -4283,12 +4284,6 @@ input[type="range"] {
         ],
         [
           [0, 2],
-          [2, 2],
-          [4, 2],
-          [8, 2]
-        ],
-        [
-          [0, 2],
           [4, 2],
           [6, 2],
           [8, 2],
@@ -4302,54 +4297,99 @@ input[type="range"] {
           [10, 2]
         ],
         [
-          [0, 1],
-          [2, 2],
+          [0, 2],
+          [3, 2],
+          [5, 1],
+          [6, 2],
+          [8, 2]
+        ],
+        [
+          [3, 1],
           [4, 2],
+          [6, 2],
           [8, 2],
           [10, 2]
         ],
         [
-          [0, 2],
-          [2, 2],
+          [2, 1],
+          [3, 2],
           [6, 2],
           [8, 2],
-          [10, 2]
+          [11, 1]
+        ],
+        [
+          [2, 2],
+          [4, 1],
+          [6, 2],
+          [9, 2]
+        ],
+        [
+          [0, 3],
+          [3, 3],
+          [6, 2],
+          [9, 2],
+          [11, 1]
+        ],
+        [
+          [3, 2],
+          [6, 2],
+          [8, 1],
+          [9, 2],
+          [11, 1]
         ]
       ];
-      // answers: [start, length, hold] - the last note is held (it keeps its length)
+      // answers: [start, length, hold]; short, the echo carries their end. The last one of 16 bars is held long
       const ANS_RH = [
         [
           [2, 2],
-          [6, 4, 1]
+          [6, 3, 1]
         ],
         [
           [2, 2],
           [4, 2],
-          [8, 4, 1]
+          [8, 3, 1]
         ],
         [
           [6, 2],
-          [8, 6, 1]
+          [8, 3, 1]
         ],
+        [
+          [3, 2],
+          [6, 2],
+          [8, 3, 1]
+        ],
+        [
+          [5, 1],
+          [6, 2],
+          [10, 3, 1]
+        ],
+        [
+          [2, 1],
+          [3, 2],
+          [7, 3, 1]
+        ]
+      ];
+      const ANS_FINAL = [
         [
           [2, 2],
           [6, 2],
-          [8, 5, 1]
+          [8, 7, 1]
         ],
         [
+          [3, 2],
           [6, 2],
-          [8, 2],
-          [10, 4, 1]
+          [8, 7, 1]
         ],
         [
-          [2, 2],
-          [6, 6, 1]
+          [5, 1],
+          [6, 2],
+          [8, 7, 1]
         ]
       ];
       const genCall = rr => {
         const ladder = [0, third, 7, 12, 12 + third],
           rh = pick(rr, CALL_RH),
-          i0 = pick(rr, [0, 1, 1, 2]),
+          i0 = pick(rr, [0, 1, 1]),
           shape = pick(rr, [
             [0, 1, 2, 1, 0],
             [0, 2, 1, 2, 0],
@@ -4365,20 +4405,30 @@ input[type="range"] {
           ),
           weak = rh.map(([s0], k) => k).filter(k => k > 0 && ![0, 8].includes(rh[k][0])),
           hk = weak.length ? pick(rr, weak) : -1,
-          ansOpen = pick(rr, ANS_RH),
-          ansClose = pick(
-            rr,
-            ANS_RH.filter(x => x !== ansOpen)
-          ),
-          ansLast = pick(rr, ANS_RH);
-        // the call on the ladder from index base; shift moves it up the ladder (B)
-        const call = (shift, endAlt) => {
-          const d = rh.map(
-            (_, k) => ladder[Math.max(0, Math.min(ladder.length - 1, i0 + shift + shape[k % shape.length]))]
-          );
+          // a second note that changes in A' (bar 7), never the hook
+          vk = 1 + Math.floor(rr() * (rh.length - 1)),
+          aRh = [0, 1, 2, 3, 4, 5, 6].map(() => pick(rr, ANS_RH)),
+          // where the answers land (8 per 16 bars): the 5th at most 3 times, the root closes bars 8 and 16, the 3rd and
+          // the octave colour the others
+          goals = [
+            7,
+            pick(rr, [third, 12, 7]),
+            pick(rr, [third, 7]),
+            0,
+            pick(rr, [12, 7]),
+            pick(rr, [12 + third, 12]),
+            pick(rr, [third, 7]),
+            0
+          ];
+        // the call on the ladder; shift moves it up the ladder (B); endAlt gives it a new ending, vary changes one more note
+        const call = (shift, endAlt, vary) => {
+          const top = shift ? TOP : 12,
+            d = rh.map(
+              (_, k) => ladder[Math.max(0, Math.min(ladder.length - 1, i0 + shift + shape[k % shape.length]))]
+            );
           if (hk > 0) {
             const p = d[hk - 1];
-            if (hookK === 'octave' && isStable(p) && p + 12 <= (shift ? TOP : 12)) d[hk] = p + 12;
+            if (hookK === 'octave' && isStable(p) && p + 12 <= top) d[hk] = p + 12;
             else if (hookK === 'grind' && hk + 1 < d.length) {
               // the neighbour of a home note (the flat 2nd above the root, the 6th above the 5th; the leading tone below)
               const base = isStable(d[hk + 1]) ? d[hk + 1] : isStable(p) ? p : 7;
@@ -4391,69 +4441,79 @@ input[type="range"] {
               if (hk > 1) d[hk - 1] = h + 4;
             } else if (hookK === 'again' && hk + 1 < d.length) {
               d[hk] = p;
-              const up = [p + 7, p + 5].find(x => isRest(x) && x <= (shift ? TOP : 12));
+              const up = [p + 7, p + 5].find(x => isRest(x) && x <= top);
               if (up !== undefined) d[hk + 1] = up;
             } else if (hookK === 'drop') {
               const dn = [p - 7, p - 5].find(x => isRest(x) && x >= 0);
               if (dn !== undefined) d[hk] = dn;
             }
           }
-          // the call again with a new ending: its last note moves to the next rest note
-          if (endAlt) {
-            const l = d[d.length - 1],
-              j = ladder.indexOf(l);
-            d[d.length - 1] = ladder[j > 0 ? j - 1 : j + 1] ?? l;
+          const other = (x, up) => {
+            const j = ladder.indexOf(x);
+            return j < 0 ? x : (ladder[up ? j + 1 : j - 1] ?? ladder[up ? j - 1 : j + 1]);
+          };
+          if (endAlt) d[d.length - 1] = other(d[d.length - 1], false);
+          if (vary && vk !== hk && vk < d.length - 1) {
+            const x = other(d[vk], true);
+            if (x <= top) d[vk] = x;
           }
-          return rh.map(([s0, l], k) => [s0, l, d[k]]);
+          // the last note of the call goes into the echo
+          return rh.map(([s0, l], k) => [s0, l, d[k], 0, 0, 0, k === d.length - 1 ? 1 : 0]);
         };
-        // the answer: rest notes within a 5th of the call's end, then into its goal from a rest neighbour or (now and
-        // then) from the scale step above, a short tension that falls into it; the last note is held
-        const answer = (from, goal, arh, top) => {
+        // the answer moves its own way: by step into its goal, through a colour note (the 6th into the 5th, the flat 2nd
+        // or the leading tone into the root, the 4th into the 3rd); its first note is a rest note near the call's end.
+        // Its held last note goes into the echo
+        const answer = (from, goal, arh) => {
           const n = arh.length,
-            lad = ladder.filter(v => v <= top),
-            gi = lad.indexOf(goal),
+            g = goal,
+            c0 = step(g, sc.includes(1) || !isStable(g) || pc(g) === 7 ? 1 : -1),
+            col = c0 <= TOP ? c0 : step(g, -1),
             out = [];
           for (let k = 0; k < n - 1; k++) {
             const pv = k ? out[k - 1][2] : from;
             let x;
-            if (k === n - 2) {
-              const nb = [lad[gi + 1], lad[gi - 1]].filter(v => v !== undefined && v !== pv && Math.abs(v - pv) <= 7);
-              x = rr() < 0.35 || !nb.length ? step(goal, 1) : pick(rr, nb);
-            } else {
-              const o = lad.filter(v => Math.abs(v - pv) <= 7 && v !== goal && v !== pv);
-              x = o.length ? pick(rr, o) : goal;
-            }
+            if (k === n - 2) x = col;
+            else if (k === n - 3) {
+              const st2 = step(col, col > g ? 1 : -1),
+                near = ladder.filter(v => v !== col && v !== pv && Math.abs(v - col) <= 5);
+              x = rr() < 0.5 && st2 >= LO && st2 <= TOP ? st2 : near.length ? pick(rr, near) : st2;
+            } else
+              x =
+                pick(
+                  rr,
+                  ladder.filter(v => Math.abs(v - pv) <= 7 && v !== pv)
+                ) ?? g;
             out.push([arh[k][0], arh[k][1], x]);
           }
-          out.push([arh[n - 1][0], arh[n - 1][1], goal, 0, 0, 1]);
+          out.push([arh[n - 1][0], arh[n - 1][1], g, 0, 0, 1, 1]);
           return out;
         };
-        const unit = (shift, open, close, last) => {
+        const unit = (shift, gi, last, vary) => {
           const c1 = call(shift),
-            top = shift ? TOP : 12,
-            e1 = c1[c1.length - 1][2],
-            a1 = answer(e1, open ? 7 : e1 >= 6 ? 12 : 0, ansOpen, top),
-            c2 = call(shift, true),
-            e2 = c2[c2.length - 1][2],
-            a2 = answer(e2, close === 'open' ? 7 : e2 >= 6 ? 12 : 0, last ? ansLast : ansClose, top);
+            a1 = answer(c1[c1.length - 1][2], goals[gi], aRh[gi % 7]),
+            c2 = call(shift, true, vary),
+            a2 = answer(c2[c2.length - 1][2], goals[gi + 1], last ? pick(rr, ANS_FINAL) : aRh[(gi + 1) % 7]);
           return [c1, a1, c2, a2];
         };
-        const A = unit(0, true, 'open'),
-          A2 = unit(0, true, 'home'),
+        const A = unit(0, 0),
+          A2 = unit(0, 2, false, true),
           bars = [];
-        // B climbs until its call tops everything in A and A'
+        // B: the whole call climbs until its top note is at least a minor 3rd above everything in A and A'
         const aPeak = Math.max(...[...A, ...A2].flat().map(n => n[2])),
-          bSh = Math.max(...call(1).map(n => n[2])) > aPeak ? 1 : 2;
-        if (N >= 16) bars.push(...A, ...A2, ...unit(bSh, true, 'open'), ...unit(0, true, 'home', true));
-        else bars.push(...A, A2[0], A2[1], A2[2], unit(0, true, 'home', true)[3]);
+          bSh = [1, 2, 3].find(k => Math.max(...call(k).map(n => n[2])) >= aPeak + 3) ?? 2;
+        if (N >= 16) bars.push(...A, ...A2, ...unit(bSh, 4), ...unit(0, 6, true));
+        else bars.push(...A, A2[0], A2[1], A2[2], unit(0, 6, true)[3]);
         while (bars.length < N) bars.push(...bars.slice(0, Math.min(16, N - bars.length)).map(b => b.map(n => [...n])));
-        // the last bar reaches the root by step, in the same octave: the note before it is a step above or below
+        // the last bar: its last three notes stay within a 4th, the root reached by a step
         const lb = bars[N - 1],
-          ln = lb[lb.length - 1];
-        if (lb.length > 1) {
-          const c = ln[2],
-            ap = sc.includes(1) && rr() < 0.6 ? c + 1 : step(c, -1);
-          lb[lb.length - 2] = [lb[lb.length - 2][0], lb[lb.length - 2][1], ap >= LO && ap <= TOP ? ap : step(c, 1)];
+          n = lb.length;
+        if (n >= 3) {
+          const c = lb[n - 1][2],
+            ap = lb[n - 2][2],
+            pre = lb[n - 3][2];
+          if (Math.abs(ap - c) > 2) lb[n - 2] = [lb[n - 2][0], lb[n - 2][1], step(c, sc.includes(1) ? 1 : -1)];
+          const a2 = lb[n - 2][2];
+          if (Math.abs(pre - a2) > 5) lb[n - 3] = [lb[n - 3][0], lb[n - 3][1], step(a2, a2 > c ? 1 : -1)];
         }
         return bars;
       };
@@ -4530,8 +4590,8 @@ input[type="range"] {
             [2, 1, 0, 1, 2, 3, 2, 1],
             [0, 1, 0, 2, 1, 3, 2, 0]
           ]),
-          passK = rr() < 0.6 ? 1 + Math.floor(rr() * (rhA.length - 2)) : -1,
-          pickup = rr() < 0.4;
+          passK = 1 + Math.floor(rr() * (rhA.length - 2)),
+          _pickup = rr() < 0.4;
         // the answer keeps the first half of the phrase and turns its second half around
         const tail = pick(rr, [
           [3, 2, 1, 0, 1, 0, 1, 0],
@@ -4598,7 +4658,7 @@ input[type="range"] {
             const c = [step(to, -1), step(to, 1)]
               .filter(x => x >= 0 && x <= TOP)
               .sort((x, y) => Math.abs(x - from) - Math.abs(y - from))[0];
-            return pickup && c !== undefined && Math.abs(c - from) <= 7 && ![6].includes(Math.abs(c - from))
+            return rr() < 0.65 && c !== undefined && Math.abs(c - from) <= 7 && ![6].includes(Math.abs(c - from))
               ? [[14, 2, c]]
               : [];
           };
@@ -4672,6 +4732,10 @@ input[type="range"] {
           const k = new Set(ds).size;
           if (ds.length) s -= Math.max(0, 5 - k) * 1.5 + Math.max(0, k - 9);
         }
+        // no note over 35% of all notes (a line stuck on one pitch)
+        const cnt = {};
+        flat.forEach(n => (cnt[pc(n.d)] = (cnt[pc(n.d)] || 0) + 1));
+        s -= Math.max(0, Math.max(...Object.values(cnt)) / Math.max(1, flat.length) - 0.35) * 30;
         const lastN = flat[flat.length - 1];
         if (!lastN || pc(lastN.d) !== 0) s -= 6;
         if (bars.length >= 16) {
@@ -4719,16 +4783,22 @@ input[type="range"] {
                     n[2] - notes[k - 1][2] <= 3
                 )
               : -1;
-        notes.forEach(([s0, len, d, chroma, oct, hold], k) => {
+        notes.forEach(([s0, len, d, chroma, oct, hold, tip], k) => {
           const e = k + 1 < notes.length ? notes[k + 1][0] : 16,
-            acc = role * accAt(s0) * (oct ? 1.15 : 1) * (s0 % 2 && len < 3 ? 0.78 : 1) * (0.94 + 0.12 * life());
+            acc =
+              role *
+              (type === 'call' && c16 >= 8 && c16 < 12 ? 1.18 : 1) *
+              accAt(s0) *
+              (oct ? 1.15 : 1) *
+              (s0 % 2 && len < 3 ? 0.78 : 1) *
+              (0.94 + 0.12 * life());
           ev.lead.push({
             s: b * 16 + s0,
             e: b * 16 + Math.min(s0 + (hold ? len : Math.max(1, len * gate)), e),
             p: R + 24 + d,
             acc: Math.max(0.4, Math.min(1.15, acc)),
             ...(chroma ? { chroma: 1 } : {}),
-            ...(type === 'micro' ? { ech: 1 } : {}),
+            ...(type === 'micro' ? { ech: 1 } : tip ? { ech: 2 } : {}),
             ...(silentNext && k === notes.length - 1 ? { thr: 1 } : {}),
             ...(k === gk ? { gl: R + 24 + notes[k - 1][2] } : {}),
             cut
@@ -4806,8 +4876,9 @@ input[type="range"] {
     wet.connect(to); // through the lead's bus: the synth volume applies
     return inp;
   }
-  // the rhythmic echo of Microphrases: 3/16 ping-pong (left, then right), filtered, a few repeats; built per bar
-  function echoOf(sx, to) {
+  // the rhythmic echo: 3/16 ping-pong (left, then right), filtered, a few repeats; built per bar. Microphrases send
+  // every note; Call & Response send the ends of its calls and answers into a softer one
+  function echoOf(sx, to, soft) {
     const inp = ctx.createGain(),
       dL = ctx.createDelay(1),
       dR = ctx.createDelay(1),
@@ -4819,10 +4890,10 @@ input[type="range"] {
     dL.delayTime.value = dR.delayTime.value = 3 * sx;
     lp.type = 'lowpass';
     lp.frequency.value = 3200;
-    fb.gain.value = 0.5;
+    fb.gain.value = soft ? 0.35 : 0.5;
     pL.pan.value = -0.7;
     pR.pan.value = 0.7;
-    wet.gain.value = 0.55;
+    wet.gain.value = soft ? 0.3 : 0.55;
     inp.connect(lp);
     lp.connect(dL);
     dL.connect(pL);
@@ -4874,7 +4945,8 @@ input[type="range"] {
     g.connect(out.l);
     g.connect(out.d);
     if (thr && out.t) g.connect(out.t);
-    if (n.ech && out.e) g.connect(out.e);
+    if (n.ech === 1 && out.e) g.connect(out.e);
+    if (n.ech === 2 && out.e2) g.connect(out.e2);
     o.start(t);
     o2.start(t);
     o.stop(end + 0.08);
@@ -4934,7 +5006,9 @@ input[type="range"] {
       const L = ev.lead.filter(inBar);
       // a throw: the last note before silence also goes into its own longer echo (about a bar and a half)
       if (L.some(n => n.thr)) out.t = throwOf(sx, out.l);
-      if (L.some(n => n.ech)) out.e = echoOf(sx, out.l);
+      if (L.some(n => n.ech === 1)) out.e = echoOf(sx, out.l);
+      // Call & Response: a softer echo on the ends of its call and answer
+      if (L.some(n => n.ech === 2)) out.e2 = echoOf(sx, out.l, true);
       L.forEach(n => leadSyn(O + n.s * sx, (n.e - n.s) * sx, n, out));
     }
     if (S.acid) ev.acid.filter(inBar).forEach(n => acidSyn(O + n.s * sx, (n.e - n.s) * sx, n, sx, out));
@@ -4974,7 +5048,7 @@ input[type="range"] {
     sched.push({
       T,
       b,
-      outs: [out.m, out.s, out.l, out.d, out.r, out.t, out.e].filter(Boolean)
+      outs: [out.m, out.s, out.l, out.d, out.r, out.t, out.e, out.e2].filter(Boolean)
     });
   }
   function scheduleBarNow(b, T, out) {
