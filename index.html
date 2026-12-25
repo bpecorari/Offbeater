@@ -4219,12 +4219,20 @@ input[type="range"] {
     playing = false;
     clearInterval(timer);
     cancelAnimationFrame(raf);
-    outChain.forEach(n => {
-      try {
-        n.disconnect();
-      } catch (e) {}
-    });
+    // a short fade instead of cutting the signal (no click), then the old chain is let go and the audio thread rests
+    const chain = outChain;
     outChain = [];
+    try {
+      master.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+    } catch (e) {}
+    setTimeout(() => {
+      chain.forEach(n => {
+        try {
+          n.disconnect();
+        } catch (e) {}
+      });
+      if (!playing && !starting) ctx.suspend().catch(() => {});
+    }, 80);
     setPlayUI(false);
     svg.querySelectorAll('.ph').forEach(l => {
       l.setAttribute('x1', -10);
