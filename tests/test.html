@@ -41,6 +41,10 @@ function run(){let reached=false;try{reached=runChecks()}catch(e){results.push([
 function runChecks(){
   let w;try{w=document.getElementById('app').contentWindow;if(!w.offbeater)throw new Error('offbeater API not found')}catch(e){document.getElementById('sum').textContent='Could not reach the app: '+e.message+' (serve the folder over http).';return false}
   const O=w.offbeater,root=c=>({k:'root',w:c});
+  // a small MIDI reader: tracks with their name and events [tick, status, data1, data2]
+  const parseMidi=m=>{const tr=[];let i=14;const u32=k=>(m[k]<<24|m[k+1]<<16|m[k+2]<<8|m[k+3])>>>0;while(i<m.length){const len=u32(i+4),t=m.slice(i+8,i+8+len);let k=0,run=0,tick=0,name='';const ev=[];const vlq=()=>{let v=0,b;do{b=t[k++];v=(v<<7)|(b&127)}while(b&128);return v};
+    while(k<t.length){tick+=vlq();let st=t[k];if(st===0xFF){const ty=t[k+1];k+=2;const l=vlq();if(ty===3)name=String.fromCharCode(...t.slice(k,k+l));k+=l;continue}if(st&0x80){run=st;k++}else st=run;ev.push([tick,st&0xF0,t[k],t[k+1]]);k+=2}
+    tr.push({name,ev});i+=8+len}return tr.slice(1)};
   const empty=[[],[],[],[]];
   // ---- golden snapshot: the exact music for 60 fixed lines (3 Moods × 4 setups × 5 seeds, with phrase, Riff, bars,
   // key, ending period/strength, accents and Gravity rotated) plus 8 MIDI files. Only what you hear is hashed (note
@@ -82,6 +86,8 @@ function runChecks(){
     const cov=k=>new Set(GOLD_CFG.map(c=>c[k])).size;return (u===lines.length&&cov('mood')===3&&cov('phrase')===3&&cov('riff')===4&&cov('key')===2)||`${u} distinct of ${lines.length}`});
   // engine checks run in Advanced from the defaults, Gravity off unless a check turns it on
   const BASE={...DEFS,mode:'advanced',gravity:0,locked:[]};beforeEach=()=>{O.setState(BASE)};
+  // the app's own tables: every turnaround type, its strength, every rule switch (so a new type or rule is covered)
+  const T=O.tables,ALLF=Object.keys(T.fills),STR=Object.fromEntries(ALLF.map(k=>[k,T.fills[k].strength])),rrAll=v=>Object.fromEntries(T.rr.map(k=>[k,v]));
   const higher=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||y.dh||y.fill))||y==='skip';
 
   check('Empty beats give a plain root line',()=>{O.setState({ch:empty,end:{fill:'0'}});const g=O.generate({seed:1});
@@ -96,7 +102,7 @@ function runChecks(){
     if(ivOf(x)===-1&&!resolves(nx))lt++;if(T(x)&&T(pv)&&!(ivOf(x)===sec&&ivOf(pv)===sec))tens++}return {lt,tens}};
   const TENSE=[0,1,2,3].map(()=>[root(40),{k:'leading',w:30},{k:'second',w:30},{k:'third',w:25},{k:'tritone',w:25},{k:'octave',w:15}]);
   check('Rules: no unresolved Leading tone and no two tensions in a row (2nd, 3rd, tritone, Leading tone), in every Mood',()=>{const bad=[];
-    for(const mood of ['psy','morning','dark']){O.setState({mood,ch:TENSE,cc:[0,1,2,3].map(()=>({})),rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},end:{fill:'0'}});const sec=O.scale().second;
+    for(const mood of ['psy','morning','dark']){O.setState({mood,ch:TENSE,cc:[0,1,2,3].map(()=>({})),rr:rrAll(1),end:{fill:'0'}});const sec=O.scale().second;
       for(let s=1;s<=60;s++){const r=ruleBreaks(O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4)),sec);if(r.lt||r.tens)bad.push(`${mood} seed ${s}: ${r.lt} unresolved, ${r.tens} tension pairs`)}}
     return !bad.length||bad.length+' lines, e.g. '+bad[0]});
   check('Turning the turnarounds off only changes the turnaround bars (and at most the bar right after, where the rules look across), at every setting',()=>{const bad=[];let tot=0;
@@ -109,7 +115,7 @@ function runChecks(){
     return !bad.length||`${bad.length} other bars changed, e.g. ${bad[0]} (${tot} in all)`});
   check('Turnarounds every 16 bars with 8 bars: one fill at the end of the loop',()=>{O.setState({bars:8,end:{fill:'16'}});const g=O.generate({seed:3});const f=g.bars.map((b,i)=>b[2]&&b[2].fill?i:-1).filter(i=>i>=0);
     return JSON.stringify(f)==='[7]'||'fill bars: '+JSON.stringify(f)});
-  check('Rules off lets those combinations through',()=>{O.setState({mood:'psy',ch:TENSE,cc:[0,1,2,3].map(()=>({})),rr:{lead:0,tens:0,dhvar:1,rep:1,slide:1},end:{fill:'0'}});const sec=O.scale().second;
+  check('Rules off lets those combinations through',()=>{O.setState({mood:'psy',ch:TENSE,cc:[0,1,2,3].map(()=>({})),rr:{...rrAll(1),lead:0,tens:0,dhvar:1,rep:1,slide:1},end:{fill:'0'}});const sec=O.scale().second;
     let lt=0,tens=0;for(let s=1;s<=40;s++){const r=ruleBreaks(O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4)),sec);lt+=r.lt;tens+=r.tens}
     return (lt>0&&tens>0)||`unresolved ${lt}, tension pairs ${tens}`});
   check('The 3rd always plays an octave up',()=>{O.setState({ch:[0,1,2,3].map(()=>[root(50),{k:'third',w:50}])});let low=0,hi=0;
@@ -125,7 +131,7 @@ function runChecks(){
     const pat=()=>O.generate({seed:4}).bars.map(b=>b[2]&&b[2].fill?'F':'.').join('');const a=pat();O.setState({end:{fill:'2'}});const b=pat();O.setState({end:{fill:'8'}});
     return (a==='...............F'&&b==='.F.F.F.F.F.F.F.F')||a+' / '+b});
   check('Turnarounds: never the same twice in a row; every fill type builds valid notes and MIDI',()=>{const bad=[];
-    O.setState({bars:16,end:{fill:'4'},pool:['eighths','octaveup','callresp','stairs','walk','descent','doubles','triplets','silence','gap','onbeat','long']});
+    O.setState({bars:16,end:{fill:'4'},pool:ALLF});
     for(let sd=1;sd<=20;sd++){const g=O.generate({seed:sd}),f=g.bars.filter(b=>b[2]&&b[2].fill).map(b=>b[2].fill);if(f.length!==4)bad.push('seed '+sd+': '+f.length+' fills');f.forEach((x,i)=>{if(i&&x===f[i-1])bad.push('seed '+sd+': '+x+' twice')})}
     for(const ft of O.state.pool){O.setState({pool:[ft]});const ev=O.events();if(ev.pl.some(n=>!Number.isFinite(n.p)||!(n.e>n.s)))bad.push(ft+': bad note');const m=O.midi(false);if(m[0]!==0x4D)bad.push(ft+': midi')}
     O.setState({bars:16});return bad.length?bad.slice(0,4).join('; '):true});
@@ -140,23 +146,23 @@ function runChecks(){
     O.setState({mood:'morning'});const t2=O.generate({seed:5}).bars[0][3].dh;if(t2.b!==2)bad.push('step in Morning '+t2.b);return bad.length?bad.join('; '):true});
   check('The 2nd follows the Mood: ½ step in Psy, 1 step in Morning',()=>{const iv=sc=>{O.setState({mood:sc,ch:[[root(100)],[{k:'second',w:100}],[root(100)],[root(100)]],cc:[{},{},{},{}],end:{fill:'0'}});return O.generate({seed:3}).bars[0][1]};
     const a=iv('psy'),b=iv('morning');return (a===1&&b===2)||a+' / '+b});
-  check('Stay close to the root: big leaps (the 5th) thin out, the octave stays free',()=>{const share=(g,k,iv)=>{O.setState({gravity:g,rr:{lead:1,tens:1,rep:0,slide:1},mood:'psy',ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k,w:50}]),end:{fill:'0'}});let o=0,n=0;for(let sd=1;sd<=40;sd++)O.generate({seed:sd}).bars.forEach(b=>b.slice(0,4).forEach(x=>{if(x===iv)o++;n++}));return o/n};
+  check('Stay close to the root: big leaps (the 5th) thin out, the octave stays free',()=>{const share=(g,k,iv)=>{O.setState({gravity:g,rr:{...rrAll(1),lead:1,tens:1,rep:0,slide:1},mood:'psy',ch:[0,1,2,3].map(()=>[{k:'root',w:50},{k,w:50}]),end:{fill:'0'}});let o=0,n=0;for(let sd=1;sd<=40;sd++)O.generate({seed:sd}).bars.forEach(b=>b.slice(0,4).forEach(x=>{if(x===iv)o++;n++}));return o/n};
     // medium and strong share the same limit of notes on top, so any difference between them is the pull alone
-    const f0=share(0,'fifth',7),f2=share(2,'fifth',7),f3=share(3,'fifth',7),o2=share(2,'octave',12),o3=share(3,'octave',12);O.setState({gravity:0,rr:{lead:1,tens:1,rep:1,slide:1}});
+    const f0=share(0,'fifth',7),f2=share(2,'fifth',7),f3=share(3,'fifth',7),o2=share(2,'octave',12),o3=share(3,'octave',12);O.setState({gravity:0,rr:{...rrAll(1),lead:1,tens:1,rep:1,slide:1}});
     return (f2<f0*0.8&&f3<f2&&Math.abs(o3-o2)<0.03)||`5th ${f0.toFixed(2)}/${f2.toFixed(2)}/${f3.toFixed(2)}, octave ${o2.toFixed(2)}/${o3.toFixed(2)}`});
-  check('Gravity medium: at most 2 notes on top in a row, never the same top note twice',()=>{O.setState({gravity:2,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'fifth',w:40},{k:'root',w:10},{k:'second',w:10}]),end:{fill:'0'},locked:[]});
+  check('Gravity medium: at most 2 notes on top in a row, never the same top note twice',()=>{O.setState({gravity:2,rr:rrAll(1),keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'fifth',w:40},{k:'root',w:10},{k:'second',w:10}]),end:{fill:'0'},locked:[]});
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let bad=0;
     for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const a=q[i],b=q[(i-1+q.length)%q.length],c=q[(i-2+q.length)%q.length];if(top(a)&&top(b)&&(top(c)||JSON.stringify(a)===JSON.stringify(b)))bad++}}
     O.setState({gravity:0});return bad===0||bad+' violations'});
-  check('Gravity light allows 3 notes on top in a row but never 4',()=>{O.setState({gravity:1,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'fifth',w:80},{k:'root',w:10}]),end:{fill:'0'},locked:[]});
+  check('Gravity light allows 3 notes on top in a row but never 4',()=>{O.setState({gravity:1,rr:rrAll(1),keepLow:1,key:30,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'fifth',w:80},{k:'root',w:10}]),end:{fill:'0'},locked:[]});
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let four=0,three=0;
     for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const t=n=>top(q[(i-n+q.length)%q.length]);if(t(0)&&t(1)&&t(2)){three++;if(t(3))four++}}}
     O.setState({gravity:0});return (four===0&&three>0)||`${four} runs of 4, ${three} runs of 3`});
-  check('The same note (other than the root) never 3 times in a row',()=>{O.setState({gravity:0,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},mood:'psy',ch:[0,1,2,3].map(()=>[{k:'second',w:90},{k:'root',w:10},{k:'double',w:30}]),cc:[0,1,2,3].map(()=>({dh_first:'note',dh_second:'second'})),end:{fill:'0'},locked:[]});
+  check('The same note (other than the root) never 3 times in a row',()=>{O.setState({gravity:0,rr:rrAll(1),mood:'psy',ch:[0,1,2,3].map(()=>[{k:'second',w:90},{k:'root',w:10},{k:'double',w:30}]),cc:[0,1,2,3].map(()=>({dh_first:'note',dh_second:'second'})),end:{fill:'0'},locked:[]});
     const sn=x=>typeof x==='number'?x:x&&x.dh?x.dh.a:null;let bad=0,two=0;
     for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const a=sn(q[i]),b=sn(q[(i-1+q.length)%q.length]),c=sn(q[(i-2+q.length)%q.length]);if(a&&a===b){two++;if(a===c)bad++}}}
     O.setState({ch:null});return (bad===0&&two>0)||`${bad} runs of 3 (${two} of 2)`});
-  check('Each musical rule can be turned off on its own',()=>{const out={};const ON={lead:1,tens:1,dhvar:1,rep:1,slide:1};
+  check('Each musical rule can be turned off on its own',()=>{const out={};const ON=rrAll(1);
     const scan=(cfg,count)=>{let n=0;O.setState({mood:'psy',gravity:0,end:{fill:'0'},locked:[],cc:[0,1,2,3].map(()=>({})),...cfg});for(let sd=1;sd<=30;sd++)n+=count(O.generate({seed:sd}));return n};
     const flat=g=>g.bars.flatMap(b=>b.slice(0,4));
     const tests={
@@ -168,24 +174,24 @@ function runChecks(){
     for(const [k,[cfg,count]] of Object.entries(tests)){const on=scan({...cfg,rr:{...ON}},count),off=scan({...cfg,rr:{...ON,[k]:0}},count);if(!(on===0&&off>0))out[k]=`on ${on}, off ${off}`}
     return !Object.keys(out).length||JSON.stringify(out)});
   check('Reach the 7th from above: the 7th comes more often after the octave and less as a leap from the root (a preference, not a ban)',()=>{
-    const run=sev=>{let oct=0,leap=0,n=0;O.setState({mood:'psy',gravity:0,keepLow:1,key:28,end:{fill:'0'},locked:[],cc:[0,1,2,3].map(()=>({})),rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1,sev},
+    const run=sev=>{let oct=0,leap=0,n=0;O.setState({mood:'psy',gravity:0,keepLow:1,key:28,end:{fill:'0'},locked:[],cc:[0,1,2,3].map(()=>({})),rr:{...rrAll(1),sev},
       ch:[[root(100)],[root(100)],[root(50),{k:'octave',w:50}],[root(50),{k:'seventh',w:50}]]});
       for(let sd=1;sd<=40;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));q.forEach((x,i)=>{if(x===10&&i>0){n++;if(q[i-1]===12)oct++;if(q[i-1]===0)leap++}})}return {n,oct,leap}};
     const on=run(1),off=run(0);
     return (on.n>0&&on.oct/on.n>off.oct/off.n+0.1&&on.leap/on.n<off.leap/off.n)||`on ${JSON.stringify(on)}, off ${JSON.stringify(off)}`});
-  check('Notes on top stay limited even when the redraw lands on a high 3rd',()=>{O.setState({gravity:2,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},keepLow:0,key:28,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'third',w:80},{k:'root',w:5}]),cc:[0,1,2,3].map(()=>({})),end:{fill:'0'},locked:[]});
+  check('Notes on top stay limited even when the redraw lands on a high 3rd',()=>{O.setState({gravity:2,rr:rrAll(1),keepLow:0,key:28,ch:[0,1,2,3].map(()=>[{k:'octave',w:80},{k:'third',w:80},{k:'root',w:5}]),cc:[0,1,2,3].map(()=>({})),end:{fill:'0'},locked:[]});
     const top=y=>(typeof y==='number'&&y>=7)||(y&&(y.drop||(y.dh&&Math.max(y.dh.a,y.dh.b)>=7)||(y.s!==undefined&&(y.n||0)>=7)));let bad=0;
     for(let sd=1;sd<=60;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));for(let i=0;i<q.length;i++){const t=n=>top(q[(i-n+q.length)%q.length]);if(t(0)&&t(1)&&t(2))bad++}}
     O.setState({gravity:0,keepLow:1});return bad===0||bad+' runs of 3 on top'});
-  check('Each Range rule has its own switch: Keep low off plays nothing below the root, Gravity off allows runs on top',()=>{O.setState({gravity:0,keepLow:0,rr:{lead:1,tens:1,dhvar:1,rep:0,slide:1},key:36,ch:[0,1,2,3].map(()=>[{k:'fifth',w:90},{k:'root',w:10}]),end:{fill:'0'},locked:[]});
+  check('Each Range rule has its own switch: Keep low off plays nothing below the root, Gravity off allows runs on top',()=>{O.setState({gravity:0,keepLow:0,rr:{...rrAll(1),lead:1,tens:1,dhvar:1,rep:0,slide:1},key:36,ch:[0,1,2,3].map(()=>[{k:'fifth',w:90},{k:'root',w:10}]),end:{fill:'0'},locked:[]});
     const below=()=>{const sg=O.generate({seed:5});return O.events(sg).pl.filter(n=>n.p<sg.root).length};
     let runs=0;for(let sd=1;sd<=20;sd++){const q=O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4));q.forEach((x,i)=>{if(x===7&&q[i-1]===7&&q[i-2]===7)runs++})}
     const offLow=below();O.setState({keepLow:1});const onLow=below();
-    O.setState({gravity:0,key:32,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1}});return (offLow===0&&onLow>0&&runs>0)||`notes below the root: rules off ${offLow}, on ${onLow}; runs of three 5ths ${runs}`});
+    O.setState({gravity:0,key:32,rr:rrAll(1)});return (offLow===0&&onLow>0&&runs>0)||`notes below the root: rules off ${offLow}, on ${onLow}; runs of three 5ths ${runs}`});
   check('Vary the double hits: none is the same as a double hit within 2 beats before it (and turning it off allows it)',()=>{
-    const run=dhvar=>{O.setState({gravity:0,rr:{lead:1,tens:1,dhvar,rep:1,slide:1},ch:[0,1,2,3].map(()=>[{k:'double',w:80},{k:'root',w:20}]),cc:[0,1,2,3].map(()=>({dh_second:'octave',dh_shape:'up'})),end:{fill:'0'},locked:[]});
+    const run=dhvar=>{O.setState({gravity:0,rr:{...rrAll(1),dhvar},ch:[0,1,2,3].map(()=>[{k:'double',w:80},{k:'root',w:20}]),cc:[0,1,2,3].map(()=>({dh_second:'octave',dh_shape:'up'})),end:{fill:'0'},locked:[]});
       let same=0,n=0;for(let sd=1;sd<=20;sd++){let last=null,li=-9;O.generate({seed:sd}).bars.flatMap(b=>b.slice(0,4)).forEach((x,i)=>{if(x&&x.dh){n++;if(last&&i-li<=2&&last.a===x.dh.a&&last.b===x.dh.b)same++;last=x.dh;li=i}})}return [same,n]};
-    const [on,n]=run(1),[off]=run(0);O.setState({rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1}});
+    const [on,n]=run(1),[off]=run(0);O.setState({rr:rrAll(1)});
     return (on===0&&n>50&&off>0)||`repeats with the rule ${on} of ${n}, without ${off}`});
   check('Density: rests only on beats 2-4, on plain notes, never two in a row, more with each level',()=>{const per=[],bad=[];try{
     for(const dn of [0,1,2,3]){O.setState({mode:'simple',macro:{mv:2,dn,dh:1,col:1,sl:1,dv:1}});const el=w.document.querySelector('[data-mac=dn]');el.value=dn;el.dispatchEvent(new w.Event('change',{bubbles:true}));
@@ -211,18 +217,18 @@ function runChecks(){
   // ---- moods: 3rd and 7th chips and the Double hit ----
   check('3rd, 7th and Double hit notes in every Mood',()=>{const bad=[];
     for(const [sc,t,s7] of [['psy',3,10],['morning',3,10],['dark',3,10]]){
-      O.setState({mood:sc,key:30,rr:{lead:0,tens:0,dhvar:0,rep:0,slide:0},ch:[[{k:'third',w:100}],[{k:'seventh',w:100}],[{k:'double',w:100}],[{k:'double',w:100}]],cc:[{},{},{dh_second:'random'},{dh_second:'third'}]});
+      O.setState({mood:sc,key:30,rr:rrAll(0),ch:[[{k:'third',w:100}],[{k:'seventh',w:100}],[{k:'double',w:100}],[{k:'double',w:100}]],cc:[{},{},{dh_second:'random'},{dh_second:'third'}]});
       for(let i=1;i<=20;i++){const g=O.generate({seed:i});g.bars.forEach(b=>{
         if(b[0]!==t+12&&!(b[0]&&b[0].s))bad.push(sc+' 3rd='+JSON.stringify(b[0]));
         if(b[1]!==s7&&!(b[1]&&b[1].s))bad.push(sc+' 7th='+JSON.stringify(b[1]));
         if(b[2]&&b[2].dh&&![12,7,s7,0].includes(b[2].dh.b))bad.push(sc+' dh random b='+b[2].dh.b);
         if(b[3]&&b[3].dh&&b[3].dh.b!==t+12)bad.push(sc+' dh third b='+b[3].dh.b)})}}
-    O.setState({rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1}});return !bad.length||bad.slice(0,4).join('; ')});
+    O.setState({rr:rrAll(1)});return !bad.length||bad.slice(0,4).join('; ')});
 
   // ---- musical rules in every key, judged on the pitch that sounds (5th/7th drop an octave in high keys with Keep low on) ----
   check('Musical rules hold in every key, Keep low on and off',()=>{let bad=[];
     for(const keepLow of [1,0])for(let key=26;key<=39;key++){
-      O.setState({key,keepLow,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},mood:'psy',ch:[0,1,2,3].map(()=>[root(40),{k:'leading',w:40},{k:'fifth',w:30},{k:'seventh',w:30},{k:'third',w:20}]),cc:[0,1,2,3].map(()=>({}))});
+      O.setState({key,keepLow,rr:rrAll(1),mood:'psy',ch:[0,1,2,3].map(()=>[root(40),{k:'leading',w:40},{k:'fifth',w:30},{k:'seventh',w:30},{k:'third',w:20}]),cc:[0,1,2,3].map(()=>({}))});
       const sound=v=>keepLow&&key>=34&&v>=7&&v<12?v-12:v;
       const high=y=>(typeof y==='number'&&sound(y)>=7)||(y&&(y.drop||(y.dh&&Math.max(sound(y.dh.a),sound(y.dh.b))>=7)||(y.s!==undefined&&sound(y.n||0)>=7)||y.fill))||y==='skip';
       for(let s=1;s<=15;s++){const q=O.generate({seed:s}).bars.flatMap(b=>b.slice(0,4));
@@ -271,20 +277,20 @@ function runChecks(){
   check('Simple glides are drawn: never in two bars in a row, more at phrase starts, and the dive + rise pair still happens',()=>{O.setState({mode:'simple',phrase:4});const el=D.querySelector('[data-mac=dv]');el.value=3;el.dispatchEvent(new w.Event('change',{bubbles:true}));
     let consec=0,start=0,d=0,pair=0;for(let sd=1;sd<=60;sd++){let last=-9;O.generate({seed:sd}).bars.forEach((bar,b)=>{if(bar[0]&&bar[0].d!==undefined&&bar[2]&&bar[2].rise)pair++;const e=bar.slice(0,4).some(x=>x&&(x.d!==undefined||x.rise));if(bar[0]&&bar[0].d!==undefined){d++;if(b%4===0)start++}if(e){if(b-last===1)consec++;last=b}})}
     O.setState({mode:'advanced'});return (consec===0&&d>50&&start/d>0.33&&pair>10)||`in a row ${consec}, dives ${d}, at phrase starts ${(start/d).toFixed(2)}, dive+rise bars ${pair}`});
-  check('Turnarounds speak the offbeat language: no run of three 16ths in a row',()=>{const bad=[];O.setState({end:{fill:'2'},pool:['eighths','octaveup','callresp','stairs','walk','descent','doubles','triplets','silence','gap','onbeat','long']});
+  check('Turnarounds speak the offbeat language: no run of three 16ths in a row',()=>{const bad=[];O.setState({end:{fill:'2'},pool:ALLF});
     for(let sd=1;sd<=40;sd++){O.setState({seed:sd});const sg=O.song,ev=O.events().pl;sg.bars.forEach((b,bi)=>{if(!(b[2]&&b[2].fill))return;const st=ev.filter(n=>n.s>=bi*16+8&&n.s<bi*16+16).map(n=>Math.round((n.s-bi*16)*1000)/1000).sort((x,y)=>x-y);
       for(let i=2;i<st.length;i++)if(st[i]-st[i-1]===1&&st[i-1]-st[i-2]===1){bad.push(b[2].fill);break}})}
     return !bad.length||'16th runs in '+[...new Set(bad)].join(', ')});
-  check('Turnaround strength: Soft favours soft fills, Strong the strong ones',()=>{const S={silence:1,gap:1,long:1,onbeat:1,octaveup:2,eighths:2,walk:2,callresp:2,doubles:2,descent:2,triplets:3,stairs:3};
+  check('Turnaround strength: Soft favours soft fills, Strong the strong ones',()=>{const S=STR;
     const share=fe=>{O.setState({fillEnergy:fe,end:{fill:'2'},pool:Object.keys(S),ch:[0,1,2,3].map(()=>[root(100)])});let st=0,n=0;for(let sd=1;sd<=30;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[2]&&b[2].fill){n++;if(S[b[2].fill]===3)st++}});return st/n};
     const soft=share('soft'),strong=share('strong');O.setState({fillEnergy:'mixed',end:{fill:'8'}});return (strong>soft*3)||`strong share: soft ${soft.toFixed(2)}, strong ${strong.toFixed(2)}`});
-  check('Re-rolling bars keeps every rule at their borders (double hits, repeats, dives, fills)',()=>{O.setState({mode:'advanced',gravity:2,rr:{lead:1,tens:1,dhvar:1,rep:1,slide:1},ch:[[root(60),{k:'double',w:40}],[{k:'second',w:50},{k:'double',w:50}],[root(30),{k:'octave',w:40},{k:'double',w:30}],[{k:'double',w:60},{k:'leading',w:40}]],end:{fill:'2'},pool:['callresp','gap','walk'],locked:[],bars:16});const rnd0=w.Math.random;let sx=7;w.Math.random=()=>(sx=(sx*16807)%2147483647)/2147483647;try{
+  check('Re-rolling bars keeps every rule at their borders (double hits, repeats, dives, fills)',()=>{O.setState({mode:'advanced',gravity:2,rr:rrAll(1),ch:[[root(60),{k:'double',w:40}],[{k:'second',w:50},{k:'double',w:50}],[root(30),{k:'octave',w:40},{k:'double',w:30}],[{k:'double',w:60},{k:'leading',w:40}]],end:{fill:'2'},pool:['callresp','gap','walk'],locked:[],bars:16});const rnd0=w.Math.random;let sx=7;w.Math.random=()=>(sx=(sx*16807)%2147483647)/2147483647;try{
     const sel=b=>D.querySelector(`svg [data-bar="${b}"]`).dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true})),key=k=>D.body.dispatchEvent(new w.KeyboardEvent('keydown',{key:k,bubbles:true}));
     const sn=x=>typeof x==='number'?x:x&&x.dh?x.dh.a:null;let bad=[];
     for(let i=0;i<64;i++){const b=(i*7)%16;sel(b);key('r');sel(b);const q=O.song.bars.flatMap(x=>x.slice(0,4));let last=null;
       let li=-9;q.forEach((x,k)=>{if(x&&x.dh){if(last&&k-li<=2&&last.a===x.dh.a&&last.b===x.dh.b)bad.push('dh');last=x.dh;li=k}const a=sn(x);if(a&&a===sn(q[k-1])&&a===sn(q[k-2]))bad.push('rep')});
       const f=O.song.bars.map(x=>x[2]&&x[2].fill).filter(Boolean);for(let k=1;k<f.length;k++)if(f[k]===f[k-1])bad.push('fill')}
-    O.setState({end:{fill:'8'},pool:['eighths','octaveup','callresp','stairs','walk','descent','doubles','triplets','silence','gap','onbeat','long'],gravity:0});return !bad.length||`${bad.length} broken: ${[...new Set(bad)].join(', ')}`}finally{w.Math.random=rnd0}});
+    O.setState({end:{fill:'8'},pool:ALLF,gravity:0});return !bad.length||`${bad.length} broken: ${[...new Set(bad)].join(', ')}`}finally{w.Math.random=rnd0}});
   check('Simple glides: mostly from the octave and the 5th, several shapes; the dive + rise pair already at rare',()=>{O.setState({mode:'simple',phrase:4,bars:16});const el=D.querySelector('[data-mac=dv]');
     const run=lv=>{el.value=lv;el.dispatchEvent(new w.Event('change',{bubbles:true}));const d={},sh=new Set();let pair=0,n=0;for(let sd=1;sd<=80;sd++)O.generate({seed:sd}).bars.forEach(b=>{if(b[0]&&b[0].d!==undefined){n++;d[b[0].d]=(d[b[0].d]||0)+1;sh.add(b[0].sh);if(b[2]&&b[2].rise)pair++}});return {d,sh,pair,n}};
     const r=run(1),top=(r.d[12]||0)+(r.d[7]||0);run(1);O.setState({mode:'advanced'});
@@ -310,9 +316,7 @@ function runChecks(){
     if(S({bars:8,locked:Array(20).fill(1)}).locked.length!==8)bad.push('locked not cut');if(S({bars:12}).bars!==D0.bars)bad.push('bars');
     return bad.length?bad.join(', '):true});
   check('MIDI: the octave shifts every note by 12, bent notes return to center, no empty Glide track',()=>{
-    const parse=m=>{const tr=[];let i=14;const u32=k=>(m[k]<<24|m[k+1]<<16|m[k+2]<<8|m[k+3])>>>0;while(i<m.length){const len=u32(i+4),t=m.slice(i+8,i+8+len);let k=0,run=0,tick=0,name='';const ev=[];const vlq=()=>{let v=0,b;do{b=t[k++];v=(v<<7)|(b&127)}while(b&128);return v};
-      while(k<t.length){tick+=vlq();let st=t[k];if(st===0xFF){const ty=t[k+1];k+=2;const l=vlq();if(ty===3)name=String.fromCharCode(...t.slice(k,k+l));k+=l;continue}if(st&0x80){run=st;k++}else st=run;ev.push([tick,st&0xF0,t[k],t[k+1]]);k+=2}
-      tr.push({name,ev});i+=8+len}return tr.slice(1)};
+    const parse=parseMidi;
     O.setState({bars:16,mOct:0,ch:[[root(40),{k:'dive',w:60}],[root(100)],[root(60),{k:'octave',w:40}],[root(60),{k:'fifth',w:40}]],art:O.state.art.map(a=>({...a,root:{entry:'below',dist:'1',end:'up',freq:'always'}})),reese:1});
     const notes=tr=>tr.flatMap(t=>t.ev.filter(e=>e[1]===0x90).map(e=>e[2])),a=parse(O.midi(false));O.setState({mOct:1});const b=parse(O.midi(false));O.setState({mOct:0});
     const na=notes(a),nb=notes(b),bad=[];if(!na.length||na.length!==nb.length||na.some((p,i)=>nb[i]!==p+12))bad.push('octave shift');
@@ -441,9 +445,6 @@ function runChecks(){
 
 
   // ---- review round 3 (mutation testing): bend direction, undo of settings, limits, re-roll phrase, Simple roll ----
-  const parseMidi=m=>{const tr=[];let i=14;const u32=k=>(m[k]<<24|m[k+1]<<16|m[k+2]<<8|m[k+3])>>>0;while(i<m.length){const len=u32(i+4),t=m.slice(i+8,i+8+len);let k=0,run=0,tick=0,name='';const ev=[];const vlq=()=>{let v=0,b;do{b=t[k++];v=(v<<7)|(b&127)}while(b&128);return v};
-    while(k<t.length){tick+=vlq();let st=t[k];if(st===0xFF){const ty=t[k+1];k+=2;const l=vlq();if(ty===3)name=String.fromCharCode(...t.slice(k,k+l));k+=l;continue}if(st&0x80){run=st;k++}else st=run;ev.push([tick,st&0xF0,t[k],t[k+1]]);k+=2}
-    tr.push({name,ev});i+=8+len}return tr.slice(1)};
   const seeded=fn=>{const r0=w.Math.random;let x=11;w.Math.random=()=>(x=(x*16807)%2147483647)/2147483647;try{return fn()}finally{w.Math.random=r0}};
   check('MIDI bend: dives start above center, rises below, an octave is 16383, and a bent ending holds to the note-off',()=>{const bad=[];let dives=0,rises=0,oct=0;
     for(let sd=1;sd<=40&&bad.length<3;sd++){O.setState({seed:sd,bars:16,ch:[[root(40),{k:'dive',w:60},{k:'rise',w:40}],[root(100)],[root(60),{k:'drop',w:40}],[root(100)]]});
@@ -477,10 +478,10 @@ function runChecks(){
     for(let e=0;e<=4;e++)for(let t=0;t<50;t++){el.value=e;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));const m=O.state.macro;if(m.dn>2)bad.add('density '+m.dn+' at '+e);if(e<=1&&m.mv<1)bad.add('movement 0 at '+e)}
     O.setState({mode:'advanced'});return !bad.size||[...bad].join(', ')}));
   check('Turnaround strength: Soft gives mostly soft turnarounds, Strong mostly strong ones; the last one of the loop differs from the first',()=>{
-    const ST={silence:1,gap:1,long:1,onbeat:1,triplets:3,stairs:3},share={},bad=[];let seam=0;
+    const ST=STR,share={},bad=[];let seam=0;
     for(const fe of ['soft','strong']){let n=0,hit=0;for(let sd=1;sd<=60;sd++){O.setState({seed:sd,bars:16,fillEnergy:fe,end:{fill:'2'}});const f=O.song.bars.map(b=>b[2]&&b[2].fill).filter(Boolean);
       f.forEach(x=>{n++;if((ST[x]||2)===(fe==='soft'?1:3))hit++});if(f.length>2&&f[0]===f[f.length-1])seam++}share[fe]=hit/n}
-    if(share.soft<0.55)bad.push('soft '+share.soft.toFixed(2));if(share.strong<0.45)bad.push('strong '+share.strong.toFixed(2));if(seam)bad.push(seam+' loops repeat at the seam');
+    if(share.soft<0.55)bad.push('soft '+share.soft.toFixed(2)+' (need 0.55)');if(share.strong<0.45)bad.push('strong '+share.strong.toFixed(2)+' (need 0.45)');if(seam)bad.push(seam+' loops repeat at the seam');
     return !bad.length||bad.join(', ')});
   check('Two tensions in a row: the same 2nd twice stays, slid or not',()=>{const sec=O.scale().second,iv=x=>typeof x==='number'?x:(x&&x.s!==undefined&&x.d===undefined?x.n||0:null);let pairs=0,slid=0;
     for(let sd=1;sd<=60;sd++){O.setState({seed:sd,end:{fill:'0'},ch:[[root(100)],[root(20),{k:'second',w:80}],[root(20),{k:'second',w:80}],[root(100)]],art:O.state.art.map(a=>({...a,second:{entry:'above',dist:'1',end:'none',freq:'sometimes'}}))});
@@ -492,6 +493,24 @@ function runChecks(){
     for(let sd=1;sd<200&&!only;sd++){O.setState({seed:sd,ch:[[root(40),{k:'rise',w:60}],[root(100)],[root(100)],[root(100)]]});const dv=O.events().dv;if(dv.length&&dv.every(n=>n.rise))only=sd}
     const txt=D.body.innerText;O.setState({reese:0});const c=D.querySelector('[data-drag=cp]'),dashed=w.getComputedStyle(c).borderTopStyle==='dashed';
     return (only&&!/dive from\s*(·|$)/.test(txt)&&c.getAttribute('aria-disabled')==='true'&&!dashed)||`rises-only seed ${only}, dashed ${dashed}`});
+
+  // ---- the app's tables agree with each other (adding a turnaround type, a rule or a ⚙ choice in one place only) ----
+  check('Tables: every turnaround type has a name, a strength, a group and notes inside beats 3-4; the default pool has them all',()=>{const bad=[];
+    for(const [k,f] of Object.entries(T.fills)){if(typeof f.name!=='string'||!f.name)bad.push(k+' name');if(![1,2,3].includes(f.strength))bad.push(k+' strength');if(!['sparse','dense'].includes(f.group))bad.push(k+' group');
+      if(!Array.isArray(f.notes)||f.notes.some(n=>!(n[0]>=8&&n[1]<=16&&n[1]>n[0]&&(typeof n[2]==='number'||n[2]==='II'))))bad.push(k+' notes')}
+    if(JSON.stringify(T.pool)!==JSON.stringify(ALLF))bad.push('default pool differs from the types');
+    if(!ALLF.some(k=>T.fills[k].strength===1)||!ALLF.some(k=>T.fills[k].strength===3))bad.push('no soft or no strong type');
+    return !bad.length||bad.join(', ')});
+  // a new rule needs its off switch tested: add its key here once a check shows that turning it off changes the line
+  const OFF_TESTED=['lead','tens','dhvar','rep','slide','sev'];
+  check('Tables: every rule switch is saved, shown as a card, and has an off-switch check',()=>{const bad=[];
+    T.rr.forEach(k=>{if(!T.rules.includes(k))bad.push(k+' has no card');if(!OFF_TESTED.includes(k))bad.push(k+' has no off-switch check')});
+    T.rules.filter(k=>!['keepLow','gravity'].includes(k)).forEach(k=>{if(!T.rr.includes(k))bad.push(k+' is not saved')});
+    return !bad.length||bad.join(', ')});
+  check('Tables: every ⚙ setting default is one of its choices, and a saved setup keeps every choice',()=>{const bad=[];
+    for(const [k,l] of Object.entries(T.cc)){const vals=l.map(([v])=>v);if(T.ccDefault[k]!==undefined&&!vals.includes(T.ccDefault[k]))bad.push(k+' default');
+      vals.forEach(v=>{const c=[0,1,2,3].map(()=>({[k]:v}));if(O.sanitize({cc:c}).cc[0][k]!==v)bad.push(k+'='+v+' dropped')})}
+    return !bad.length||bad.join(', ')});
 
   O.setState({ch:empty,bars:16});
   return true;

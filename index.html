@@ -7077,7 +7077,18 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       third: thirdIv(),
       seventh: seventhIv()
     }),
-    scaleSet: () => [...scaleOf()]
+    scaleSet: () => [...scaleOf()],
+    // the option tables, read by the tests (a copy: changing it changes nothing)
+    get tables() {
+      return clone({
+        fills: FILL_TYPES,
+        rules: RULES.map(r => r[0]),
+        rr: Object.keys(DEF.rr),
+        pool: DEF.pool,
+        cc: CC_OPTIONS,
+        ccDefault: CC_DEFAULT
+      });
+    }
   };
   // window.claude.hot: a hook of the Claude artifact preview (keeps the state across hot reloads); absent elsewhere
   window.claude?.hot?.snapshot?.(() => ({ st }));
