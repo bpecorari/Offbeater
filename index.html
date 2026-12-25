@@ -4245,40 +4245,6 @@ input[type="range"] {
         resOf = d => [d - 1, d + 1, d - 2, d + 2].find(x => isRest(x) && sc.includes(pc(x))) ?? snapLS(d),
         // a held note (a quarter or longer) or the one of the bar rests: a tension there moves one step to its rest note
         settle = (d, st0, len) => ((len >= 4 || (st0 === 0 && len >= 2)) && !isRest(d) ? resOf(d) : d),
-        // walk from s towards t (the first note of the next bar) through the rhythm: steps, a skip now and then,
-        // neighbour notes around the target when there is time left
-        // with an apex the line first travels there (about 3/5 of the bar), then turns towards t
-        walk = (rh, s, t, rr, skip = 0.2, apex) => {
-          const out = [s],
-            kA = Math.max(1, Math.round((rh.length - 1) * 0.6));
-          for (let k = 1; k < rh.length; k++) {
-            const pv = out[k - 1],
-              aim = apex !== undefined && k <= kA ? apex : t,
-              left = apex !== undefined && k <= kA ? kA - k + 1 : rh.length - k,
-              gap = lsIndex(snapLS(aim)) - lsIndex(snapLS(pv));
-            let dir = Math.sign(gap) || (rr() < 0.5 ? 1 : -1);
-            if (Math.abs(gap) <= 1 && left > 1 && rr() < 0.25) dir = -dir;
-            const sz = Math.abs(gap) > left + 1 || rr() < skip ? 2 : 1;
-            let d = settle(step(pv, dir * sz), rh[k][0], rh[k][1]);
-            if (!inR(d) || d === pv) d = step(pv, inR(step(pv, -dir)) ? -dir : dir);
-            out.push(d);
-          }
-          return out;
-        },
-        // a bar moved along the scale (a sequence); strong and long notes settle on rest notes
-        move = (A, k) =>
-          A.reduce((o, [s0, l, d]) => {
-            const raw = step(d, k),
-              set = settle(raw, s0, l),
-              pv = o.length ? o[o.length - 1][2] : null,
-              x = set === pv && raw !== pv ? raw : set;
-            o.push([s0, l, x >= LO && x <= TOP ? x : d]);
-            return o;
-          }, [])
-            // a sequence that came out the same moves plainly (the line must move)
-            .map((n, i, o) =>
-              o.every((m, j) => m[2] === A[j][2]) && inR(step(A[i][2], k)) ? [n[0], n[1], step(A[i][2], k)] : n
-            ),
         // one note of a repeat changes (the slip of a looping sequencer): a step to a neighbour, never the first note
         slip = (A, rr) => {
           if (A.length < 3) return A;
@@ -4297,257 +4263,198 @@ input[type="range"] {
         ]),
         accAt = s0 => (ACC.includes(s0 % 16) ? 1.1 : 0.86);
       // ---------- Call & Response ----------
-      // 2 bars of call (the idea and its sequence) and 2 bars of response in another register ending on a cadence;
-      // over 16 bars A (open), A' (closed), B (the call higher: the climax), A'' (closed, with the last approach)
-      // a bar is two half-bar cells of 8 16ths, joined: 3+3+2 with 4+4, offbeat 8ths with da-da-dum... The response
-      // keeps the first half of the call and changes the second
-      const HALF = [
+      // the Microphrases way with a sung answer: in each 2 bars a short call (4-5 notes on the 8th grid, picked on the
+      // rest notes, done by step 10) and, after a breath, a shorter answer (2-3 notes, a longer last note). In 4 bars:
+      // call, open answer, the call again with a new ending, closed answer. A and A' (bars 1-8) the same idea, B (9-12)
+      // the call one rest note higher (the climax), A'' (13-16) back home with the last approach by step.
+      const CALL_RH = [
+        [
+          [0, 2],
+          [2, 2],
+          [4, 2],
+          [6, 2],
+          [8, 2]
+        ],
         [
           [0, 3],
           [3, 3],
-          [6, 2]
-        ],
-        [
-          [0, 2],
-          [2, 3],
-          [5, 3]
-        ],
-        [
-          [0, 4],
-          [4, 4]
+          [6, 2],
+          [8, 2]
         ],
         [
           [0, 2],
           [2, 2],
-          [4, 4]
+          [4, 2],
+          [8, 2]
         ],
         [
-          [2, 2],
-          [6, 2]
+          [0, 2],
+          [4, 2],
+          [6, 2],
+          [8, 2],
+          [10, 2]
+        ],
+        [
+          [0, 3],
+          [3, 3],
+          [6, 2],
+          [8, 2],
+          [10, 2]
         ],
         [
           [0, 1],
-          [1, 1],
           [2, 2],
-          [4, 4]
-        ],
-        [
-          [0, 3],
-          [3, 5]
-        ],
-        [
-          [0, 6],
-          [6, 2]
-        ],
-        [
-          [0, 3],
           [4, 2],
-          [6, 2]
+          [8, 2],
+          [10, 2]
         ],
         [
           [0, 2],
-          [3, 3],
-          [6, 2]
-        ],
-        [
-          [2, 3],
-          [5, 3]
-        ],
-        [
-          [0, 2],
-          [4, 2],
-          [6, 2]
+          [2, 2],
+          [6, 2],
+          [8, 2],
+          [10, 2]
         ]
       ];
-      const join2 = (a, b) => [...a, ...b.map(([s0, l]) => [s0 + 8, l])];
+      // answers: [start, length, hold] - the last note is held (it keeps its length)
+      const ANS_RH = [
+        [
+          [2, 2],
+          [6, 4, 1]
+        ],
+        [
+          [2, 2],
+          [4, 2],
+          [8, 4, 1]
+        ],
+        [
+          [6, 2],
+          [8, 6, 1]
+        ],
+        [
+          [2, 2],
+          [6, 2],
+          [8, 5, 1]
+        ],
+        [
+          [6, 2],
+          [8, 2],
+          [10, 4, 1]
+        ],
+        [
+          [2, 2],
+          [6, 6, 1]
+        ]
+      ];
       const genCall = rr => {
-        // two cells, not the same one twice, 3 to 5 notes in the bar
-        let hA, hB, hC;
-        do {
-          hA = pick(rr, HALF);
-          hB = pick(rr, HALF);
-        } while (hA === hB || hA.length + hB.length < 3 || hA.length + hB.length > 5);
-        do hC = pick(rr, HALF);
-        while (hC === hB || hA.length + hC.length < 3 || hA.length + hC.length > 5);
-        const rh = join2(hA, hB),
-          rhR = join2(hA, hC),
-          start = pick(rr, [0, 7, 7, third, 12, 7]),
-          seqK = pick(rr, [1, 2, -1, 2, 1]),
-          // the response sits in the other register: above a low call, below a high one
-          rStart =
-            start <= 4
-              ? pick(
-                  rr,
-                  [12, 10, 9, 7].filter(x => sc.includes(pc(x)))
-                )
-              : pick(
-                  rr,
-                  [0, 3, 4, -2].filter(x => sc.includes(pc(x)))
-                ),
-          lands = [6, 8, 10].sort(() => rr() - 0.5),
-          bUp = pick(rr, [2, 3, 4]),
-          finalAp = pick(
+        const ladder = [0, third, 7, 12, 12 + third],
+          rh = pick(rr, CALL_RH),
+          i0 = pick(rr, [0, 1, 1, 2]),
+          shape = pick(rr, [
+            [0, 1, 2, 1, 0],
+            [0, 2, 1, 2, 0],
+            [1, 0, 1, 2, 1],
+            [2, 1, 0, 1, 2],
+            [0, 1, 0, 2, 1],
+            [1, 2, 1, 0, 1]
+          ]),
+          // the striking thing of this call, on a weak 8th (not 0 or 8), the same every time it comes back
+          hookK = pick(
             rr,
-            sc.includes(1) && sc.includes(4)
-              ? ['b2', 'b7', 'third', 'fifth', 'aug2', 'aug2']
-              : ['b2', 'b7', 'third', 'fifth']
+            ['octave', 'grind', 'again', 'drop'].concat(sc.includes(1) && sc.includes(4) ? ['aug2'] : [])
+          ),
+          weak = rh.map(([s0], k) => k).filter(k => k > 0 && ![0, 8].includes(rh[k][0])),
+          hk = weak.length ? pick(rr, weak) : -1,
+          ansOpen = pick(rr, ANS_RH),
+          ansClose = pick(
+            rr,
+            ANS_RH.filter(x => x !== ansOpen)
+          ),
+          ansLast = pick(rr, ANS_RH);
+        // the call on the ladder from index base; shift moves it up the ladder (B)
+        const call = (shift, endAlt) => {
+          const d = rh.map(
+            (_, k) => ladder[Math.max(0, Math.min(ladder.length - 1, i0 + shift + shape[k % shape.length]))]
           );
-        // the call travels: from a low start up to an apex 3-4 steps away and back towards its sequence, from a high
-        // start the other way
-        const apK = pick(rr, [3, 4, 4]),
-          // the hook event: one striking thing per motif, on its spot, that comes back with it: a leap up an octave,
-          // the scale's own interval (the flat 2nd grinding on the root, the step and a half C-A, the leading tone), a
-          // held high peak, a note struck again before a leap, or a drop
-          hook = (A, r) => {
-            const X = A.map(n => [...n]),
-              n = X.length,
-              home = X[0][2] >= 6 ? 12 : 0,
-              kind = pick(
-                r,
-                ['octave', 'grind', 'peak', 'again', 'drop'].concat(
-                  sc.includes(1) && sc.includes(4) ? ['aug2', 'aug2'] : []
-                )
-              ),
-              k = Math.max(1, Math.min(n - 2, 1 + Math.floor(r() * (n - 1))));
-            if (n < 3) return X;
-            const set = (i, d) => {
-              if (i < n && d >= LO && d <= TOP) X[i] = [X[i][0], X[i][1], d];
-            };
-            if (kind === 'octave' && isStable(X[k - 1][2]) && X[k - 1][2] + 12 <= TOP) {
-              set(k, X[k - 1][2] + 12);
-              set(k + 1, settle(step(X[k][2], -1), X[k + 1][0], X[k + 1][1]));
-            } else if (kind === 'grind') {
-              const lt = sc.includes(1) ? 1 : -1;
-              set(k, home + lt);
-              set(k + 1, home);
-              if (k + 2 < n && X[k + 2][1] <= 2) set(k + 2, home + lt);
-            } else if (kind === 'aug2') {
-              set(k, home + 4);
-              set(k + 1, home + 1);
-              if (k + 2 < n) set(k + 2, home);
-            } else if (kind === 'peak') {
-              const j = X.reduce((m, x, i) => (i && x[1] > X[m][1] ? i : m), 1),
-                top = [12, 7].find(d => d > Math.max(...X.map(x => x[2])) - 1 && d <= TOP);
-              if (top !== undefined) set(j, top);
-            } else if (kind === 'again') {
-              set(k, X[k - 1][2]);
-              const up = [X[k][2] + 7, X[k][2] + 5].find(d => isStable(d) && d <= TOP);
-              if (up !== undefined) set(k + 1, up);
-            } else if (kind === 'drop') {
-              const dn = [X[k - 1][2] - 7, X[k - 1][2] - 5].find(d => isStable(d) && d >= LO);
-              if (dn !== undefined) set(k, dn);
-            }
-            return X;
-          },
-          callBar = s => {
-            const ap = step(s, s >= 7 ? -apK : apK),
-              d = walk(rh, s, step(s, seqK), rr, 0.2, inR(ap) ? ap : undefined);
-            return rh.map(([s0, l], k) => [s0, l, d[k]]);
-          };
-        // the cadence bar: the start of the response rhythm, then the landing note held from step L
-        const cadence = (from, land, L, last) => {
-          const pre = rhR.filter(([s0]) => s0 < L - 1).slice(0, 3),
-            src = pre.length ? pre : [[0, Math.min(3, L - 1)]],
-            d = walk(src.concat([[L, 4]]), from, land, rr, 0.1);
-          const out = src.map(([s0, l], k) => [s0, Math.min(l, L - s0), d[k]]);
-          out.push([L, (last ? 16 : 15.5) - L, land]);
-          return out;
-        };
-        const respBar = (s, to) => {
-          const ap = step(s, s >= 7 ? 2 : -2),
-            d = walk(rhR, s, to, rr, 0.2, rr() < 0.5 && inR(ap) ? ap : undefined);
-          return rhR.map(([s0, l], k) => [s0, l, d[k]]);
-        };
-        const near = (d, cs) => cs.reduce((x, y) => (Math.abs(y - d) < Math.abs(x - d) ? y : x)),
-          home = near(rStart, [0, 12]),
-          pillar = near(rStart, [7, 7]),
-          // the call is written once: the idea and its sequence; it comes back as it is, with one slip, or higher
-          c1 = hook(callBar(start), rr),
-          c2 = move(c1, seqK),
-          resp = (rs, land, L, last) => {
-            const b3 = respBar(rs, land);
-            return [b3, cadence(b3[b3.length - 1][2], land, L, last)];
-          },
-          rA = resp(rStart, pillar, lands[0]),
-          rA2 = [slip(rA[0], rr), cadence(rA[0][rA[0].length - 1][2], home, lands[1])],
-          fin = [slip(rA[0], rr), cadence(rA[0][rA[0].length - 1][2], home, 8, true)],
-          bars = [];
-        if (N >= 16)
-          bars.push(
-            c1,
-            c2,
-            ...rA,
-            c1,
-            slip(c2, rr),
-            ...rA2,
-            move(c1, bUp),
-            move(c2, bUp),
-            ...resp(step(rStart, 1), pillar, lands[2]),
-            c1,
-            slip(c2, rr),
-            ...fin
-          );
-        else bars.push(c1, c2, ...rA, c1, slip(c2, rr), ...fin);
-        while (bars.length < N) bars.push(...bars.slice(0, Math.min(16, N - bars.length)).map(b => b.map(n => [...n])));
-        // the climax: the B phrase goes at least a whole step above everything in bars 1-8, once, then steps down
-        if (N >= 16) {
-          const aPeak = Math.max(
-              ...bars
-                .slice(0, 8)
-                .flat()
-                .map(n => n[2])
-            ),
-            bAll = bars.slice(8, 12).flat(),
-            bPeak = Math.max(...bAll.map(n => n[2]));
-          if (bPeak < aPeak + 2) {
-            const T = [...Array(6)].map((_, i) => aPeak + 2 + i).find(d => d <= TOP && sc.includes(pc(d)));
-            const b = 9 + Math.floor(rr() * 2),
-              X = bars[b];
-            if (T !== undefined && X.length > 1) {
-              const k = X.reduce((m, n, i) => (i < X.length - 1 && n[2] > X[m][2] ? i : m), 0);
-              X[k] = [X[k][0], X[k][1], T];
-              for (let j = k + 1; j < X.length; j++)
-                X[j] = [X[j][0], X[j][1], settle(step(T, -(j - k)), X[j][0], X[j][1])];
+          if (hk > 0) {
+            const p = d[hk - 1];
+            if (hookK === 'octave' && isStable(p) && p + 12 <= (shift ? TOP : 12)) d[hk] = p + 12;
+            else if (hookK === 'grind' && hk + 1 < d.length) {
+              // the neighbour of a home note (the flat 2nd above the root, the 6th above the 5th; the leading tone below)
+              const base = isStable(d[hk + 1]) ? d[hk + 1] : isStable(p) ? p : 7;
+              d[hk] = step(base, sc.includes(1) ? 1 : -1);
+              d[hk + 1] = base;
+            } else if (hookK === 'aug2' && hk + 1 < d.length) {
+              const h = d[hk + 1] >= 6 ? 12 : 0;
+              d[hk] = h + 1;
+              d[hk + 1] = h;
+              if (hk > 1) d[hk - 1] = h + 4;
+            } else if (hookK === 'again' && hk + 1 < d.length) {
+              d[hk] = p;
+              const up = [p + 7, p + 5].find(x => isRest(x) && x <= (shift ? TOP : 12));
+              if (up !== undefined) d[hk + 1] = up;
+            } else if (hookK === 'drop') {
+              const dn = [p - 7, p - 5].find(x => isRest(x) && x >= 0);
+              if (dn !== undefined) d[hk] = dn;
             }
           }
-        }
-        // the last bar: how it reaches the root
+          // the call again with a new ending: its last note moves to the next rest note
+          if (endAlt) {
+            const l = d[d.length - 1],
+              j = ladder.indexOf(l);
+            d[d.length - 1] = ladder[j > 0 ? j - 1 : j + 1] ?? l;
+          }
+          return rh.map(([s0, l], k) => [s0, l, d[k]]);
+        };
+        // the answer: rest notes within a 5th of the call's end, then into its goal from a rest neighbour or (now and
+        // then) from the scale step above, a short tension that falls into it; the last note is held
+        const answer = (from, goal, arh, top) => {
+          const n = arh.length,
+            lad = ladder.filter(v => v <= top),
+            gi = lad.indexOf(goal),
+            out = [];
+          for (let k = 0; k < n - 1; k++) {
+            const pv = k ? out[k - 1][2] : from;
+            let x;
+            if (k === n - 2) {
+              const nb = [lad[gi + 1], lad[gi - 1]].filter(v => v !== undefined && Math.abs(v - pv) <= 7);
+              x = rr() < 0.35 || !nb.length ? step(goal, 1) : pick(rr, nb);
+            } else {
+              const o = lad.filter(v => Math.abs(v - pv) <= 7 && v !== goal);
+              x = o.length ? pick(rr, o) : goal;
+            }
+            out.push([arh[k][0], arh[k][1], x]);
+          }
+          out.push([arh[n - 1][0], arh[n - 1][1], goal, 0, 0, 1]);
+          return out;
+        };
+        const unit = (shift, open, close, last) => {
+          const c1 = call(shift),
+            top = shift ? TOP : 12,
+            e1 = c1[c1.length - 1][2],
+            a1 = answer(e1, open ? 7 : e1 >= 6 ? 12 : 0, ansOpen, top),
+            c2 = call(shift, true),
+            e2 = c2[c2.length - 1][2],
+            a2 = answer(e2, close === 'open' ? 7 : e2 >= 6 ? 12 : 0, last ? ansLast : ansClose, top);
+          return [c1, a1, c2, a2];
+        };
+        const A = unit(0, true, 'open'),
+          A2 = unit(0, true, 'home'),
+          bars = [];
+        // B climbs until its call tops everything in A and A'
+        const aPeak = Math.max(...[...A, ...A2].flat().map(n => n[2])),
+          bSh = Math.max(...call(1).map(n => n[2])) > aPeak ? 1 : 2;
+        if (N >= 16) bars.push(...A, ...A2, ...unit(bSh, true, 'open'), ...unit(0, true, 'home', true));
+        else bars.push(...A, A2[0], A2[1], A2[2], unit(0, true, 'home', true)[3]);
+        while (bars.length < N) bars.push(...bars.slice(0, Math.min(16, N - bars.length)).map(b => b.map(n => [...n])));
+        // the last bar reaches the root by step, in the same octave: the note before it is a step above or below
         const lb = bars[N - 1],
-          ln = lb[lb.length - 1],
-          c = ln[2],
-          lo = c >= 12 ? c - 12 : c,
-          ap =
-            finalAp === 'aug2' && ln[0] >= 2
-              ? [lo + 4, lo + 1]
-              : finalAp === 'b7'
-                ? [step(c, -1)]
-                : finalAp === 'third'
-                  ? [c >= 12 ? c - 12 + third : c + third]
-                  : finalAp === 'fifth'
-                    ? [c >= 12 ? c - 5 : c + 7]
-                    : [step(c, 1)];
-        if (ap.every(inR) && ln[0] - ap.length >= (lb.length > 1 ? lb[lb.length - 2][0] + 1 : 0)) {
-          lb.splice(lb.length - 1, 1, ...ap.map((d, k) => [ln[0] - ap.length + k, 1, d]), [ln[0], ln[1], c]);
+          ln = lb[lb.length - 1];
+        if (lb.length > 1) {
+          const c = ln[2],
+            ap = sc.includes(1) && rr() < 0.6 ? c + 1 : step(c, -1);
+          lb[lb.length - 2] = [lb[lb.length - 2][0], lb[lb.length - 2][1], ap >= LO && ap <= TOP ? ap : step(c, 1)];
         }
-        // a chromatic passing note (at most 2 in 16 bars, in response bars): the last 16th of a note a whole step
-        // from the next one, which falls on a strong beat
-        let chr = 0;
-        bars.forEach((X, b) => {
-          if (b % 4 !== 2 || chr >= 2 || rr() < 0.5) return;
-          const k = X.findIndex(
-            (n, i) =>
-              i < X.length - 1 &&
-              n[1] >= 2 &&
-              Math.abs(X[i + 1][2] - n[2]) === 2 &&
-              X[i + 1][0] % 4 === 0 &&
-              X[i + 1][0] - n[0] >= 2
-          );
-          if (k < 0) return;
-          const [s0, , d] = X[k],
-            nx = X[k + 1];
-          X.splice(k, 1, [s0, nx[0] - s0 - 1, d], [nx[0] - 1, 1, (d + nx[2]) / 2, 1]);
-          chr++;
-        });
         return bars;
       };
       // ---------- Microphrases ----------
@@ -4730,7 +4637,7 @@ input[type="range"] {
           const j = Math.abs(a.d - n.d);
           iv++;
           if (j <= 2) steps++;
-          if (j >= 5) leaps++;
+          if (j >= 8) leaps++;
           if ([6, 10, 11].includes(j) || j > 12) s -= 3;
           run = j === 0 ? run + 1 : 1;
           if (run > 3) s -= 2;
@@ -4752,8 +4659,9 @@ input[type="range"] {
             runs++;
         });
         if (iv) {
-          s -= Math.abs(steps / iv - 0.55) * 12;
-          s -= Math.max(0, leaps / iv - 0.25) * 20;
+          // a lead moves mostly by 3rds, 4ths and 5ths over the drone (steps about a quarter), few leaps of a 6th or more
+          s -= Math.abs(steps / iv - 0.25) * 8;
+          s -= Math.max(0, leaps / iv - 0.12) * 20;
         }
         s += Math.min(runs, 12) * 0.4;
         for (let p = 0; p + 4 <= bars.length; p += 4) {
@@ -4788,7 +4696,7 @@ input[type="range"] {
       }
       const bars = best,
         life = rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed).lead * 7919 + 99991),
-        gate = type === 'micro' ? 0.6 + 0.15 * life() : 0.9;
+        gate = type === 'micro' ? 0.6 + 0.15 * life() : 0.62 + 0.12 * life();
       ev.leadType = type;
       for (let b = 0; b < N; b++) {
         const notes = (bars[b] || []).filter(n => n[2] >= LO && n[2] <= TOP).sort((x, y) => x[0] - y[0]);
@@ -4800,7 +4708,7 @@ input[type="range"] {
           cut = c16 <= 12 ? c16 / 12 : (16 - c16) / 4,
           // one glide per bar at most (6 bars in 10, Call & Response): a step up into a held note bends up
           gk =
-            type === 'call' && life() < 0.6
+            type === 'call' && life() < 0.25
               ? notes.findIndex(
                   (n, k) =>
                     k &&
@@ -4811,12 +4719,12 @@ input[type="range"] {
                     n[2] - notes[k - 1][2] <= 3
                 )
               : -1;
-        notes.forEach(([s0, len, d, chroma, oct], k) => {
+        notes.forEach(([s0, len, d, chroma, oct, hold], k) => {
           const e = k + 1 < notes.length ? notes[k + 1][0] : 16,
             acc = role * accAt(s0) * (oct ? 1.15 : 1) * (s0 % 2 && len < 3 ? 0.78 : 1) * (0.94 + 0.12 * life());
           ev.lead.push({
             s: b * 16 + s0,
-            e: b * 16 + Math.min(s0 + Math.max(1, len * gate), e),
+            e: b * 16 + Math.min(s0 + (hold ? len : Math.max(1, len * gate)), e),
             p: R + 24 + d,
             acc: Math.max(0.4, Math.min(1.15, acc)),
             ...(chroma ? { chroma: 1 } : {}),
