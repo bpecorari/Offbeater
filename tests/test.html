@@ -68,12 +68,13 @@ function runChecks(){
     // of beat 3, a fixed double-hit shape), so it is no longer Simple's line
     if(c.profile==='advanced'){O.setState({mode:'advanced',gravity:c.gravity});const s=O.state;s.ch[2].push({k:'third',w:30});s.ch[0].push({k:'dive',w:20});
       s.cc[0].pos_dive='start';s.cc[3].dh_shape=['up','down','step'][c.seed%3];s.art[2].root={entry:'above',dist:'both',end:'straight',freq:'always'};O.setState({ch:s.ch,cc:s.cc,art:s.art})}};
-  const goldOf=c=>{setupOf(c);return hash(musicOf(O.events(O.generate({seed:c.seed}))))};
+  const goldMusic=[],goldOf=c=>{setupOf(c);const m=musicOf(O.events(O.generate({seed:c.seed})));goldMusic.push(m);return hash(m)};
   const goldNow=GOLD_CFG.map(goldOf);
   // 8 MIDI files: bend and legato for four of the setups
   [0,17,38,59].forEach(i=>{setupOf(GOLD_CFG[i]);O.setState({seed:GOLD_CFG[i].seed});goldNow.push(hash(midiKey(O.midi(false))),hash(midiKey(O.midi(true))))});
   O.setState({...DEFS,locked:[]});
-  if(/[?&]golden\b/.test(location.search)){const pre=document.createElement('pre');pre.textContent=JSON.stringify(goldNow);document.body.prepend(pre)}
+  // ?golden: the hashes (tools/golden.py writes them); ?golden=notes: also each line's notes, for tools/golden.py --diff
+  if(/[?&]golden\b/.test(location.search)){const pre=document.createElement('pre');pre.textContent=JSON.stringify(/[?&]golden=notes\b/.test(location.search)?{hashes:goldNow,cfg:GOLD_CFG,fields:F,music:goldMusic}:goldNow);document.body.prepend(pre)}
   check('Golden: '+GOLD_CFG.length+' fixed lines and 8 MIDI files give exactly the music in tests/golden.json',()=>{
     if(!GOLD)return 'tests/golden.json not loaded';const diff=goldNow.map((h,i)=>h===GOLD[i]?null:i).filter(i=>i!==null);
     return !diff.length||`${diff.length} differ (indices ${diff.slice(0,12).join(', ')}), e.g. ${JSON.stringify(GOLD_CFG[diff[0]]||'MIDI file '+(diff[0]-GOLD_CFG.length))} (if the change is intended, open test.html?golden)`});
