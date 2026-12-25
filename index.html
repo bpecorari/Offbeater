@@ -3132,7 +3132,8 @@ input[type="range"] {
             pl.push({
               s: b * 16 + a,
               e: b * 16 + e,
-              p: R + (iv === 'II' ? II : iv)
+              // Keep the line low applies here too: the 5th and 7th of a turnaround play an octave lower in high keys
+              p: R + effIv(iv === 'II' ? II : iv, R)
             })
           );
           return;
