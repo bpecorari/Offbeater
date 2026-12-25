@@ -3362,7 +3362,10 @@ input[type="range"] {
         [l, t] = CHIPS[k];
       o.push(['n:' + v, `${l} · ${noteLabel(R + effIv(v, R))} (${t})`]);
     });
-    [6, 7, 8, 12].forEach(v => o.push(['d:' + v, `Dive from ${noteLabel(R + v)} (${DIVE_NAMES[v]})`]));
+    // the dive depths of the ⚙ setting (all but Random)
+    CC_OPTIONS.dive
+      .filter(([v]) => v !== '0')
+      .forEach(([v]) => o.push(['d:' + v, `Dive from ${noteLabel(R + +v)} (${DIVE_NAMES[v]})`]));
     o.push(
       ['tw:-7', `Rise: from a 5th below (${noteLabel(R - 7)})`],
       ['tw:-5', `Rise: from a 4th below (${noteLabel(R - 5)})`],
