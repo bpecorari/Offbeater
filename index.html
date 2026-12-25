@@ -4286,38 +4286,25 @@ input[type="range"] {
     phrydom: 4,
     harm: 11
   };
-  // Lead space: how much the lead breathes, at two levels. Per 16 bars, each 4-bar phrase is F (full), H (only its
-  // hook bar, then air) or O (silent: the echo of the phrase before answers). Phrase 1 is never silent and the last
-  // phrase always plays its cadence; a silence never follows H. Inside F phrases, bars 2 and 3 may play only their
-  // start ('head') or nothing ('rest'); in the first phrase only bar 2, so the hook is heard whole.
+  // Lead space: how much the lead breathes, at two levels. Per 16 bars, each 4-bar phrase is F (full) or, in Sparse
+  // only, H (its hook bar, then two bars of echo, then its cadence: never more than 2 silent bars in 16). Inside
+  // phrases, bars 2 and 3 may play only their start ('head': a short turn of 3 notes); in the first phrase only bar 2.
   const LEAD_FORM = {
     sparse: [
-      ['F', 'O', 'H', 'F'],
-      ['H', 'F', 'O', 'F'],
-      ['F', 'O', 'F', 'F'],
-      ['F', 'H', 'H', 'F']
-    ],
-    medium: [
-      ['F', 'F', 'F', 'F'],
       ['F', 'H', 'F', 'F'],
-      ['F', 'O', 'F', 'F'],
-      ['H', 'F', 'F', 'F'],
-      ['F', 'F', 'H', 'F']
+      ['F', 'F', 'F', 'F']
     ],
+    medium: [['F', 'F', 'F', 'F']],
     busy: [['F', 'F', 'F', 'F']]
   };
   const LEAD_FORM8 = {
-    sparse: [['H', 'F']],
-    medium: [
-      ['F', 'F'],
-      ['H', 'F']
-    ],
+    sparse: [['F', 'F']],
+    medium: [['F', 'F']],
     busy: [['F', 'F']]
   };
   const LEAD_SPACE = {
     sparse: [
       ['head', 'full'],
-      ['rest', 'full'],
       ['head', 'head'],
       ['full', 'head']
     ],
@@ -4608,8 +4595,8 @@ input[type="range"] {
         // the hook's 16th signature (half the seeds): one short note doubled ('da-dum') or followed by a step up
         sigK = rh.findIndex(([st, len], k) => k < rh.length - 1 && len >= 2 && rh[k + 1][0] - st >= 2),
         sig = sigK >= 0 && six() < 0.5 ? { k: sigK, up: six() < 0.33 } : null,
-        // the 'head' bars play a short turn that feeds the echo (half the seeds), or one held note
-        turnHead = six() < 0.5,
+        // (a draw kept so the seeds after it stay put)
+        _turnHead = six() < 0.5,
         runFill = six() < 0.6,
         // odd cells in about a third of the seeds (their own stream): 5 or 7 16ths, through bars 1-3 of the phrase
         oddR = rngOf(st.seed * 31 + (st.synSeed || DEF.synSeed).lead * 7919 + 7777),
@@ -4683,6 +4670,26 @@ input[type="range"] {
             back: life() < 0.7
           };
         }),
+        // where the cadence lands: the three inner cadences of each 16 bars land on different steps (6, 8, 10); the
+        // last one on step 8
+        lands = [...Array(Math.ceil(P / 4))].flatMap(() => {
+          const o = [6, 8, 10];
+          for (let i = 2; i > 0; i--) {
+            const j = Math.floor(life() * (i + 1));
+            [o[i], o[j]] = [o[j], o[i]];
+          }
+          return [...o, 8];
+        }),
+        // how the last bar of each 16 approaches the root: from the flat 2nd, the 7th, the 3rd, the 5th, or (Phrygian
+        // dominant) the 3rd and the flat 2nd (the step and a half)
+        finals = [...Array(Math.ceil(N / 16))].map(() =>
+          pick(
+            life,
+            sc.includes(4) && sc.includes(1)
+              ? ['b2', 'b7', 'third', 'fifth', 'aug2', 'aug2']
+              : ['b2', 'b7', 'third', 'fifth']
+          )
+        ),
         chrom = [...Array(Math.ceil(N / 8))].map(() => ({
           bar: 5 + Math.floor(life() * 3),
           on: life() < 0.8
@@ -4693,8 +4700,31 @@ input[type="range"] {
           13: life() < 0.75,
           15: true
         })),
-        cadence = kind => {
-          const c = closeIv;
+        cadence = (kind, L = 8) => {
+          const c = closeIv,
+            hd = head.filter(([st]) => st < L - 1),
+            H0 = (hd.length ? hd : head.slice(0, 1).map(([, len]) => [0, Math.min(len, L - 1)])).map(([st, len], k) => [
+              st,
+              Math.min(len, L - st),
+              headIv[k]
+            ]),
+            hl = 15.5 - L;
+          if (L !== 8 && kind !== 'antic' && kind !== 'turn')
+            return [
+              ...H0,
+              [
+                L,
+                hl,
+                kind === 'half'
+                  ? 7
+                  : kind === 'decep'
+                    ? near(
+                        c,
+                        [8, 20].filter(x => x <= 14)
+                      )
+                    : c
+              ]
+            ];
           if (kind === 'half') return [...head.map(([st, len], k) => [st, len, headIv[k]]), [8, 7.5, 7]];
           if (kind === 'decep') {
             const d = [8, 3, 10].find(x => sc.includes(x)) ?? 10;
@@ -4726,7 +4756,7 @@ input[type="range"] {
         // the bar: [start step, length, interval above the lead base, chromatic?]
         let notes =
           q === 3
-            ? cadence(plan[ph].cad)
+            ? cadence(plan[ph].cad, b + 1 >= N ? 8 : lands[ph] || 8)
             : cellL
               ? (() => {
                   const H = ph % 4 === 2 ? HB : HA;
@@ -4786,11 +4816,25 @@ input[type="range"] {
               hi = up1(t);
             if (hi <= 14) notes[k] = [notes[k][0], notes[k][1], hi];
           }
-          if (c16 === 13 && S16[13] && notes.length >= 3) notes.splice(notes.length - 2, 1);
+          if (c16 === 13 && S16[13] && notes.length >= 4) notes.splice(notes.length - 2, 1);
           if (c16 === 15 && S16[15] && q === 3) {
             const last = notes[notes.length - 1],
-              nbn = up1(last[2]) <= 14 ? up1(last[2]) : dn1(last[2]);
-            notes.splice(notes.length - 1, 1, [last[0], 1, nbn], [last[0] + 1, last[1] - 1, last[2]]);
+              c = last[2],
+              f = finals[Math.floor(b / 16)],
+              th = sc.includes(4) ? 4 : 3,
+              lo = c >= 12 ? c - 12 : c,
+              ap =
+                f === 'aug2' && inRange(lo + 4) && last[0] >= 2
+                  ? [lo + 4, lo + 1]
+                  : f === 'b7' && inRange(dn1(c))
+                    ? [dn1(c)]
+                    : f === 'third' && inRange(c >= 12 ? c - 12 + th : c + th)
+                      ? [c >= 12 ? c - 12 + th : c + th]
+                      : f === 'fifth' && inRange(c >= 12 ? c - 5 : c + 7)
+                        ? [c >= 12 ? c - 5 : c + 7]
+                        : [up1(c) <= 14 ? up1(c) : dn1(c)],
+              t0 = last[0] - (ap.length - 1);
+            notes.splice(notes.length - 1, 1, ...ap.map((d, k) => [t0 + k, 1, d]), [last[0] + 1, last[1] - 1, c]);
           }
           // the climax (bar 15): a run of 16ths fills the first leap of a 3rd or more
           if (c16 === 14 && runFill) {
@@ -4852,7 +4896,7 @@ input[type="range"] {
         }
         // breathing inside the phrase: bars 2 and 3 may play only their start (a held stable note, or a short turn
         // that feeds the echo) or nothing
-        const mode = q === 1 || q === 2 ? plan[ph].form[q - 1] : 'full';
+        const mode = (q === 1 || q === 2) && !cellL ? plan[ph].form[q - 1] : 'full';
         if (mode === 'rest') notes = [];
         else if (mode === 'head' && notes.length) {
           const [st, , d] = notes[0],
@@ -4864,34 +4908,57 @@ input[type="range"] {
             hst = toCT(stable, hch, undefined),
             u = up1(hst);
           notes =
-            turnHead && inRange(u) && st <= 12
+            inRange(u) && st <= 12
               ? [
                   [st, 1, hst],
                   [st + 1, 1, u],
                   [st + 2, 2, hst]
                 ]
-              : [[st, 4, hst]];
+              : notes.slice(0, 3);
         }
         bars[b] = notes.sort((x, y) => x[0] - y[0]).filter((n, i, ar) => !i || n[0] !== ar[i - 1][0]);
       }
-      // the phrase forms: H keeps only its hook bar (its last note rings to the bar end), O is silent; both may come
-      // back with a lone pickup into the next phrase
+      // the phrase form H keeps its hook bar (its last note rings to the bar end into the echo) and its cadence
       for (let ph = 0; ph < P; ph++) {
         const t = ptype[ph];
         if (t === 'F') continue;
-        for (let q = 0; q < 4; q++) {
+        for (let q = 0; q < 3; q++) {
           const b = ph * 4 + q;
           if (b >= N) break;
-          if (t === 'H' && q === 0) {
+          if (q === 0) {
             const l = bars[b][bars[b].length - 1];
             if (l) bars[b][bars[b].length - 1] = [l[0], 16 - l[0], l[2], l[3]];
           } else bars[b] = [];
         }
-        const lb = ph * 4 + 3;
-        if (lb + 1 < N && lb < N && plan[ph].back && ptype[ph + 1] !== 'O') {
-          const tgt = mot[0];
-          bars[lb] = [[15, 1, inRange(dn1(tgt)) ? dn1(tgt) : up1(tgt)]];
-        }
+      }
+      // the climax: in every 16 bars the B phrase reaches a note at least a minor 3rd above everything in bars 1-8,
+      // once (bar 10 or 11, on a held note), approached by step or a small leap and left by steps down; the rest of
+      // the B phrase stays under it
+      for (let blk = 0; blk + 12 <= N && N >= 16; blk += 16) {
+        const aPeak = Math.max(
+            -2,
+            ...bars
+              .slice(blk, blk + 8)
+              .flat()
+              .map(n => n[2])
+          ),
+          T = [...Array(9)].map((_, i) => aPeak + 3 + i).find(d => d <= 16 && sc.includes(pc(d)));
+        if (T === undefined) continue;
+        const b = blk + (life() < 0.5 ? 9 : 10),
+          A = bars[b];
+        if (!A.length) continue;
+        let k = A.findIndex((n, i) => i < A.length - 1 && n[0] % 8 === 0 && n[1] >= 2);
+        if (k < 0) k = A.reduce((m, n, i) => (i < Math.max(1, A.length - 1) && n[2] > A[m][2] ? i : m), 0);
+        A[k] = [A[k][0], A[k][1], T];
+        if (k > 0 && Math.abs(A[k - 1][2] - T) > 5) A[k - 1] = [A[k - 1][0], A[k - 1][1], lsIv(lsIndex(T) - 1)];
+        for (let j = k + 1; j < A.length; j++) A[j] = [A[j][0], A[j][1], lsIv(lsIndex(T) - (j - k))];
+        for (let bb = blk + 8; bb < blk + 12; bb++)
+          bars[bb] = bars[bb].map((n, i) => {
+            if (bb === b && i === k) return n;
+            let d = n[2];
+            while (d >= T) d = dn1(d);
+            return [n[0], n[1], d, n[3]];
+          });
       }
       // the bar line after bars 2 and 3: a leap of more than a 3rd into the next bar (more than a 5th into a new phrase;
       // never from a held cadence note; the hook bar is closed in its line, so it comes back the same) is closed:
@@ -4926,12 +4993,17 @@ input[type="range"] {
       // nearest rest (the flat 2nd falls to the root, the 4th to the 3rd, the flat 6th to the 5th, the 7th up to the root)
       const third = sc.includes(4) ? 4 : 3,
         isRest = d => [0, third, 7].includes(pc(d)),
-        resOf = d => [d - 1, d + 1, d - 2, d + 2].find(x => isRest(x) && sc.includes(pc(x)) && inRange(x)) ?? snapLS(0),
+        // a line stops (a held note, before air, a throw) only on the root or the 5th: the 3rd is colour, not home
+        isHold = d => [0, 7].includes(pc(d)),
+        inR2 = d => d >= -2 && d <= 16,
+        resOf = d => [d - 1, d + 1, d - 2, d + 2].find(x => isRest(x) && sc.includes(pc(x)) && inR2(x)) ?? snapLS(0),
+        resHold = d =>
+          [d - 1, d + 1, d - 2, d + 2, d - 3, d + 3, d - 4, d + 4, d - 5, d + 5].find(x => isHold(x) && inR2(x)) ?? 0,
         // a tension that gives way: the nearest rest that does not repeat the notes around it (the 3rd and the 5th
         // keep the line moving instead of piling onto the root)
         restNear = (d, ...avoid) =>
           [d - 1, d + 1, d - 2, d + 2, d - 3, d + 3, d - 4, d + 4].find(
-            x => isRest(x) && sc.includes(pc(x)) && inRange(x) && !avoid.includes(x)
+            x => isRest(x) && sc.includes(pc(x)) && inR2(x) && !avoid.includes(x)
           ) ?? resOf(d),
         flat = [],
         before = bars.map(A => JSON.stringify(A.map(n => [n[0], n[2]]))),
@@ -4948,7 +5020,7 @@ input[type="range"] {
           c = nAt(i + 2),
           close = a && tAt(i + 1) - (tAt(i) + n[1]) < 4,
           ok =
-            near && Math.abs(a[2] - n[2]) <= 2 && (isRest(a[2]) || (c && Math.abs(c[2] - a[2]) <= 2 && isRest(c[2])));
+            close && Math.abs(a[2] - n[2]) <= 2 && (isRest(a[2]) || (c && Math.abs(c[2] - a[2]) <= 2 && isRest(c[2])));
         if (ok) continue;
         if (close && flat[i + 1][0] === flat[i][0] && !a[3])
           bars[flat[i + 1][0]][flat[i + 1][1]] = [a[0], a[1], resOf(n[2])];
@@ -4961,12 +5033,12 @@ input[type="range"] {
       // its second half (an appoggiatura); a short one is its rest
       for (let i = 0; i < flat.length; i++) {
         const n = nAt(i);
-        if (n[3] || isRest(n[2])) continue;
+        if (n[3] || isHold(n[2])) continue;
         const a = nAt(i + 1),
           end = !a || tAt(i + 1) - (tAt(i) + n[1]) >= 4 || n[1] >= 6;
         if (!end && n[1] < 4) continue;
         const [b, k] = flat[i],
-          r = resOf(n[2]);
+          r = isHold(resOf(n[2])) ? resOf(n[2]) : resHold(n[2]);
         if (n[1] >= 3) {
           const s1 = Math.min(2, Math.floor(n[1] / 2));
           bars[b].splice(k, 1, [n[0], s1, n[2]], [n[0] + s1, n[1] - s1, r]);
@@ -4975,8 +5047,33 @@ input[type="range"] {
           i++;
         } else {
           const p = nAt(i - 1);
-          bars[b][k] = [n[0], n[1], p && p[2] === r ? restNear(n[2], r) : r];
+          bars[b][k] = [n[0], n[1], p && p[2] === r ? resHold(r + (r > n[2] ? 1 : -1) * 2) : r];
         }
+      }
+      // 3. no standing still and no ugly leaps: at most two equal notes in a row, no x-y-x-y beyond three notes, no
+      // tritone, no 7th as a leap, no leap over an octave, the octave only from the root (the later note moves)
+      const bad = (x, y) => {
+        const j = Math.abs(y - x);
+        return [6, 10, 11].includes(j) || j > 12 || (j === 12 && pc(x) !== 0);
+      };
+      for (let i = 1; i < flat.length; i++) {
+        const n = nAt(i),
+          p1 = nAt(i - 1),
+          p2 = nAt(i - 2),
+          p3 = nAt(i - 3);
+        if (n[3] || tAt(i) - (tAt(i - 1) + p1[1]) >= 4) continue;
+        const [b, k] = flat[i],
+          nx = nAt(i + 1);
+        let d = n[2];
+        if (p2 && d === p1[2] && d === p2[2]) d = restNear(d, d, nx && nx[2]);
+        else if (p3 && d === p2[2] && p1[2] === p3[2] && d !== p1[2]) d = restNear(d, d, p1[2]);
+        if (bad(p1[2], d)) {
+          const c = [d - 12, d + 12, ...[1, 2, 3, 4, 5].flatMap(j => [d - j, d + j])].find(
+            x => inR2(x) && sc.includes(pc(x)) && !bad(p1[2], x) && x !== p1[2] && (!nx || !bad(x, nx[2]))
+          );
+          if (c !== undefined) d = c;
+        }
+        if (d !== n[2]) bars[b][k] = [n[0], n[1], d];
       }
       // the hook resolves the same way every time it comes back (its own next bar may differ between phrases)
       for (let b = 4; b < N; b += 4)
@@ -4985,6 +5082,21 @@ input[type="range"] {
           const l = bars[b][bars[b].length - 1];
           if (lastEnd[b] > l[0] + l[1]) l[1] = lastEnd[b] - l[0];
         }
+      // no plain copies: the last A phrase (bar 13 of 16), and a repeat bar that came out the same as its hook bar,
+      // move their last note to the other home note (root <-> 5th) within a 5th, or play it a 16th early
+      const vary = A => {
+        if (A.length < 2) return;
+        const l = A[A.length - 1],
+          pv = A[A.length - 2],
+          x = [l[2] + 5, l[2] - 5, l[2] + 7, l[2] - 7].find(
+            y => isHold(y) && inRange(y) && Math.abs(y - pv[2]) <= 7 && !bad(pv[2], y)
+          );
+        if (isHold(l[2]) && x !== undefined) A[A.length - 1] = [l[0], l[1], x];
+        else if (l[0] - 1 > pv[0]) A[A.length - 1] = [l[0] - 1, l[1] + 1, l[2]];
+      };
+      const same = (A, B) => JSON.stringify(A.map(n => [n[0], n[2]])) === JSON.stringify(B.map(n => [n[0], n[2]]));
+      for (let b = 1; b < N; b += 4) if (bars[b].length && same(bars[b], bars[b - 1])) vary(bars[b]);
+      for (let b = 12; b < N; b += 16) vary(bars[b]);
       // a chromatic approach (in about 4 of 5 cadence bars that close 8 bars): a 16th from outside the scale, half a
       // step below a rest note on a strong beat (the cadence note, or the next bar's one), resolving at once; never the
       // other 3rd (it would clash with the scale's own)
