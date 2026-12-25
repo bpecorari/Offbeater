@@ -2966,8 +2966,8 @@ input[type="range"] {
           ch = swap(i, v, why, k) || fallback([i - 1, i - 2], why) || ch;
           continue;
         }
-        // two tensions in a row are swapped, but the same 2nd twice is fine
-        if (RULE('tens') && isTension(x) && isTension(pv) && !(x === secondIv() && pv === secondIv())) {
+        // two tensions in a row are swapped, but the same 2nd twice is fine (a slid 2nd counts as a 2nd: ivOf)
+        if (RULE('tens') && isTension(x) && isTension(pv) && !(ivOf(x) === secondIv() && ivOf(pv) === secondIv())) {
           ch = swap(i, 0, 'two tensions in a row', 'root') || fallback([i - 1], 'two tensions in a row') || ch;
           continue;
         }
