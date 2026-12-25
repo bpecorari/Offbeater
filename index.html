@@ -6917,6 +6917,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     } catch (e) {}
     if (!song) song = generate(null);
     draw();
+    // first visit: the two keys that matter most
+    if (!saved && !(d && d.st)) say('Space plays the line, G draws a new one.');
   }
   // small API used by tests/test.html (and handy in the browser console)
   window.offbeater = {
