@@ -1485,17 +1485,6 @@ input[type="range"] {
   height: 16px;
   accent-color: var(--acc);
 }
-.rv {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-}
-.rv output {
-  font-size: 12px;
-  color: var(--mute);
-  min-width: 34px;
-}
 .topset .main {
   border-bottom: 0;
   padding: 10px 16px;
@@ -1566,7 +1555,7 @@ input[type="range"] {
             ></label>
             <div
               class="f"
-              data-tip="The colour of the line. A psy bass is a root pedal with a few neighbour notes, so only the note next to the root changes: Morning, a whole step above (softer, brighter); Psy, a half step above (the classic psy colour); Dark, the half step plus the tritone (b5) as a passing note and a dive start. Root, octave, 5th and 7th fit under any lead."
+              data-tip="The colour of the line. A psy bass is a root pedal with a few neighbour notes, so only the note next to the root changes: Morning, a whole step above (softer, brighter); Psy, a half step above (the classic psy colour); Dark, the half step plus the tritone (b5) as a passing note and a dive start. Root, octave, 5th and 7th fit under any melody."
             >
               Mood<span class="seg" id="moodSeg" role="group" aria-label="Mood"
                 ><button type="button" data-v="morning">Morning</button
@@ -1787,7 +1776,7 @@ input[type="range"] {
                       max="1.5"
                       step="0.05"
                       aria-label="Reese volume"
-                    /><output id="reeseLvlOut">100%</output></span
+                    /><output id="reeseLvlOut">35%</output></span
                   >
                 </h2>
                 <div id="simple" class="simple" hidden></div>
@@ -1870,7 +1859,7 @@ input[type="range"] {
             ><span><i style="background: var(--acc)"></i>slide</span
             ><span
               ><i style="background: var(--glide)"></i>glide (dive / rise)</span
-            ><span><i style="background: var(--reese)"></i>reese</span
+            ><span><i style="background: var(--reese)"></i>Reese</span
             ><span><i style="background: var(--turn)"></i>T = turnaround</span
             ><span class="lhint"
               >click a bar to select · drag to copy (Alt swaps)</span
@@ -1932,6 +1921,7 @@ input[type="range"] {
                 </button></span
               ><textarea
                 id="dbgTxt"
+                aria-label="Setup text"
                 readonly
                 hidden
                 rows="4"
@@ -2011,7 +2001,7 @@ input[type="range"] {
           ? secondIv()
           : (NOTES.find(n => n[0] === k) || [0, 0])[1];
   const ALL = ['root', ...NOTES.map(n => n[0]), 'dive', 'rise', 'double', 'drop', 'rest'];
-  // no fill chip: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in the Fills section
+  // no fill chip: a fill every bar would drop the kick on beats 3-4 of every bar; fills live in the Turnaround section
   const COLS = [ALL, ALL, ALL, ALL];
   const NOTE_KEYS = ['root', ...NOTES.map(n => n[0])];
   const HAS_SETTINGS = {
@@ -2999,7 +2989,7 @@ input[type="range"] {
   const REP = () => TUNE.riff[st.riff] || TUNE.riff.tight;
   // how often a fill comes: every 2, 4, 8 or 16 bars, at the end of the loop, or never ('0')
   const FILL_EVERY = ['2', '4', '8', '16', 'loop', '0'];
-  // fill strength: soft fills leave space, strong ones push into the drop; the Endings 'Strength' choice weights the pick
+  // fill strength: soft fills leave space, strong ones push into the drop; the Turnaround strength weights the pick
   const FILL_STRENGTH = {
     silence: 1,
     gap: 1,
@@ -3413,7 +3403,7 @@ input[type="range"] {
     ].forEach(([a, b]) =>
       o.push(['dh:' + a + ':' + b, `Double hit: ${noteLabel(R + effIv(a, R))} + ${noteLabel(R + effIv(b, R))}`])
     );
-    if (j >= 2) FILL_RAND.forEach(k => o.push(['f:' + k, `Fill: ${FILL_NAMES[k]} (beats 3 and 4)`]));
+    if (j >= 2) FILL_RAND.forEach(k => o.push(['f:' + k, `Turnaround: ${FILL_NAMES[k]} (beats 3 and 4)`]));
     o.push(['r', 'Rest']);
     if (!o.some(([v]) => v === cur)) o.unshift([cur, '(current)']);
     return o;
@@ -4895,13 +4885,13 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     if (!simple) {
       const n = st.ch.reduce((t, l) => t + l.length, 0);
       $('beatsSum').textContent =
-        `Advanced · ${n} chip${n === 1 ? '' : 's'} · ` + (st.reese ? 'reese on' : 'reese off');
+        `Advanced · ${n} chip${n === 1 ? '' : 's'} · ` + (st.reese ? 'Reese on' : 'Reese off');
       return;
     }
     $('beatsSum').textContent =
       'Simple · ' +
       MACROS.map(([k, nm, , lv]) => `${nm} ${lv[macroOf()[k]]}`).join(', ') +
-      (st.reese ? ' · reese on' : ' · reese off');
+      (st.reese ? ' · Reese on' : ' · Reese off');
     const m = macroOf(),
       custom = !macrosMatch();
     el.innerHTML = MACROS.map(
@@ -4948,7 +4938,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const el = document.querySelector(`[data-mac="${t.dataset.mac}"]`);
     if (el) el.focus();
   });
-  // ---------- Fills panel (both modes) ----------
+  // ---------- Turnaround panel (both modes) ----------
   function renderEnds() {
     const el = $('ends');
     if (!el) return;
@@ -4993,7 +4983,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       )}</span></div></div><div class="pills">${FILL_RAND.map(v => `<label class="ck" data-tip="${['Soft', 'Medium', 'Strong'][(FILL_STRENGTH[v] || 2) - 1]} turnaround"><input type="checkbox" data-pool="${v}"${st.pool.includes(v) ? ' checked' : ''}${on ? '' : ' disabled'}>${cap(FILL_NAMES[v])}<i class="fst">${'•'.repeat(FILL_STRENGTH[v] || 2)}</i></label>`).join('')}</div></div>`;
   }
   let fillLast = '8'; // the 'Every' that On brings back
-  // Beats and Fills are accordions; the app remembers which are open
+  // Beats, Turnaround, Drums and Presets are accordions; the app remembers which are open
   try {
     const o = JSON.parse(localStorage.getItem('offbeater_acc') || '{}');
     $('beatsAcc').open = !!o.beats;
