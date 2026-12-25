@@ -4605,7 +4605,7 @@ input[type="range"] {
   // ---------- beats grid: one box of weighted chips per beat ----------
   const BEAT_NAMES = ['Beat 1', 'Beat 2', 'Beat 3', 'Beat 4'];
   const SRC_NAMES = {
-    draw: 'drawn from the chips',
+    draw: 'drawn from the chips', // Simple has no chips: srcName() says 'drawn at random' there
     echo: 'first half of the phrase',
     riff: 'riff of the first phrase',
     endfill: 'turnaround',
@@ -4613,6 +4613,7 @@ input[type="range"] {
     density: 'Density (a note left out for air)',
     dives: 'Glides (drawn now and then, more at phrase starts)'
   };
+  const srcName = k => (k === 'draw' && st.mode === 'simple' ? 'drawn at random' : SRC_NAMES[k] || k);
   let addOpen = null,
     edOpen = null;
   function artSum(j, k) {
@@ -5343,8 +5344,8 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
           else {
             const nm = CHIPS[l.k] ? CHIPS[l.k][0] : l.k;
             how = l.keep
-              ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · repeats the ${SRC_NAMES[l.src] || l.src}`
-              : `${nm} · ${SRC_NAMES[l.src] || l.src}${l.p != null && l.p < 100 ? ` (${l.p}%)` : ''}${l.fb ? ' · everything vetoed, root used' : ''}${l.swapped ? ' · swapped by a rule' : ''}`;
+              ? `${CHIPS[keyOf(x, j)] ? CHIPS[keyOf(x, j)][0] : 'note'} · repeats the ${srcName(l.src)}`
+              : `${nm} · ${srcName(l.src)}${l.p != null && l.p < 100 ? ` (${l.p}%)` : ''}${l.fb ? ' · everything vetoed, root used' : ''}${l.swapped ? ' · swapped by a rule' : ''}`;
           }
           const vt = l
             ? (l.veto || [])
