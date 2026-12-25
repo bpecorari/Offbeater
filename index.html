@@ -4446,7 +4446,9 @@ input[type="range"] {
         '',
         'The Reese track: one note per beat, kick to kick, always on the root. To play it: synth with light unison (2 saws about 7 cents apart), 130 Hz high-pass, 24 dB low-pass around 750 Hz and kick sidechain (or ~150 ms attack).'
       );
-    const txt = lines.join('\n') + '\n';
+    // plain ASCII and Windows line ends, so any text viewer shows it right
+    const ASCII = { '→': '->', '·': '-', '½': '1/2', '±': '+-', '×': 'x', '–': '-', '—': '-', '…': '...', 'ⓘ': '(i)' };
+    const txt = (lines.join('\r\n') + '\r\n').replace(/[^\x00-\x7f]/g, c => ASCII[c] ?? '?');
     const midB = midiFile(false),
       midL = midiFile(true);
     const data = zip([
