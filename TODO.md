@@ -1,5 +1,8 @@
 # To do
 
+## For the user
+- Delete the public branch `lead-lab` on GitHub (github.com/bpecorari/Offbeater/branches); the Lead and Acid work is in OBW-Lead-Lab.zip, to move into a private repo OBW-Lead-Lab when it exists.
+
 ## Ideas
 - **Open decisions**, talked through but not built:
   - **Turnaround strength from the Energy slider?** (low energy -> soft turnarounds); turnarounds are independent of the controls today.
@@ -11,7 +14,7 @@
   - mute/solo per layer; A/B with the previous line;
   - share link (the whole line in the URL, about 1.4 KB);
   - legato and "All" drag, unique file names for edited lines;
-  - note length (tight / normal / long), turnaround strength from Energy.
+  - note length (tight / normal / long).
   - (the user passed on these for now, Dec 24.)
 - **Root change per phrase (AABC / ABAB)**: investigated, not now. Easy way: notes are stored relative to the root and glides stay inside the bar, so a per-bar shift added in events() / reese / labels / playsLower would do it (all A = today, seeds kept).
 - **Smarter chaos** (partly done: the Energy slider and the face). Still open:
@@ -54,16 +57,18 @@
 - Review fixes (Dec 24): locked bars no longer copy their glides into the echo; Mood keeps preset/edited chips; sanitize rejects built-in names; turnaround menu safe on undo; slid Leading tones follow the resolve rule; undo keeps the Backing; shortcuts after a slider; saved song root must match the key.
 - Review after the synths left (Dec 25, 5 agents: leftovers, audio, state, MIDI/docs, UI): a tempo change no longer regenerates the line (it threw away re-rolled and edited bars); a key change still regenerates in the new key (transposing was tried and reverted: in keys from A# up the engine picks its register per key, so 23 of 80 transposed lines differed from the engine's own line; locks keep bars across a key change); locks go into the history; the bar already scheduled follows keepLow / mode / rules / seed changes; stop lets go of the whole output chain; the playhead stays when the bar count shrinks; README.txt legato and glide wording fixed, scoops line only when present; the preview box is now Drums; Glide/Reese drag chips dim when empty; texts (Reese, Turnaround, 'any melody'). Kept on purpose: switching Simple/Advanced does not regenerate (it would throw away re-rolls and edits too), isTurnBar stays in the API.
 - Review round 3 (Dec 25, 5 agents: UI, code, engine, preview vs MIDI, tests by mutation): preview, MIDI and piano roll match note by note (380 lines); MIDI bend holds a bent ending to the note-off and resets after it (Ableton slid back up to 8.4 semitones in the last ticks); dragged parts named _bend; turnaround Strength works (contrast is a weight, Soft 33% -> 66% soft, Strong 46% -> 57% strong, only turnaround bars change); the loop's last turnaround differs from its first; a slid 2nd counts as a 2nd for 'two tensions'; Generate with every bar locked does nothing; Play twice while starting stops; a refused save says so; drag chips off use .dis (not the dashed .off); rises-only info line; texts (Riff tip with Loose, Simple popover, Energy aria-valuetext, BPM limit message, first-visit hint). 88 checks; mutation: the new checks catch H3/H4 (undo), H7 (re-roll phrase), S6 (validSong key). Not changed on purpose: a glide on bar 1 after a locked bar-16 glide (only when bar 16 is locked: never in a plain Generate, 0 of 1600), Advanced Leading tone before a silence turnaround, three redundant guards (kept as guards). Not covered yet: preview scheduling checks without audio, dive shape check, Lock all / Copy / presets.
+- Final audit (Dec 25, 9 agents: security, engine vs texts, MIDI/zip with outside tools, UI/accessibility, audio/performance, and four on code quality: dead code and repo, clarity, a newcomer making real changes, JavaScript traps). Solid: 0 rule breaks in 2,400 Simple lines, 2,000 MIDI files and 40 zips valid, no timing drift, no leaks, no dead code. Fixed: saved data can no longer inject HTML (popover escaped, logs checked, whole-number beats, own-key dive shapes, saved lines capped); Undo during a keyboard Energy change; Stop fades and the audio thread rests; Play stops cleanly on an error; late ticks play; generate(null) and locked phrase starts; rules judge the notes heard (double hits) and keep low covers turnarounds; clap tail; Presets removed (Saved lines only); texts that overstated (Riff Locked, Accents, Energy, rises, fixed positions, Gravity); zip README in ASCII, dated entries, Reese without 'bend'; keyboard (focus kept, Esc, Tab out of the popover, sticky bar), the Turnaround switch out of the summary, Simple sliders one Undo step; one table for turnarounds and ⚙ choices, EVENT_KEYS, an explicit turnaround-note flag, the bend reset from the next note, TUNE holds the by-ear numbers, section headers, glossary, README how-tos, golden --diff, npm test, lockfile; 95 checks, each new one fails when its fix is reverted. Left: velocities of locked bars follow the seed (notes stay), requeued bars leave their old oscillators to stop on their own, a double hit's step can touch the low 3rd (said in the README).
 
 ## Refactoring
-Done: one output chain for live and offline audio (`buildOut`, `withContext`); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); old-save migration and the variation layer removed (chips are `{k, w}`); `slideOf`/`ivOf` beat helpers; one `LAYERS` table for the export parts; unused and repeated CSS cleaned.
+Done: one output chain (`buildOut`); a `TUNE` table for the by-ear numbers; ESLint and Prettier (`npm run lint`, `npm run format`); old-save migration and the variation layer removed (chips are `{k, w}`); `slideOf`/`ivOf` beat helpers; one `LAYERS` table for the export parts; unused and repeated CSS cleaned.
 
 Tests: golden of 60 lines + 8 MIDI files hashing only what is heard (`tools/golden.py` rewrites it); CLI runner `tools/test.py` (free port); checks independent of their order; the run always restores the user's saved data.
 
 Still open (from the Dec 24 code review):
-- One table per option list (dive depth, shapes, rise options... written in 3-4 places) and defaults read only from `DEF`.
+- Defaults read only from `DEF` (`END_DEF` and `fillLast` copy `DEF.end`). Done Dec 25: `FILL_TYPES` (turnarounds) and `CC_OPTIONS` (⚙ choices) are single tables, checked by tests.
 - A `kindOf(x)` dispatcher, then the articulation folded into the beat (today `bar[4]`), then one beat format (approved: no backward compatibility needed).
 - Small helpers: `place()`, `dhAlternatives()`, `redrawBeat()`, `newSeed()`, named RNG stages; a `commit()` for UI actions (push history, change, redraw, save, say).
 - An explicit `fromMacros` flag instead of comparing the chips with the controls (`macrosMatch()`).
 - A pure generator `generate(config, seed)` (cheapest route: an `engine(st)` closure); file reordered by layer first.
-- TypeScript and CI (CI could just run `tools/test.py`).
+- TypeScript (or `// @ts-check` with a JSDoc type for `st`, to catch a stale key) and CI (it could just run `npm test`). Lint and format do not cover `tests/test.html` yet.
+- Split the longest functions (`draw`, `fixAll`, `generate`, `events`, `mildChaos`, `buildMacros`, `midiFile`, `sanitize`): the audit of Dec 25 has a suggested split for each.
