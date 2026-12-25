@@ -3028,7 +3028,8 @@ input[type="range"] {
     const pool = Array.isArray(st.pool) && st.pool.length ? st.pool : FILL_RAND;
     // the chips of each beat (what can play there)
     const M = [0, 1, 2, 3].map(chipList);
-    let lastFill = null;
+    let lastFill = null,
+      firstFill = null; // the loop's first turnaround: the last one differs from it too (the loop seam)
     // fill rules: contrast with the bar it closes (busy bar -> sparse fill) and never the same fill twice in a row
     // busy = the bar really plays 2+ beats that are not a plain root
     // the next fill of a kept bar (re-roll or lock) counts too: a new fill differs from it as well
@@ -3043,9 +3044,12 @@ input[type="range"] {
     const pickFill = (bar, b) => {
       const R = RK(2, b),
         busy = bar.slice(0, 3).filter(x => !isRoot(x) && x !== 'rest').length >= 2,
-        nk = nextKeptFill(b);
-      const pref = pool.filter(f => (busy ? FILL_SPARSE : FILL_DENSE).includes(f) && f !== lastFill && f !== nk),
-        any = pool.filter(f => f !== lastFill && f !== nk);
+        nk = nextKeptFill(b),
+        lastOfLoop = ![...Array(st.bars).keys()].some(k => k > b && endKind(k, st.bars) === 'fill'),
+        seam = lastOfLoop ? firstFill : null,
+        no = f => f !== lastFill && f !== nk && f !== seam;
+      const pref = pool.filter(f => (busy ? FILL_SPARSE : FILL_DENSE).includes(f) && no(f)),
+        any = pool.filter(no);
       // the contrast is a weight, not a separate draw: a draw from the contrasting group alone ignored the
       // Turnaround strength (the dense group has no soft fill, so Soft gave mostly medium turnarounds)
       const f = pickW(
@@ -3053,6 +3057,7 @@ input[type="range"] {
         (any.length ? any : pool).map(f => [f, fillWeight(f) * (pref.includes(f) ? TUNE.fillContrast : 1)])
       );
       lastFill = f;
+      if (!firstFill) firstFill = f;
       return f;
     };
     const bars = [],
@@ -3066,7 +3071,10 @@ input[type="range"] {
       if (keep(b) && prev && prev.bars[b]) {
         bars.push(clone(prev.bars[b]));
         logs.push((prev.log && prev.log[b]) || null);
-        if (bars[b][2] && bars[b][2].fill) lastFill = bars[b][2].fill;
+        if (bars[b][2] && bars[b][2].fill) {
+          lastFill = bars[b][2].fill;
+          if (!firstFill) firstFill = lastFill;
+        }
         continue;
       }
       let cur;
