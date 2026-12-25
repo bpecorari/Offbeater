@@ -6375,6 +6375,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const lk = t.closest && t.closest('[data-lock]');
     if (lk) {
       const b = +lk.dataset.lock;
+      pushHist(); // a lock is part of the line's history: Undo and Redo keep it
       st.locked[b] = !st.locked[b];
       draw();
       snap();
@@ -6395,6 +6396,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
         const a = +d.lp,
           z = Math.min(a + phraseLen() - 1, song.bars.length - 1),
           all = [...Array(z - a + 1)].every((_, i) => st.locked[a + i]);
+        pushHist();
         for (let b = a; b <= z; b++) st.locked[b] = !all;
         draw();
         snap();
@@ -6637,12 +6639,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
   $('cpy').onclick = copyBar;
   $('pst').onclick = pasteBar;
   $('lockAll').onclick = () => {
+    pushHist();
     st.locked = song.bars.map(() => true);
     draw();
     snap();
     say('All bars locked: Generate keeps them. Unlock all, or a bar or phrase lock, frees them.');
   };
   $('unl').onclick = () => {
+    pushHist();
     st.locked = [];
     draw();
     snap();
