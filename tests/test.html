@@ -512,6 +512,24 @@ function runChecks(){
       vals.forEach(v=>{const c=[0,1,2,3].map(()=>({[k]:v}));if(O.sanitize({cc:c}).cc[0][k]!==v)bad.push(k+'='+v+' dropped')})}
     return !bad.length||bad.join(', ')});
 
+  // ---- final audit fixes ----
+  check('Rules judge the notes heard: no two tensions in a row and no same note 3 times, double hits included',()=>{const sec=O.scale().second,iv=x=>typeof x==='number'?x:(x&&x.s!==undefined&&x.d===undefined?x.n||0:null),
+    heard=x=>x&&x.dh?[x.dh.a,x.dh.b]:[iv(x)],tense=v=>v!=null&&(v===-1||v===11||v===sec||v===6||v===15||v===3);let t=0,r=0,dh=0;
+    for(let sd=1;sd<=60;sd++){O.setState({seed:sd,end:{fill:'0'},ch:[0,1,2,3].map(()=>[root(20),{k:'second',w:40},{k:'leading',w:20},{k:'double',w:50}]),cc:[0,1,2,3].map(()=>({dh_first:'note',dh_second:'random',dh_shape:'random'}))});
+      const q=O.song.bars.flatMap(b=>b.slice(0,4));dh+=q.filter(x=>x&&x.dh).length;const n=q.flatMap(heard);
+      for(let i=1;i<n.length;i++){if(tense(n[i-1])&&tense(n[i])&&!(n[i-1]===sec&&n[i]===sec))t++;if(i>1&&n[i]&&n[i]===n[i-1]&&n[i]===n[i-2])r++}}
+    return (t===0&&r===0&&dh>100)||`tension pairs ${t}, same note 3 times ${r} (double hits ${dh})`});
+  check('Keep the line low covers turnarounds: in high keys their 5th and 7th play an octave lower',()=>{const c={};
+    for(let sd=1;sd<=20;sd++){O.setState({mode:'simple',key:36,seed:sd,pool:['stairs','descent'],end:{fill:'2'}});const R=O.song.root;O.events().pl.filter(n=>n.fill).forEach(n=>{c[n.p-R]=(c[n.p-R]||0)+1})}
+    O.setState({key:32});O.setState({mode:'advanced',key:32});return (!c[7]&&!c[10]&&c[-5]>0&&c[-2]>0)||'turnaround intervals '+JSON.stringify(c)});
+  check('Undo drops a keyboard Energy change still waiting: no new line rolled after it',()=>{O.setState({mode:'simple'});const sPrev=O.state.seed;click('#gen');const el=D.getElementById('energy');
+    el.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));el.value=3;el.dispatchEvent(new w.Event('input',{bubbles:true}));el.dispatchEvent(new w.Event('change',{bubbles:true}));
+    // leaving the slider applies a change still waiting: after Undo there must be none left
+    click('#undo');el.dispatchEvent(new w.Event('blur'));const s1=O.state.seed;O.setState({mode:'advanced'});return s1===sPrev||`seed ${s1}, want ${sPrev} (a line was rolled after Undo)`});
+  check('Saved text never becomes HTML in the bar popover; a malformed log is rejected',()=>{const g=O.song,bad=JSON.parse(JSON.stringify(g));bad.log[0][0]={k:'root',veto:5};
+    const ok=JSON.parse(JSON.stringify(g));ok.log[0][0]={k:'<img src=x onerror="window.__pwn=1">',src:'<b>x</b>',veto:[['<i>y</i>','<u>z</u>']]};
+    return (!O.validSong(bad)&&O.validSong(ok))||'log validation wrong'});
+
   O.setState({ch:empty,bars:16});
   return true;
 }
