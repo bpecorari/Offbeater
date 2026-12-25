@@ -6069,6 +6069,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const e = st.energy ?? 2;
     $('energy').value = e;
     $('energyOut').textContent = ENERGY[e];
+    $('energy').setAttribute('aria-valuetext', ENERGY[e]); // screen readers say Calm .. Wild, not 0 .. 4
     // a face that gets happier with the energy: flat mouth (Calm) to a wide open grin (Wild)
     const mouth = [
       '<path d="M8.5 15.5h7" stroke-linecap="round"/>',
