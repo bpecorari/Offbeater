@@ -6329,6 +6329,7 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
     const v = Math.round(+$('bpm').value);
     st.bpm = Number.isFinite(v) && $('bpm').value !== '' ? Math.min(200, Math.max(90, v)) : 160;
     $('bpm').value = st.bpm;
+    if (st.bpm !== v) say(`BPM goes from 90 to 200: set to ${st.bpm}.`);
     // the tempo changes no note: the line (re-rolls and edits included) stays
     draw();
     snap();
