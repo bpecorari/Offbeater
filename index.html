@@ -4091,8 +4091,9 @@ input[type="range"] {
     if (!playing || !song) return;
     const now = ctx.currentTime;
     sched = sched.filter(x => x.T > now - 4); // bars long finished are forgotten
-    // after a stall (frozen tab, long garbage collection) bars whose time has passed are skipped, not piled up at once
-    while (nextT < now) {
+    // after a stall (frozen tab, long garbage collection) bars whose time has passed are skipped, not piled up at once;
+    // a bar only a little late (a throttled timer) still plays (its first notes start right away)
+    while (nextT < now - 0.05) {
       nextT += 16 * sixteenth();
       nextBar = (nextBar + 1) % song.bars.length;
     }
