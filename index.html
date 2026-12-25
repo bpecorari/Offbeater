@@ -4148,14 +4148,21 @@ input[type="range"] {
     }
     raf = requestAnimationFrame(frame);
   }
-  let starting = false; // a second click while the audio is waking up must not start a second playback
+  // a second click while the audio is waking up must not start a second playback: it means stop, so it is
+  // remembered and the start is called off once the audio is awake
+  let starting = false,
+    stopAfterStart = false;
   async function play() {
-    if (starting) return;
+    if (starting) {
+      stopAfterStart = !stopAfterStart;
+      return;
+    }
     if (playing) {
       stop();
       return;
     }
     starting = true;
+    stopAfterStart = false;
     try {
       ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
       await ctx.resume();
@@ -4164,6 +4171,10 @@ input[type="range"] {
       return;
     } finally {
       starting = false;
+    }
+    if (stopAfterStart) {
+      stopAfterStart = false;
+      return;
     }
     clearInterval(timer);
     ({ master, reeseIn, reeseBus, chain: outChain } = buildOut(ctx));
