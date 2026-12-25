@@ -63,7 +63,7 @@ def playback_checks(browser, port):
             res.append((name, False, str(e)[:200]))
         finally:
             pg.close()
-    base = "{bpm:150,bars:16,reese:0,perc:{kick:1,hat:0,clap:0,shaker:0},syn:{pluck:0,acid:0},end:{fill:'0'},locked:[]}"
+    base = "{bpm:150,bars:16,reese:0,perc:{kick:1,hat:0,clap:0,shaker:0},end:{fill:'0'},locked:[]}"
     def grid(r):
         ks = r['kicks']; t = [k[0] for k in ks]
         if len(t) != len(set(t)): return f'{len(t)-len(set(t))} kicks doubled'
