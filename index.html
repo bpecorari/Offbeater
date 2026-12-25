@@ -4200,10 +4200,19 @@ input[type="range"] {
     barLog = [];
     sched = [];
     playSig = sigOf();
-    tick();
-    timer = setInterval(tick, 200);
-    frame();
     setPlayUI(true);
+    // a failure while scheduling must not leave the preview half started (playing, but no timer and no Stop icon)
+    const safeTick = () => {
+      try {
+        tick();
+      } catch (e) {
+        stop();
+        say('The preview stopped: this line could not be played.');
+      }
+    };
+    timer = setInterval(safeTick, 200);
+    safeTick();
+    if (playing) frame();
   }
   function stop() {
     if (!playing) return;
