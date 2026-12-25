@@ -5824,10 +5824,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       el.appendChild(w);
     });
   }
+  // false when the browser refused to store them (storage full or blocked): the caller says so
   function saveFavs() {
     try {
       localStorage.setItem('offbeater_favs', JSON.stringify(favs));
-    } catch (e) {}
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
   // favorites: {id, at, st, song}; anything else in storage is dropped
   function normFav(f) {
@@ -6270,8 +6274,14 @@ ${HAS_SETTINGS[k] ? `<button type="button" class="pl" data-cfg="${id}" aria-expa
       },
       ...favs.filter(o => !same(o))
     ].slice(0, FAV_MAX);
-    saveFavs();
+    const kept = saveFavs();
     drawFavs();
+    if (!kept) {
+      say(
+        'Saved for now, but the browser refused to store it: it will be gone after a reload (storage full or blocked).'
+      );
+      return;
+    }
     say(
       had
         ? 'This line was already saved: moved to the front.'
