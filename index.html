@@ -458,7 +458,7 @@ input {
 .drag [data-drag]:hover {
   background: rgba(255, 255, 255, 0.06);
 }
-.drag [data-drag].off {
+.drag [data-drag].dis {
   color: var(--mute);
   cursor: default;
 }
@@ -3554,7 +3554,7 @@ input[type="range"] {
     ].forEach(([k, off]) => {
       const c = document.querySelector(`[data-drag="${k}"]`);
       if (c) {
-        c.classList.toggle('off', off);
+        c.classList.toggle('dis', off); // not .off: that class is the dashed add-chip button
         c.setAttribute('aria-disabled', off ? 'true' : 'false');
       }
     });
