@@ -4252,8 +4252,13 @@ input[type="range"] {
         out[out.length - 2][2][1] === 0
       )
         out.pop();
+      // a note that ends bent holds that pitch to its note-off (Ableton draws a line to the next point, so without it
+      // the pitch slid back in the last ticks and the release sounded unbent); the reset comes after, in the gap
+      // before the next note (notes are at least 0.1 step apart)
+      const endV = pbv(bendAt(n, n.e));
+      if (endV !== 8192 && out.length && out[out.length - 1][0] < tk(n.e)) out.push(pbAt(tk(n.e), endV));
       const lv = out.length ? out[out.length - 1][2] : null;
-      if (!lv || lv[1] !== 0 || lv[2] !== 64) out.push(pbAt(tk(n.e + 0.01), 8192));
+      if (!lv || lv[1] !== 0 || lv[2] !== 64) out.push(pbAt(tk(n.e + 0.09), 8192));
       return out;
     };
     const build = list => {
@@ -4505,7 +4510,8 @@ input[type="range"] {
       say('This line has no glides.');
       return;
     }
-    const name = `${fileBase(LAYERS[part].file)}.mid`;
+    // the dragged part is always the pitch-bend version, so its name says so
+    const name = `${fileBase(LAYERS[part].file)}_bend.mid`;
     const chromium = !!(navigator.userAgentData && navigator.userAgentData.brands.some(x => /Chromium/.test(x.brand)));
     e.dataTransfer.setData('DownloadURL', `audio/midi:${name}:data:audio/midi;base64,${b64(midiFile(false, part))}`);
     e.dataTransfer.effectAllowed = 'copy';
